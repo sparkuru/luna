@@ -8,8 +8,9 @@
 src/renderer/
 ├── index.html       # static shell, CSP meta, skip link, app mount
 ├── renderer.ts      # React root, QueryClientProvider and RouterProvider
+├── theme.tsx        # shared Mantine provider, static variables in theme.css
 ├── app/             # route tree, validated search and application shell
-├── components/      # forms and project-owned shadcn/ui primitives
+├── components/      # business composition and unmigrated forms/controls
 ├── data/            # local Query options, host reads and mutation helpers
 ├── features/        # ledger, entry, budget, settings, backup/sync/conflicts
 ├── i18n.ts          # complete en/zh-CN catalogs and Intl formatting

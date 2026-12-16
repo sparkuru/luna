@@ -35,6 +35,7 @@
     "src/**/*.ts",
     "scripts/**/*.ts",
     "tests/**/*.ts",
+    "tests/fixtures/mantine/**/*.tsx",
     "src/**/*.tsx"
   ],
   "exclude": [

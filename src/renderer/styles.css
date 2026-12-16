@@ -1,4 +1,7 @@
 @import "tailwindcss" source(none);
+@import "@mantine/core/styles.layer.css";
+@import "@mantine/dates/styles.layer.css";
+@import "./theme.css";
 @source "./**/*.{ts,tsx}";
 @theme inline {
  --color-primary: #405de6; --color-primary-foreground: #fff; --color-background: #f7f8fc; --color-foreground: #18243a; --color-muted-foreground: #5e6b80; --color-destructive: #b42318; --color-border: #e1e5ed; --color-input: #e1e5ed; --color-ring: #405de6; --color-secondary: #eef1f7; --color-secondary-foreground: #18243a; --color-accent: #147d64; --color-accent-soft: #e6f5ef; --color-accent-foreground: #18243a;
@@ -84,29 +87,30 @@ body {
   line-height: 1.5;
 }
 
-button,
-input,
-select,
-textarea {
+/* Keep legacy element defaults off official controls without raising specificity. */
+button:not(:where([class*="mantine-"])),
+input:not(:where([class*="mantine-"])),
+select:not(:where([class*="mantine-"])),
+textarea:not(:where([class*="mantine-"])) {
   font: inherit;
 }
 
-button,
-select,
-input[type="date"],
-input[type="month"],
-input[type="number"] {
+button:not(:where([class*="mantine-"])),
+select:not(:where([class*="mantine-"])),
+input:not(:where([class*="mantine-"]))[type="date"],
+input:not(:where([class*="mantine-"]))[type="month"],
+input:not(:where([class*="mantine-"]))[type="number"] {
   touch-action: manipulation;
 }
 
-button,
-select,
-input,
-textarea {
+button:not(:where([class*="mantine-"])),
+select:not(:where([class*="mantine-"])),
+input:not(:where([class*="mantine-"])),
+textarea:not(:where([class*="mantine-"])) {
   border-radius: var(--radius-control);
 }
 
-button {
+button:not(:where([class*="mantine-"])) {
   border: 1px solid transparent;
   cursor: pointer;
   min-height: 44px;
@@ -114,25 +118,25 @@ button {
   transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
-button:active:not(:disabled) {
+button:not(:where([class*="mantine-"])):active:not(:disabled) {
   transform: scale(0.98);
 }
 
-button:disabled {
+button:not(:where([class*="mantine-"])):disabled {
   cursor: not-allowed;
   opacity: 0.52;
 }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
+button:not(:where([class*="mantine-"])):focus-visible,
+a:not(:where([class*="mantine-"])):focus-visible,
+input:not(:where([class*="mantine-"])):focus-visible,
+select:not(:where([class*="mantine-"])):focus-visible,
+textarea:not(:where([class*="mantine-"])):focus-visible {
   outline: 3px solid rgba(30, 64, 175, 0.32);
   outline-offset: 2px;
 }
 
-a {
+a:not(:where([class*="mantine-"])) {
   color: var(--color-primary);
 }
 
@@ -637,9 +641,9 @@ dialog.overlay-dialog::backdrop {
   background: var(--color-surface-muted);
 }
 
-input,
-select,
-textarea {
+input:not(:where([class*="mantine-"])),
+select:not(:where([class*="mantine-"])),
+textarea:not(:where([class*="mantine-"])) {
   width: 100%;
   min-height: 44px;
   border: 1px solid var(--color-border);
@@ -648,12 +652,12 @@ textarea {
   padding: 0.65rem 0.75rem;
 }
 
-textarea {
+textarea:not(:where([class*="mantine-"])) {
   min-height: 104px;
   resize: vertical;
 }
 
-label,
+label:not(:where([class*="mantine-"])),
 .legend-label {
   display: block;
   margin-bottom: var(--space-2);

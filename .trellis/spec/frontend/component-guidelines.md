@@ -1,6 +1,8 @@
 # Component Guidelines
 
-> UI composition rules for the React renderer with Tailwind and shadcn/ui.
+> For new or migrated UI use styled Mantine controls per [DESIGN.md](../../../DESIGN.md).
+> The Tailwind, shadcn and Radix implementation notes below describe legacy surfaces.
+> Preserve their behavior when moving a screen to Mantine.
 
 ## Overview
 
@@ -35,7 +37,23 @@ Use explicit TypeScript parameters and shared DTO types. Pass primitive display
 settings (`currency`, `precision`, `month`) separately from a `Transaction` or
 `AppSnapshot`. Do not pass `HTMLElement` references through the IPC boundary.
 
-## Styling Patterns
+## Mantine integration
+
+Use the shared LunaThemeProvider and import official controls directly. Keep theme
+values and external theme.css variables aligned. Both hosts enforce style-src self.
+Use CSS Modules for responsive layouts since responsive style props can generate
+inline sheets. Modal and Drawer use static scroll locking and retain event
+isolation. Check focus return and background scrolling when changing either.
+Do not reuse legacy containers with rules targeting descendant buttons or inputs.
+
+Run `./hako npm run check:ui` for the renderer and shared source. After removing
+a legacy control, run `./hako node scripts/check-ui.mjs --prune` and review the
+removed entries. New exceptions require explicit approval. The inventory only
+covers static usage. Review dynamic props, actual imports and rendered states.
+Use `./hako npm run test:ui` for guard cases and `./hako npm run test:ui:controls`
+for the isolated controls under the Web CSP.
+
+## Legacy styling patterns
 
 Use Tailwind utilities, local CSS variables in `styles.css`, semantic classes,
 and responsive layout rules. Keep colors meaningful (`income`, `expense`, `danger`, `focus`)
