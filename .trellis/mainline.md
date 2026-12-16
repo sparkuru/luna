@@ -8,7 +8,7 @@
 1. [旧版操作基线](tasks/archive/2026-12/12-16-ui-baseline/prd.md)（无前置子任务）
 2. [Mantine 接入与控件检查](tasks/archive/2026-12/12-16-ui-mantine/prd.md)（须先完成 ui-baseline） 工作提交 2237bff，归档 fe48f5a。
 3. [明细、搜索与录入样例](tasks/archive/2026-12/12-16-ui-core/prd.md)（须先完成 ui-mantine） [双端样例代理验收通过](tasks/archive/2026-12/12-16-ui-core/validation.md)。 工作提交 5299f2f，归档 65ee984。
-4. [统计、预算与管理页面迁移](tasks/12-16-ui-pages/prd.md)（须先完成 ui-core 并取得双端样例评审通过） [页面迁移与验证完成](tasks/12-16-ui-pages/validation.md)。
+4. [统计、预算与管理页面迁移](tasks/archive/2026-12/12-16-ui-pages/prd.md)（须先完成 ui-core 并取得双端样例评审通过） [页面迁移与验证完成](tasks/archive/2026-12/12-16-ui-pages/validation.md)。
 5. [三端集成验收](tasks/12-16-ui-acceptance/prd.md)（须先完成 ui-pages）
 
 ## 2026-10-22 漏洞与版本核查
