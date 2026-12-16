@@ -1,7 +1,7 @@
 # Luna 项目主线
 ## 2026-12-16 前端重构与架构重选
 
-用户要求提交全部整理结果并归档[架构规划](tasks/archive/2026-12/12-16-frontend-rearchitecture/prd.md)，工作提交 `31dcd1d`。已确认 [Mantine 与自研审批规则](../DESIGN.md)。R0–R5 转入后续实施，尚未验收。
+用户要求提交全部整理结果并归档[架构规划](tasks/archive/2026-12/12-16-frontend-rearchitecture/prd.md)，工作提交 `31dcd1d`。已确认 [Mantine 与自研审批规则](../DESIGN.md)。已完成分阶段实施与[验收汇总](tasks/12-16-frontend-migration/validation.md)。Android 远程冲突与账号隔离未覆盖。
 
 归档提交 `8d313e1`。用户要求另建[迁移父任务](tasks/12-16-frontend-migration/prd.md)与子任务并推进。用户已批准分阶段迁移方案，ui-baseline 已完成归档（工作提交 762e99d）（[操作基线及截图](tasks/archive/2026-12/12-16-ui-baseline/validation.md)，专项 56/56 通过），归档提交 37e8be5，ui-mantine 通过[技术验收](tasks/archive/2026-12/12-16-ui-mantine/validation.md)，本地 .lan 旧 APK 被构建刷新，未找到旧副本。用户授权自行推进、测试、提交和归档。serial 限下列五项及父任务，按序实测和代理评审，遇到风险、未满足依赖或产品决策暂停。
 
@@ -9,7 +9,7 @@
 2. [Mantine 接入与控件检查](tasks/archive/2026-12/12-16-ui-mantine/prd.md)（须先完成 ui-baseline） 工作提交 2237bff，归档 fe48f5a。
 3. [明细、搜索与录入样例](tasks/archive/2026-12/12-16-ui-core/prd.md)（须先完成 ui-mantine） [双端样例代理验收通过](tasks/archive/2026-12/12-16-ui-core/validation.md)。 工作提交 5299f2f，归档 65ee984。
 4. [统计、预算与管理页面迁移](tasks/archive/2026-12/12-16-ui-pages/prd.md)（须先完成 ui-core 并取得双端样例评审通过） [页面迁移与验证完成](tasks/archive/2026-12/12-16-ui-pages/validation.md)。 工作提交 0c1545d，归档 91252e2。
-5. [三端集成验收](tasks/archive/2026-12/12-16-ui-acceptance/prd.md)（须先完成 ui-pages） [三端实测结果与缺口](tasks/archive/2026-12/12-16-ui-acceptance/validation.md)。
+5. [三端集成验收](tasks/archive/2026-12/12-16-ui-acceptance/prd.md)（须先完成 ui-pages） [三端实测结果与缺口](tasks/archive/2026-12/12-16-ui-acceptance/validation.md)。 工作提交 ed973c2，归档 e2749f7。
 
 ## 2026-10-22 漏洞与版本核查
 
