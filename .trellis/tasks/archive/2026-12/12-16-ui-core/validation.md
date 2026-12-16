@@ -2,7 +2,7 @@
 
 ## 双端对照
 
-以[旧版操作基线](../archive/2026-12/12-16-ui-baseline/validation.md)的 18 笔同金额、同分类合成数据复测。BrowserOS Neo 本机连接中断后使用 lab-aio 的 Neo，测试授权局域网 HTTPS 预览。桌面先查账，清除筛选后在同一账本复测手机录入。仅移动呈现按既有用例设置 clientSurface。
+以[旧版操作基线](../12-16-ui-baseline/validation.md)的 18 笔同金额、同分类合成数据复测。BrowserOS Neo 本机连接中断后使用 lab-aio 的 Neo，测试授权局域网 HTTPS 预览。桌面先查账，清除筛选后在同一账本复测手机录入。仅移动呈现按既有用例设置 clientSurface。
 
 - 桌面 1280×720，按基线从 11 月进入 12 月，餐饮、3–16 元，14 条。第十行 QA 12，打开详情再关闭，10 个动作，无业务错误。前后 scrollY 都是 1127px，行顶 315.25px，返回原行按钮，三项筛选及月份均不变。旧版弹窗遮挡列表，新版在右侧对照，窄窗仍用弹窗。第一版右栏日期折行，改为单列后完整显示。[打开前](desktop-before.jpg) · [初版](desktop-detail.jpg) · [关闭后](desktop-after.jpg) · [修正右栏](desktop-detail-final.jpg)（录入后复查，增加一条）。
 - 手机 375×800，记账 → 餐饮 → 1 → 2 → 保存。支出 ¥171 → ¥183，18 → 19 条，无额外确认或业务错误。等号、退格底边分别约 691 和 687px，旧版末行只露出一部分。四项导航和中央记账保留。初次复核发现列表金额被裁，已调整布局并重新截图。[录入前初版](mobile-before.jpg) · [键盘](mobile-entry.jpg) · [保存后修正布局](mobile-after.jpg)。
