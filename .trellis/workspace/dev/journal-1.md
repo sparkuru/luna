@@ -702,3 +702,24 @@ User explicitly authorized committing all remaining dirty and untracked project 
 ### Status
 
 [OK] **Completed**
+
+
+## Session 25: Web trial and responsive interface refinements
+
+**Date**: 2026-12-16
+**Task**: Web trial and responsive interface refinements
+**Branch**: `paycheck-to-paycheck`
+
+### Summary
+
+Completed the opt-in editable trial ledger, responsive settings and ledger, unified Web calendars, icon navigation and stable page geometry. Verified shared tests, production Web reruns and BrowserOS. No remote release.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `85c104d` | (see git log) |
+
+### Status
+
+[OK] **Completed**

@@ -3,7 +3,7 @@
 
 按用户指令重新开放 luna.majo.im，随后将 Web 更新至 48c363b 的 Mantine 版。试用镜像 luna-web:trial-48c363b，原 API 和存储版本保留。停写备份与源目录比对通过，远端备份目录为 /opt/luna/backups/trial-48c363b-20261216113426，含旧 Compose 覆盖配置。公网入口及离线脚本与本地构建一致，BrowserOS Neo 验证新版控件与离线就绪，Web 和 API 健康。后续仅在用户明确要求时更新远端。
 
-[设置、桌面视觉和展示数据](tasks/archive/2026-12/12-16-web-trial-experience/prd.md)已获批准并完成[本地验证](tasks/archive/2026-12/12-16-web-trial-experience/validation.md)，用户认可首轮新版并批准独立审计建议。已完成账单、筛选、设置、备份、统计、日期控件与导航精修，工作提交 85c104d。用户确认后归档，远端仍为 48c363b。
+[设置、桌面视觉和展示数据](tasks/archive/2026-12/12-16-web-trial-experience/prd.md)已获批准并完成[本地验证](tasks/archive/2026-12/12-16-web-trial-experience/validation.md)，用户认可首轮新版并批准独立审计建议。已完成账单、筛选、设置、备份、统计、日期控件与导航精修，工作提交 85c104d。用户确认后归档于 5a16c15，远端仍为 48c363b。
 
 ## 2026-12-16 前端重构与架构重选
 
