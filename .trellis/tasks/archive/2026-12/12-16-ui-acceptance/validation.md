@@ -1,5 +1,6 @@
 # 三端验证 · 2026-12-16
 
+后续[Android 15 公网补测](android-remote.md)已覆盖下表 Android 16 离线环境未测的远程冲突与账号隔离。
 以 0c1545d 为交付版本。沿用[页面迁移记录](../12-16-ui-pages/validation.md)中同一轮的生产构建与宿主验证，全部使用合成账本。最后两处样式改动只匹配 Web。Android 和 Electron 的离线、账户和冲突测试所用版本分别见链接。没有部署生产。
 
 | 验收项 | Web 生产构建 | [Electron Linux x64](../12-16-ui-pages/research/electron.md) | [Android 16](../12-16-ui-pages/research/android.md) |
