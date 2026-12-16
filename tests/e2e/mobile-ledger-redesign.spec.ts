@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // These tests select native presentation on the browser host. They verify the
 // fixed renderer event contract, not Android dispatch or the real system IME.
-async function mobileLedger(page: Page, locale: "en" | "zh-CN") {
+async function mobileLedger(page: Page, locale: "en" | "zh-CN", copies = 1) {
   await page.goto("/");
   await expect(page.locator("#workspace-form")).toBeVisible();
   await page.evaluate((locale) => window.lunaLedger.updateSettings({ locale }), locale);
@@ -10,21 +10,22 @@ async function mobileLedger(page: Page, locale: "en" | "zh-CN") {
   await page.locator("#workspace-name").fill("Mobile redesign fixture");
   await page.locator("#workspace-form button[type=submit]").click();
   await expect(page.locator("#transactions-title")).toBeVisible();
-  await page.evaluate(async () => {
+  await page.evaluate(async (copies) => {
     const date = new Date();
     const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
     const snapshot = await window.lunaLedger.getSnapshot(today.slice(0, 7));
     const category = snapshot.categories!.find((item) => item.type === "expense" && item.enabled)!;
-    for (const [merchant, amount] of [["Lunch", "3500"], ["Commute", "600"], ["Groceries", "2000"]] as const) {
+    const rows = [["Lunch", "3500"], ["Commute", "600"], ["Groceries", "2000"]] as const;
+    for (const [merchant, amount] of Array.from({ length: copies }, () => rows).flat()) {
       await window.lunaLedger.createTransaction({
         type: "expense", date: today, amountMinor: amount,
         splits: [{ category: category.id, amountMinor: amount }],
         merchant, paymentMethod: "", notes: merchant === "Lunch" ? "Lunch" : "",
       });
     }
-  });
+  }, copies);
   await page.reload();
-  await expect(page.locator(".transaction-item")).toHaveCount(3);
+  await expect(page.locator(".transaction-item")).toHaveCount(3 * copies);
   await page.evaluate(() => { document.documentElement.dataset.clientSurface = "mobile"; });
   await page.locator("#primary-record").click();
   await page.locator("#close-transaction").click();
@@ -203,4 +204,24 @@ test("detail closure restores its opener while editing keeps focus in the entry"
   await page.locator("#transaction-detail-edit").click();
   await expect(page.locator("#transaction-dialog")).toBeVisible();
   await expect(page.locator("#transaction-amount")).toBeFocused();
+});
+
+test("mobile BACK restores the scrolled transaction and its focus", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await mobileLedger(page, "zh-CN", 6);
+  const row = page.locator(".transaction-main-button").nth(9);
+  await row.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  const position = () => row.evaluate((element) => ({
+    id: element.id, top: element.getBoundingClientRect().top, scroll: window.scrollY,
+  }));
+  const before = await position();
+  expect(before.scroll).toBeGreaterThan(0);
+  await row.click();
+  await expect(page.locator("#transaction-detail-dialog")).toBeVisible();
+  expect(await back(page)).toBe(false);
+  await expect(page.locator("#transaction-detail-dialog")).toBeHidden();
+  await expect(row).toBeFocused();
+  // Restore the initial pointer position so the row’s 1px hover lift is excluded.
+  await page.mouse.move(0, 0);
+  await expect.poll(position).toEqual(before);
 });
