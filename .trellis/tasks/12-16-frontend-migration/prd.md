@@ -3,7 +3,7 @@
 让手机录入更直接、桌面连续查账时保留上下文。以 [DESIGN.md](../../../DESIGN.md) 约束组件和外观。旧版操作成本待实测。
 
 ## 交付顺序
-1. [旧版操作基线](../12-16-ui-baseline/prd.md)（无前置子任务）
+1. [旧版操作基线](../archive/2026-12/12-16-ui-baseline/prd.md)（无前置子任务）
 2. [Mantine 接入与控件检查](../12-16-ui-mantine/prd.md)（须先完成 ui-baseline）
 3. [明细、搜索与录入样例](../12-16-ui-core/prd.md)（须先完成 ui-mantine）
 4. [统计、预算与管理页面迁移](../12-16-ui-pages/prd.md)（须先完成 ui-core 并取得双端样例评审通过）
