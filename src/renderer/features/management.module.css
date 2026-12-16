@@ -1,0 +1,35 @@
+.page,
+.group,
+.grid,
+.columns,
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-md);
+  overflow-wrap: anywhere;
+  align-items: start;
+}
+.group {
+  gap: var(--mantine-spacing-xs);
+}
+.grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: end;
+}
+.columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs);
+  padding-block: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}

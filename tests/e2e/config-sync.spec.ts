@@ -25,9 +25,7 @@ async function configureUI(page: Page, endpoint: string, passphrase = PASSWORD) 
     await page.locator('#open-secondary-menu').click();
     await page.getByRole('link', { name: /Advanced sync settings|高级同步设置/ }).click();
   }
-  if (!(await page.locator('#config-sync-details').evaluate((element) => element instanceof HTMLDetailsElement && element.open))) {
-    await page.locator('#config-sync-details > summary').click();
-  }
+  await openConfigDetails(page);
   await page.locator('#sync-endpoint').fill(endpoint);
   await page.locator('#sync-region').fill('us-east-1');
   await page.locator('#sync-bucket').fill('config-browser-tests');
@@ -54,8 +52,8 @@ async function openSettingsSection(page: Page, name: RegExp) {
   }
 }
 async function openConfigDetails(page: Page) {
-  const details = page.locator('#config-sync-details');
-  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) await details.locator('summary').click();
+  const toggle = page.locator('#config-sync-details > button[aria-expanded]');
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
 }
 async function syncUI(page: Page) {
   await openConfigDetails(page);

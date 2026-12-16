@@ -60,7 +60,7 @@ test.describe('workspace setup visual polish', () => {
         await expect(page.locator('.setup-note')).toContainText('saved on this device');
         await expect(page.locator('#workspace-precision')).toBeHidden();
         await expect(page.locator('#workspace-budget')).toBeVisible();
-        const advanced = page.locator('#setup-advanced summary');
+        const advanced = page.locator('#setup-advanced-toggle');
         await advanced.focus();
         await advanced.press('Enter');
         await expect(page.locator('#workspace-precision')).toBeVisible();
@@ -100,10 +100,10 @@ test.describe('workspace setup visual polish', () => {
     await expect(page.locator('#workspace-currency')).toBeVisible();
     await expect(page.locator('#workspace-precision')).toBeHidden();
     await expect(page.locator('#workspace-budget')).toBeVisible();
-    await page.locator('#setup-advanced summary').click();
+    await page.locator('#setup-advanced-toggle').click();
     await expect(page.locator('#workspace-precision')).toBeVisible();
     await expect(page.locator('#workspace-budget')).toBeVisible();
-    await page.locator('#setup-advanced summary').click();
+    await page.locator('#setup-advanced-toggle').click();
     await expect(page.locator('#workspace-precision')).toBeHidden();
     await expect(page.locator('#workspace-budget')).toBeVisible();
   });
@@ -140,11 +140,13 @@ test.describe('workspace setup visual polish', () => {
 test('invalid advanced precision reopens its control and a corrected custom precision is saved', async ({ page }) => {
   await page.goto('/');
   await page.locator('#workspace-name').fill('Custom precision');
-  await page.locator('#setup-advanced summary').click();
+  await page.locator('#setup-advanced-toggle').click();
   await page.locator('#workspace-precision').fill('5');
-  await page.locator('#setup-advanced summary').click();
+  await page.locator('#setup-advanced-toggle').click();
   await page.locator('#workspace-form button[type="submit"]').click();
-  await expect(page.locator('#setup-advanced')).toHaveAttribute('open', '');
+  await expect(page.locator('#setup-advanced-toggle')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#workspace-precision')).toBeFocused();
+  await page.locator('#workspace-form button[type="submit"]').click();
   await expect(page.locator('#workspace-precision')).toBeFocused();
   await expect(page.locator('#workspace-precision')).toHaveAttribute('aria-invalid', 'true');
   await page.locator('#workspace-precision').fill('3');

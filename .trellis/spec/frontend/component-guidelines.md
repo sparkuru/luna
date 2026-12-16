@@ -1,15 +1,15 @@
 # Component Guidelines
 
 > For new or migrated UI use styled Mantine controls per [DESIGN.md](../../../DESIGN.md).
-> The Tailwind, shadcn and Radix implementation notes below describe legacy surfaces.
-> Preserve their behavior when moving a screen to Mantine.
+> Import controls from Mantine directly. Keep shared defaults in theme.tsx and theme.css.
+> CSS Modules handle layout and domain graphics. Run check:ui and test:ui.
 
 ## Overview
 
 React feature components render semantic HTML through JSX. User-controlled
 values remain text; never use dangerouslySetInnerHTML for ledger content.
 Components receive shared domain DTOs and workspace currency/precision, never
-database rows. Project-owned shadcn components live in components/ui.
+database rows.
 
 Every user-visible renderer string comes from the complete `en`/`zh-CN`
 catalog, including document title, accessible labels, errors, statuses, and
@@ -53,31 +53,24 @@ covers static usage. Review dynamic props, actual imports and rendered states.
 Use `./hako npm run test:ui` for guard cases and `./hako npm run test:ui:controls`
 for the isolated controls under the Web CSP.
 
-## Legacy styling patterns
+## Shared styling patterns
 
-Use Tailwind utilities, local CSS variables in `styles.css`, semantic classes,
+Keep Tailwind limited to Preflight. Use Mantine layout, local CSS variables,
 and responsive layout rules. Keep colors meaningful (`income`, `expense`, `danger`, `focus`)
 and preserve the visible focus ring. Do not add remote fonts, emoji as icons,
 or inline style attributes to user-visible nodes.
 
-Both host entries load external CSS. The shadcn Dialog overlay uses static
-scroll-lock CSS instead of Radix RemoveScroll's injected stylesheet; retain
-Radix modal focus/ARIA semantics and test nested Escape handling under CSP.
-DialogContent preserves child form instances in a stable React portal when
-the modal scope closes. Do not replace this with unmount/remount that silently
-resets a financial draft or its observed revision/budget heads.
+Both host entries load external CSS. Keep MantineProvider runtime CSS variables
+and global classes disabled. Use the shared ModalRoot and Drawer defaults for
+scroll isolation under CSP. Keep financial drafts and observed revision or
+budget heads stable across nested overlays. Check both development stylesheets
+and the extracted production CSS.
 
-For a nested dialog, prevent the default close autofocus and restore the parent
-trigger in a microtask. The installed Radix FocusScope invokes close autofocus
-before removing its scope; an immediate parent focus assumes the wrong order.
-Keep a short source comment and browser assertions for both Escape and category
-selection. Re-check this lifecycle when upgrading Radix; do not replace the
-contract with arbitrary sleeps or treat repeated passes as proof of ordering.
+Restore focus after closing a nested dialog. Check Escape and category selection
+under keyboard navigation. When handling focus explicitly disable the competing
+automatic return. Avoid arbitrary sleeps.
 
-Transaction detail follows the same teardown boundary even when returning to
-a list-row opener. Capture its opener for an intentional close and restore it
-from the close-autofocus callback's microtask, after the scope exits; a
-microtask scheduled only by the state-close handler runs too early. Detail
+Capture the transaction detail opener before the list loses focus. Detail
 BACK, visible close and Escape must return to that opener (or the list heading
 if removed). Opening the editor from detail must instead keep amount focus;
 do not restore list focus over the newly opened editor.
@@ -198,7 +191,7 @@ The Web `TransactionDialog` uses a full-width desktop flow: type switcher,
 category suggestions, and quick core fields span the form; amount, category,
 and date are one balanced row; the optional calculator also spans the form;
 the save action follows the core fields before the optional details and image
-attachment sections. Radix portals render outside `.app-shell`, so portal
+attachment sections. Mantine portals render outside `.app-shell`, so portal
 geometry must use `html[data-client-surface="web"]` selectors in addition to
 the scoped shell selectors.
 

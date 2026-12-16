@@ -124,7 +124,7 @@ async function main(): Promise<void> {
     assert.equal(meta.headers()["access-control-allow-origin"], url.origin);
     await ready(first);
     await first.locator("#workspace-name").fill("Synthetic HTTPS household");
-    await first.locator("#workspace-form button").click();
+    await first.locator("#workspace-form button[type=submit]").click();
     await record(first, "Synthetic online meal");
     const original = await document(first);
     const sourceId = await first.evaluate(async () => (await window.lunaLedger.server!.status()).profile.id);

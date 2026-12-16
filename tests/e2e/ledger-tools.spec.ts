@@ -33,8 +33,8 @@ async function importBackup(page: Page, raw: string | Uint8Array, phrase = passw
     await page.locator('#open-secondary-menu').click();
     await page.getByRole('link', { name: /Encrypted backup|加密备份/ }).click();
   }
-  const details = page.locator('#ledger-backup-details');
-  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) await details.locator('summary').click();
+  const toggle = page.locator('#ledger-backup-details > button[aria-expanded]');
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
   const buffer = Buffer.from(raw);
   const complete = buffer.subarray(0, FULL_BACKUP_MAGIC.length).toString('ascii') === FULL_BACKUP_MAGIC;
   await page.locator('#ledger-import-file').setInputFiles({

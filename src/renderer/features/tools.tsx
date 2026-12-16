@@ -1,3 +1,4 @@
+import { useDisclosure } from "@mantine/hooks";
 import { serverMessage } from "./server-i18n";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -25,9 +26,8 @@ import {
   formChecked,
   errorCode,
 } from "../data/local";
-import { Field } from "../components/form";
-import { Input } from "../components/ui/input";
-import { Button } from "../components/ui/button";
+import { Button, Checkbox, FileButton, TextInput } from "@mantine/core";
+import styles from "./tools.module.css";
 import { getClientSurface } from "../client-surface";
 export type ToolsPage = "all" | "sync" | "backup" | "conflicts";
 
@@ -54,7 +54,9 @@ export function LedgerTools({
   const app = useApp();
   const mobile = getClientSurface() === "mobile";
   const Title = getClientSurface() === "web" ? "h1" : "h2";
-  const BackupContainer = mobile ? "div" : "details";
+  const [connectionOpen, connection] = useDisclosure(page === "sync");
+  const [backupOpen, backup] = useDisclosure(page === "backup");
+  const [advancedOpen, advanced] = useDisclosure();
   const api = window.lunaLedger;
   const serverBacked = api.server !== undefined;
   const m = (key: LedgerToolsMessageKey) => ledgerToolsMessage(app.locale, key);
@@ -93,9 +95,15 @@ export function LedgerTools({
   const [announcement, setAnnouncement] =
     useState<LedgerToolsMessageKey | null>(null);
   const [error, setError] = useState<unknown>();
-  const [passwordError, setPasswordError] = useState<{ field: string; message: string } | null>(null);
-  const [backupAction, setBackupAction] = useState<"save" | "import" | null>(app.snapshot.workspace ? null : "import");
-  const setBackupDirty = (action: "save" | "import", dirty: boolean) => app.setDirty(mobile ? `tools-${action}` : "tools", dirty);
+  const [passwordError, setPasswordError] = useState<{
+    field: string;
+    message: string;
+  } | null>(null);
+  const [backupAction, setBackupAction] = useState<"save" | "import" | null>(
+    app.snapshot.workspace ? null : "import",
+  );
+  const setBackupDirty = (action: "save" | "import", dirty: boolean) =>
+    app.setDirty(mobile ? `tools-${action}` : "tools", dirty);
   const checkPassword = (form: HTMLFormElement, field: string): boolean => {
     const password = formString(form, "password");
     try {
@@ -103,8 +111,13 @@ export function LedgerTools({
       setPasswordError(null);
       return true;
     } catch {
-      const message = Array.from(password).length < 12 ? m("passwordError")
-        : password.length > 1024 || new TextEncoder().encode(password).length > 1024 ? m("passwordTooLong") : m("passwordUnsupported");
+      const message =
+        Array.from(password).length < 12
+          ? m("passwordError")
+          : password.length > 1024 ||
+              new TextEncoder().encode(password).length > 1024
+            ? m("passwordTooLong")
+            : m("passwordUnsupported");
       setPasswordError({ field, message });
       setError(undefined);
       setAnnouncement(null);
@@ -123,9 +136,12 @@ export function LedgerTools({
   const mounted = useRef(true);
   const connectionRef = useRef<HTMLFormElement>(null);
   const exportRef = useRef<HTMLFormElement>(null);
-  const importRef = useRef<HTMLFormElement>(null);
+  const [fileName, setFileName] = useState("");
   const downloads = useRef(new Map<string, TrackedDownload>());
-  const trackDownload = (url: string, removeTemporary?: () => void): (() => void) => {
+  const trackDownload = (
+    url: string,
+    removeTemporary?: () => void,
+  ): (() => void) => {
     let timer = 0;
     const cleanup = () => {
       window.clearTimeout(timer);
@@ -206,8 +222,12 @@ export function LedgerTools({
     if (!current()) return;
     try {
       const [status] = await Promise.all([
-        page === "all" || page === "sync" ? statusQuery.refetch({ throwOnError: true }) : undefined,
-        page === "all" || page === "conflicts" ? conflictsQuery.refetch({ throwOnError: true }) : undefined,
+        page === "all" || page === "sync"
+          ? statusQuery.refetch({ throwOnError: true })
+          : undefined,
+        page === "all" || page === "conflicts"
+          ? conflictsQuery.refetch({ throwOnError: true })
+          : undefined,
       ]);
       if (!failure && success === "synced")
         success = status?.data?.code ?? "synced";
@@ -223,8 +243,13 @@ export function LedgerTools({
     setAnnouncement(failure ? null : success);
     if (failure) {
       if (passwordField && errorCode(failure).includes("password")) {
-        setPasswordError({ field: passwordField, message: app.errorMessage(failure) });
-        requestAnimationFrame(() => { if (mounted.current) document.getElementById(passwordField)?.focus(); });
+        setPasswordError({
+          field: passwordField,
+          message: app.errorMessage(failure),
+        });
+        requestAnimationFrame(() => {
+          if (mounted.current) document.getElementById(passwordField)?.focus();
+        });
       } else document.getElementById("ledger-tools-alert")?.focus();
     }
   }
@@ -321,12 +346,19 @@ export function LedgerTools({
           throw new Error("LUNA_ERROR:backup-unsupported-container");
         let writtenBytes = 0;
         let reachedEof = false;
-        for (let sequence = 0; sequence <= MAX_BACKUP_FILE_BYTES / MAX_ATTACHMENT_BRIDGE_CHUNK_BYTES; sequence += 1) {
+        for (
+          let sequence = 0;
+          sequence <= MAX_BACKUP_FILE_BYTES / MAX_ATTACHMENT_BRIDGE_CHUNK_BYTES;
+          sequence += 1
+        ) {
           const chunk = await api.readBackupChunk!(start.jobId, sequence);
           if (chunk.bytes.byteLength > MAX_ATTACHMENT_BRIDGE_CHUNK_BYTES)
             throw new Error("LUNA_ERROR:backup-too-large");
           const nextWrittenBytes = writtenBytes + chunk.bytes.byteLength;
-          if (nextWrittenBytes > start.totalBytes || nextWrittenBytes > MAX_BACKUP_FILE_BYTES)
+          if (
+            nextWrittenBytes > start.totalBytes ||
+            nextWrittenBytes > MAX_BACKUP_FILE_BYTES
+          )
             throw new Error("LUNA_ERROR:backup-invalid-container");
           await outputWriter.write(Uint8Array.from(chunk.bytes));
           writtenBytes = nextWrittenBytes;
@@ -334,14 +366,21 @@ export function LedgerTools({
             reachedEof = true;
             break;
           }
-          if (sequence === Math.floor(MAX_BACKUP_FILE_BYTES / MAX_ATTACHMENT_BRIDGE_CHUNK_BYTES))
+          if (
+            sequence ===
+            Math.floor(
+              MAX_BACKUP_FILE_BYTES / MAX_ATTACHMENT_BRIDGE_CHUNK_BYTES,
+            )
+          )
             throw new Error("LUNA_ERROR:backup-invalid-container");
         }
         if (!reachedEof || writtenBytes !== start.totalBytes)
           throw new Error("LUNA_ERROR:backup-invalid-container");
         await outputWriter.close();
         if (temporaryRoot !== null && temporaryName !== null) {
-          const file = await temporaryRoot.getFileHandle(temporaryName).then((handle) => handle.getFile());
+          const file = await temporaryRoot
+            .getFileHandle(temporaryName)
+            .then((handle) => handle.getFile());
           const url = URL.createObjectURL(file);
           const anchor = document.createElement("a");
           anchor.href = url;
@@ -362,13 +401,19 @@ export function LedgerTools({
         await api.finishBackupExport!(start.jobId);
         finished = true;
       } finally {
-        if (!finished) await api.cancelBackupJob!(start.jobId).catch(() => undefined);
-        if (!finished && writer?.abort) await writer.abort().catch(() => undefined);
+        if (!finished)
+          await api.cancelBackupJob!(start.jobId).catch(() => undefined);
+        if (!finished && writer?.abort)
+          await writer.abort().catch(() => undefined);
         if (!finished && cleanupDownload !== null) {
           cleanupDownload();
           cleanupDownload = null;
         }
-        if (temporaryRoot !== null && temporaryName !== null && cleanupDownload === null)
+        if (
+          temporaryRoot !== null &&
+          temporaryName !== null &&
+          cleanupDownload === null
+        )
           await temporaryRoot.removeEntry(temporaryName).catch(() => undefined);
         form.reset();
       }
@@ -403,10 +448,13 @@ export function LedgerTools({
     )
       throw new Error("LUNA_ERROR:ledger-file-invalid");
     const prefix = new TextDecoder().decode(
-      new Uint8Array(await file.slice(0, FULL_BACKUP_MAGIC.length).arrayBuffer()),
+      new Uint8Array(
+        await file.slice(0, FULL_BACKUP_MAGIC.length).arrayBuffer(),
+      ),
     );
     if (prefix === FULL_BACKUP_MAGIC) {
-      if (!completeBackup) throw new Error("LUNA_ERROR:backup-unsupported-container");
+      if (!completeBackup)
+        throw new Error("LUNA_ERROR:backup-unsupported-container");
       const { jobId } = await api.beginBackupImport!(file.size, password);
       let finished = false;
       let pending = new Uint8Array(0);
@@ -415,10 +463,16 @@ export function LedgerTools({
         const reader = file.stream().getReader();
         const append = async (bytes: Uint8Array, sequence: number) => {
           const nextReceivedBytes = receivedBytes + bytes.byteLength;
-          if (nextReceivedBytes > file.size || nextReceivedBytes > MAX_BACKUP_FILE_BYTES)
+          if (
+            nextReceivedBytes > file.size ||
+            nextReceivedBytes > MAX_BACKUP_FILE_BYTES
+          )
             throw new Error("LUNA_ERROR:backup-too-large");
           const receipt = await api.appendBackupChunk!(jobId, sequence, bytes);
-          if (!Number.isSafeInteger(receipt.receivedBytes) || receipt.receivedBytes !== nextReceivedBytes)
+          if (
+            !Number.isSafeInteger(receipt.receivedBytes) ||
+            receipt.receivedBytes !== nextReceivedBytes
+          )
             throw new Error("LUNA_ERROR:backup-invalid-container");
           receivedBytes = nextReceivedBytes;
         };
@@ -431,11 +485,15 @@ export function LedgerTools({
             let offset = 0;
             while (offset < chunk.byteLength) {
               const remaining = chunk.byteLength - offset;
-              const capacity = MAX_ATTACHMENT_BRIDGE_CHUNK_BYTES - pending.byteLength;
+              const capacity =
+                MAX_ATTACHMENT_BRIDGE_CHUNK_BYTES - pending.byteLength;
               const take = Math.min(remaining, capacity);
               const joined = new Uint8Array(pending.byteLength + take);
               joined.set(pending);
-              joined.set(chunk.subarray(offset, offset + take), pending.byteLength);
+              joined.set(
+                chunk.subarray(offset, offset + take),
+                pending.byteLength,
+              );
               pending = joined;
               offset += take;
               if (pending.byteLength === MAX_ATTACHMENT_BRIDGE_CHUNK_BYTES) {
@@ -499,7 +557,10 @@ export function LedgerTools({
       type: "password",
     },
   ];
-  const lastError = error ?? (page === "all" || page === "sync" ? statusQuery.error : null) ?? (page === "all" || page === "conflicts" ? conflictsQuery.error : null);
+  const lastError =
+    error ??
+    (page === "all" || page === "sync" ? statusQuery.error : null) ??
+    (page === "all" || page === "conflicts" ? conflictsQuery.error : null);
   const workspace = app.snapshot.workspace;
   const money = (v: string) =>
     workspace
@@ -512,38 +573,60 @@ export function LedgerTools({
   if (serverBacked && page === "sync") return null;
   return (
     <section
-      className="panel ledger-tools-panel"
+      className={styles.panel}
       aria-labelledby="ledger-tools-title"
       aria-busy={busy}
     >
-      <Title id="ledger-tools-title">{m(page === "backup" ? "backupTitle" : page === "conflicts" ? "conflictTitle" : page === "sync" ? "syncTitle" : "title")}</Title>
-      {!mobile && <p className="helper">
-        {page === "backup" ? m("backupOfflineHelp") : page === "conflicts" ? m("conflictsHelp") : serverBacked ? serverMessage(app.locale, "syncHelp") : m("help")}
-      </p>}
-      {visible("sync") && <p id="ledger-session-status" className="ledger-tools-session">
-        {m(session.code)}
-        {session.lastSyncedAt &&
-        Number.isFinite(new Date(session.lastSyncedAt).getTime())
-          ? ` ${m("lastSync")}: ${new Intl.DateTimeFormat(app.locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.lastSyncedAt))}`
-          : ""}
-      </p>}
+      <Title id="ledger-tools-title">
+        {m(
+          page === "backup"
+            ? "backupTitle"
+            : page === "conflicts"
+              ? "conflictTitle"
+              : page === "sync"
+                ? "syncTitle"
+                : "title",
+        )}
+      </Title>
+      {!mobile && (
+        <p className={styles.help}>
+          {page === "backup"
+            ? m("backupOfflineHelp")
+            : page === "conflicts"
+              ? m("conflictsHelp")
+              : serverBacked
+                ? serverMessage(app.locale, "syncHelp")
+                : m("help")}
+        </p>
+      )}
+      {visible("sync") && (
+        <p id="ledger-session-status">
+          {m(session.code)}
+          {session.lastSyncedAt &&
+          Number.isFinite(new Date(session.lastSyncedAt).getTime())
+            ? ` ${m("lastSync")}: ${new Intl.DateTimeFormat(app.locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(session.lastSyncedAt))}`
+            : ""}
+        </p>
+      )}
       <p
         id="ledger-tools-alert"
         tabIndex={-1}
-        className="form-alert ledger-tools-alert"
+        className={styles.feedback}
         role={lastError || passwordError ? "alert" : "status"}
         aria-live={lastError || passwordError ? "assertive" : "polite"}
         aria-atomic="true"
       >
-        {passwordError ? passwordError.message : lastError
-          ? app.errorMessage(lastError)
-          : announcement
-            ? m(announcement)
-            : ""}
+        {passwordError
+          ? passwordError.message
+          : lastError
+            ? app.errorMessage(lastError)
+            : announcement
+              ? m(announcement)
+              : ""}
       </p>
       {showSyncTools && (
         <>
-          <div className="form-actions ledger-tools-actions">
+          <div className={styles.actions}>
             <Button
               id="ledger-sync-now"
               variant="outline"
@@ -577,307 +660,457 @@ export function LedgerTools({
             </Button>
           </div>
           {!serverBacked && (
-            <details
-              id="ledger-connection-details"
-              className="ledger-tools-details"
-              open={page === "sync" ? true : undefined}
-            >
-              <summary>{m("connection")}</summary>
-              <p className="helper">{m("connectionHelp")}</p>
-              <form
-                ref={connectionRef}
-                id="ledger-connection-form"
-                className="form-grid ledger-tools-form"
-                aria-describedby="ledger-tools-alert"
-                onChange={() => app.setDirty("tools", true)}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const form = e.currentTarget;
-                  void perform(
-                    (current) => connect(form, current),
-                    "synced",
-                    true,
-                  );
-                }}
+            <div id="ledger-connection-details" className={styles.stack}>
+              <Button
+                type="button"
+                variant="subtle"
+                aria-expanded={connectionOpen}
+                aria-controls="ledger-connection-details-content"
+                onClick={connection.toggle}
               >
-                {fields.map((f) => (
-                  <Field
-                    key={f.id}
-                    id={`ledger-${f.id}`}
-                    name={f.name}
-                    label={m(f.key)}
-                    type={f.type ?? "text"}
-                    defaultValue={f.value ?? ""}
-                    autoComplete="off"
-                    required={!f.optional}
-                    disabled={busy}
-                    maxLength={f.type === "password" ? 1024 : undefined}
-                  />
-                ))}
-                <div className="field ledger-tools-check">
-                  <label htmlFor="ledger-path-style">{m("pathStyle")}</label>
-                  <Input
+                {m("connection")}
+              </Button>
+              <div
+                id="ledger-connection-details-content"
+                hidden={!connectionOpen}
+                className={styles.stack}
+              >
+                <p className={styles.help}>{m("connectionHelp")}</p>
+                <form
+                  ref={connectionRef}
+                  id="ledger-connection-form"
+                  className={styles.stack}
+                  aria-describedby="ledger-tools-alert"
+                  onChange={() => app.setDirty("tools", true)}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    void perform(
+                      (current) => connect(form, current),
+                      "synced",
+                      true,
+                    );
+                  }}
+                >
+                  {fields.map((f) => (
+                    <TextInput
+                      key={f.id}
+                      id={`ledger-${f.id}`}
+                      name={f.name}
+                      label={m(f.key)}
+                      type={f.type ?? "text"}
+                      defaultValue={f.value ?? ""}
+                      autoComplete="off"
+                      required={!f.optional}
+                      disabled={busy}
+                      maxLength={f.type === "password" ? 1024 : undefined}
+                    />
+                  ))}
+                  <Checkbox
+                    size="lg"
+                    label={m("pathStyle")}
                     id="ledger-path-style"
                     name="pathStyle"
-                    type="checkbox"
                     defaultChecked
                     disabled={busy}
                   />
-                </div>
-                <p className="helper full" id="ledger-password-help">
-                  {m("passwordHelp")}
-                </p>
-                <Button id="ledger-connect-submit" type="submit" disabled={busy}>
-                  {m("configure")}
-                </Button>
-              </form>
-            </details>
+                  <p className={styles.help} id="ledger-password-help">
+                    {m("passwordHelp")}
+                  </p>
+                  <Button
+                    id="ledger-connect-submit"
+                    type="submit"
+                    disabled={busy}
+                  >
+                    {m("configure")}
+                  </Button>
+                </form>
+              </div>
+            </div>
           )}
         </>
       )}
       {visible("backup") && (
-        <BackupContainer
-          id="ledger-backup-details"
-          className="ledger-tools-details"
-          open={page === "backup" ? true : undefined}
-        >
-          {!mobile && <summary>{m("backup")}</summary>}
-          {mobile && <div className="backup-action-choices" role="group" aria-label={m("backupTitle")}>
-            {workspace && <Button id="backup-choose-save" type="button" variant={backupAction === "save" ? "default" : "outline"} aria-pressed={backupAction === "save"} disabled={busy} onClick={() => setBackupAction("save")}>{m("saveBackup")}</Button>}
-            <Button id="backup-choose-import" type="button" variant={backupAction === "import" ? "default" : "outline"} aria-pressed={backupAction === "import"} disabled={busy} onClick={() => setBackupAction("import")}>{m(workspace ? "importBackup" : "restoreBackup")}</Button>
-          </div>}
-          {(!mobile || backupAction === "import") && <p className="helper">{m(workspace ? "mergeHelp" : "restoreHelp")}</p>}
-          {workspace && <form
-            ref={exportRef}
-            id="ledger-export-form"
-            hidden={mobile && backupAction !== "save"}
-            className="form-grid ledger-tools-form"
-            aria-describedby="ledger-tools-alert"
-            onChange={() => setBackupDirty("save", true)}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              if (!checkPassword(form, "ledger-export-password")) return;
-              void perform(
-                () => exportBackup(form),
-                api.saveLedgerBackup ? "saved" : "exported",
-                false, false, "ledger-export-password",
-              );
-            }}
-          >
-            <Field
-              id="ledger-export-password"
-              aria-invalid={passwordError?.field === "ledger-export-password"}
-              onChange={() => clearPasswordError("ledger-export-password")}
-              name="password"
-              label={m("exportPassword")}
-              type="password"
-              autoComplete="off"
-              maxLength={1024}
-              required
-              disabled={busy || !workspace}
-              aria-describedby="ledger-export-password-help ledger-tools-alert"
-            />
-            <p className="helper full" id="ledger-export-password-help">
-              {m("passwordHelp")}
-            </p>
+        <div id="ledger-backup-details" className={styles.stack}>
+          {!mobile && (
             <Button
-              id="ledger-export-submit"
-              type="submit"
-              disabled={busy || !workspace}
+              type="button"
+              variant="subtle"
+              aria-expanded={backupOpen}
+              aria-controls="ledger-backup-details-content"
+              onClick={backup.toggle}
             >
-              {m(api.saveLedgerBackup ? "saveBackup" : "exportBackup")}
+              {m("backup")}
             </Button>
-          </form>}
-          <form
-            ref={importRef}
-            id="ledger-import-form"
-            hidden={mobile && backupAction !== "import"}
-            className="form-grid ledger-tools-form"
-            aria-describedby="ledger-tools-alert"
-            onChange={() => setBackupDirty("import", true)}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              if (!checkPassword(form, "ledger-import-password")) return;
-              void perform(() => importBackup(form), workspace ? "imported" : "restored", true, false, "ledger-import-password");
-            }}
+          )}
+          <div
+            id="ledger-backup-details-content"
+            hidden={!mobile && !backupOpen}
+            className={styles.stack}
           >
-            <Field
-              id="ledger-import-file"
-              name="file"
-              label={m(mobile ? "importFileCompact" : "importFile")}
-              type="file"
-              accept=".luna-backup,.json,application/octet-stream,application/json"
-              required
-              disabled={busy}
-            />
-            <Field
-              id="ledger-import-password"
-              aria-invalid={passwordError?.field === "ledger-import-password"}
-              onChange={() => clearPasswordError("ledger-import-password")}
-              name="password"
-              label={m("importPassword")}
-              type="password"
-              autoComplete="off"
-              maxLength={1024}
-              required
-              disabled={busy}
-              aria-describedby="ledger-import-password-help ledger-tools-alert"
-            />
-            <p className="helper full" id="ledger-import-password-help">
-              {m("passwordHelp")}
-            </p>
-            <div className="field ledger-tools-check">
-              <label htmlFor="ledger-import-confirm">
-                {m(workspace ? "confirmImport" : "confirmRestore")}
-              </label>
-              <Input
+            {mobile && (
+              <div
+                className={styles.actions}
+                role="group"
+                aria-label={m("backupTitle")}
+              >
+                {workspace && (
+                  <Button
+                    id="backup-choose-save"
+                    type="button"
+                    variant={backupAction === "save" ? "filled" : "outline"}
+                    aria-pressed={backupAction === "save"}
+                    disabled={busy}
+                    onClick={() => setBackupAction("save")}
+                  >
+                    {m("saveBackup")}
+                  </Button>
+                )}
+                <Button
+                  id="backup-choose-import"
+                  type="button"
+                  variant={backupAction === "import" ? "filled" : "outline"}
+                  aria-pressed={backupAction === "import"}
+                  disabled={busy}
+                  onClick={() => setBackupAction("import")}
+                >
+                  {m(workspace ? "importBackup" : "restoreBackup")}
+                </Button>
+              </div>
+            )}
+            {(!mobile || backupAction === "import") && (
+              <p className={styles.help}>
+                {m(workspace ? "mergeHelp" : "restoreHelp")}
+              </p>
+            )}
+            {workspace && (
+              <form
+                ref={exportRef}
+                id="ledger-export-form"
+                hidden={mobile && backupAction !== "save"}
+                className={styles.stack}
+                aria-describedby="ledger-tools-alert"
+                onChange={() => setBackupDirty("save", true)}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  if (!checkPassword(form, "ledger-export-password")) return;
+                  void perform(
+                    () => exportBackup(form),
+                    api.saveLedgerBackup ? "saved" : "exported",
+                    false,
+                    false,
+                    "ledger-export-password",
+                  );
+                }}
+              >
+                <TextInput
+                  id="ledger-export-password"
+                  error={passwordError?.field === "ledger-export-password"}
+                  onChange={() => clearPasswordError("ledger-export-password")}
+                  name="password"
+                  label={m("exportPassword")}
+                  type="password"
+                  autoComplete="off"
+                  maxLength={1024}
+                  required
+                  disabled={busy || !workspace}
+                  attributes={{
+                    input: {
+                      "aria-describedby":
+                        "ledger-export-password-help ledger-tools-alert",
+                    },
+                  }}
+                />
+                <p className={styles.help} id="ledger-export-password-help">
+                  {m("passwordHelp")}
+                </p>
+                <Button
+                  id="ledger-export-submit"
+                  type="submit"
+                  disabled={busy || !workspace}
+                >
+                  {m(api.saveLedgerBackup ? "saveBackup" : "exportBackup")}
+                </Button>
+              </form>
+            )}
+            <form
+              onReset={() => setFileName("")}
+              id="ledger-import-form"
+              hidden={mobile && backupAction !== "import"}
+              className={styles.stack}
+              aria-describedby="ledger-tools-alert"
+              onChange={() => setBackupDirty("import", true)}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = e.currentTarget;
+                if (!checkPassword(form, "ledger-import-password")) return;
+                void perform(
+                  () => importBackup(form),
+                  workspace ? "imported" : "restored",
+                  true,
+                  false,
+                  "ledger-import-password",
+                );
+              }}
+            >
+              <FileButton
+                name="file"
+                accept=".luna-backup,.json,application/octet-stream,application/json"
+                disabled={busy}
+                inputProps={{
+                  id: "ledger-import-file",
+                  required: true,
+                  disabled: busy,
+                  onInvalid: (event) => {
+                    event.preventDefault();
+                    setError(new Error("LUNA_ERROR:ledger-file-invalid"));
+                    document.getElementById("ledger-import-choose")?.focus();
+                  },
+                }}
+                onChange={(file) => {
+                  setFileName(file?.name ?? "");
+                  if (errorCode(error) === "ledger-file-invalid")
+                    setError(undefined);
+                }}
+              >
+                {(props) => (
+                  <Button
+                    {...props}
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    id="ledger-import-choose"
+                    aria-describedby="ledger-import-name"
+                  >
+                    {m(mobile ? "importFileCompact" : "importFile")}
+                  </Button>
+                )}
+              </FileButton>
+              <span id="ledger-import-name" role="status">
+                {fileName}
+              </span>
+              <TextInput
+                id="ledger-import-password"
+                error={passwordError?.field === "ledger-import-password"}
+                onChange={() => clearPasswordError("ledger-import-password")}
+                name="password"
+                label={m("importPassword")}
+                type="password"
+                autoComplete="off"
+                maxLength={1024}
+                required
+                disabled={busy}
+                attributes={{
+                  input: {
+                    "aria-describedby":
+                      "ledger-import-password-help ledger-tools-alert",
+                  },
+                }}
+              />
+              <p className={styles.help} id="ledger-import-password-help">
+                {m("passwordHelp")}
+              </p>
+              <Checkbox
+                size="lg"
+                label={m(workspace ? "confirmImport" : "confirmRestore")}
                 id="ledger-import-confirm"
                 name="confirm"
-                type="checkbox"
                 required
                 disabled={busy}
               />
-            </div>
-            <Button id="ledger-import-submit" type="submit" disabled={busy}>
-              {m(workspace ? "importBackup" : "restoreBackup")}
-            </Button>
-          </form>
-        </BackupContainer>
+              <Button id="ledger-import-submit" type="submit" disabled={busy}>
+                {m(workspace ? "importBackup" : "restoreBackup")}
+              </Button>
+            </form>
+          </div>
+        </div>
       )}
-      {mobile && showSyncTools && <details className="mobile-sync-advanced">
-        <summary>{app.message("advancedSettingsTitle")}</summary>
-        <p className="helper">{app.message("advancedSettingsHelp")}</p>
-        <Button asChild variant="outline"><a href="/settings/sync/advanced" onClick={(event) => {
-          if (navigate && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); navigate("/settings/sync/advanced"); }
-        }}>{app.message("configSyncTitle")}</a></Button>
-      </details>}
+      {mobile && showSyncTools && (
+        <div id="ledger-sync-advanced" className={styles.stack}>
+          <Button
+            type="button"
+            variant="subtle"
+            aria-expanded={advancedOpen}
+            aria-controls="ledger-sync-advanced-content"
+            onClick={advanced.toggle}
+          >
+            {app.message("advancedSettingsTitle")}
+          </Button>
+          <div
+            id="ledger-sync-advanced-content"
+            hidden={!advancedOpen}
+            className={styles.stack}
+          >
+            <p className={styles.help}>{app.message("advancedSettingsHelp")}</p>
+            <Button
+              component="a"
+              variant="outline"
+              href="/settings/sync/advanced"
+              onClick={(event) => {
+                if (
+                  navigate &&
+                  !event.ctrlKey &&
+                  !event.metaKey &&
+                  !event.shiftKey &&
+                  !event.altKey &&
+                  event.button === 0
+                ) {
+                  event.preventDefault();
+                  navigate("/settings/sync/advanced");
+                }
+              }}
+            >
+              {app.message("configSyncTitle")}
+            </Button>
+          </div>
+        </div>
+      )}
       {visible("conflicts") && (
         <>
           {conflictsQuery.isFetching ? (
-            <p id="ledger-conflicts-loading" role="status">{m("loadingConflicts")}</p>
+            <p id="ledger-conflicts-loading" role="status">
+              {m("loadingConflicts")}
+            </p>
           ) : conflictsQuery.isError ? (
-            <Button id="ledger-conflicts-retry" variant="outline" onClick={() => void conflictsQuery.refetch()}>
+            <Button
+              id="ledger-conflicts-retry"
+              variant="outline"
+              onClick={() => void conflictsQuery.refetch()}
+            >
               {m("retry")}
             </Button>
           ) : conflictsQuery.isSuccess && conflictsQuery.data.length === 0 ? (
-            <p id="ledger-conflicts-empty" role="status">{m("noConflicts")}</p>
+            <p id="ledger-conflicts-empty" role="status">
+              {m("noConflicts")}
+            </p>
           ) : null}
-        <section
-          id="ledger-conflict-inbox"
-          className="ledger-conflict-inbox"
-          aria-labelledby="ledger-conflicts-title"
-          hidden={conflictsQuery.isFetching || conflictsQuery.isError || !conflictsQuery.data?.length}
-        >
-          <h3 id="ledger-conflicts-title">{m("conflictTitle")}</h3>
-          <p className="ledger-conflict-warning">{m("conflictWarning")}</p>
-          <div className="ledger-conflict-list">
-            {workspace &&
-              conflictsQuery.data?.map((conflict) => (
-                <fieldset
-                  key={`${conflict.kind}:${conflict.entityId}`}
-                  className="ledger-conflict"
-                >
-                  <legend>
-                    {conflict.kind === "budget"
-                      ? `${m("budgetConflict")} · ${formatMonth(app.locale, conflict.entityId)}`
-                      : conflict.kind === "category-catalog"
-                        ? m("categoryConflict")
-                        : m("transactionConflict")}
-                  </legend>
-                  <div className="ledger-conflict-candidates">
-                    {conflict.heads.map((head, index) => {
-                      const details: [LedgerToolsMessageKey, string][] =
-                        head.kind === "budget"
-                          ? [
-                              [
-                                "amount",
-                                head.value === null
-                                  ? m("noLimit")
-                                  : money(head.value),
-                              ],
-                            ]
-                          : head.kind === "category-catalog"
-                            ? [["amount", String(head.value.categories.length)]]
-                            : [
-                              ["date", formatDate(app.locale, head.value.date)],
-                              ["type", m(head.value.type)],
-                              ["amount", money(head.value.amountMinor)],
-                              [
-                                "splits",
-                                head.value.splits
-                                  .map(
-                                    (s) =>
-                                      `${s.category}: ${money(s.amountMinor)}`,
-                                  )
-                                  .join("\n"),
-                              ],
-                              ["merchant", head.value.merchant],
-                              ["payment", head.value.paymentMethod],
-                              ["notes", head.value.notes],
-                              [
-                                "deletion",
-                                m(
-                                  head.value.deletedAt === null
-                                    ? "active"
-                                    : "deleted",
-                                ),
-                              ],
-                            ];
-                      return (
-                        <article
-                          key={head.id}
-                          className="ledger-conflict-candidate"
-                        >
-                          <h4>
-                            {m("candidate")} {index + 1}
-                          </h4>
-                          <dl className="ledger-conflict-data">
-                            {details.map(([key, value]) => (
-                              <Fragment key={key}>
-                                <dt>{m(key)}</dt>
-                                <dd>{value || m("emptyValue")}</dd>
-                              </Fragment>
-                            ))}
-                          </dl>
-                          <Button
-                            variant="outline"
-                            disabled={busy}
-                            className={
-                              head.kind === "transaction" &&
-                              head.value.deletedAt !== null
-                                ? "danger-button"
-                                : ""
-                            }
-                            onClick={() => {
-                              const expectedHeadIds = conflict.heads.map(
-                                (h) => h.id,
-                              );
-                              void perform(
-                                async () => {
-                                  await api.resolveLedgerConflict({
-                                    kind: conflict.kind,
-                                    entityId: conflict.entityId,
-                                    selectedHeadId: head.id,
-                                    expectedHeadIds,
-                                  });
-                                },
-                                "resolved",
-                                true,
-                              );
-                            }}
+          <section
+            id="ledger-conflict-inbox"
+            className={styles.stack}
+            aria-labelledby="ledger-conflicts-title"
+            hidden={
+              conflictsQuery.isFetching ||
+              conflictsQuery.isError ||
+              !conflictsQuery.data?.length
+            }
+          >
+            <h3 id="ledger-conflicts-title">{m("conflictTitle")}</h3>
+            <p className={styles.stack}>{m("conflictWarning")}</p>
+            <div className={styles.stack}>
+              {workspace &&
+                conflictsQuery.data?.map((conflict) => (
+                  <fieldset
+                    key={`${conflict.kind}:${conflict.entityId}`}
+                    className={`ledger-conflict ${styles.item}`}
+                  >
+                    <legend>
+                      {conflict.kind === "budget"
+                        ? `${m("budgetConflict")} · ${formatMonth(app.locale, conflict.entityId)}`
+                        : conflict.kind === "category-catalog"
+                          ? m("categoryConflict")
+                          : m("transactionConflict")}
+                    </legend>
+                    <div className={styles.columns}>
+                      {conflict.heads.map((head, index) => {
+                        const details: [LedgerToolsMessageKey, string][] =
+                          head.kind === "budget"
+                            ? [
+                                [
+                                  "amount",
+                                  head.value === null
+                                    ? m("noLimit")
+                                    : money(head.value),
+                                ],
+                              ]
+                            : head.kind === "category-catalog"
+                              ? [
+                                  [
+                                    "amount",
+                                    String(head.value.categories.length),
+                                  ],
+                                ]
+                              : [
+                                  [
+                                    "date",
+                                    formatDate(app.locale, head.value.date),
+                                  ],
+                                  ["type", m(head.value.type)],
+                                  ["amount", money(head.value.amountMinor)],
+                                  [
+                                    "splits",
+                                    head.value.splits
+                                      .map(
+                                        (s) =>
+                                          `${s.category}: ${money(s.amountMinor)}`,
+                                      )
+                                      .join("\n"),
+                                  ],
+                                  ["merchant", head.value.merchant],
+                                  ["payment", head.value.paymentMethod],
+                                  ["notes", head.value.notes],
+                                  [
+                                    "deletion",
+                                    m(
+                                      head.value.deletedAt === null
+                                        ? "active"
+                                        : "deleted",
+                                    ),
+                                  ],
+                                ];
+                        return (
+                          <article
+                            key={head.id}
+                            className={`ledger-conflict-candidate ${styles.item}`}
                           >
-                            {m("choose")} {index + 1}
-                          </Button>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-              ))}
-          </div>
-        </section>
+                            <h4>
+                              {m("candidate")} {index + 1}
+                            </h4>
+                            <dl className={styles.data}>
+                              {details.map(([key, value]) => (
+                                <Fragment key={key}>
+                                  <dt>{m(key)}</dt>
+                                  <dd>{value || m("emptyValue")}</dd>
+                                </Fragment>
+                              ))}
+                            </dl>
+                            <Button
+                              variant="outline"
+                              disabled={busy}
+                              color={
+                                head.kind === "transaction" &&
+                                head.value.deletedAt !== null
+                                  ? "red.8"
+                                  : "indigo"
+                              }
+                              onClick={() => {
+                                const expectedHeadIds = conflict.heads.map(
+                                  (h) => h.id,
+                                );
+                                void perform(
+                                  async () => {
+                                    await api.resolveLedgerConflict({
+                                      kind: conflict.kind,
+                                      entityId: conflict.entityId,
+                                      selectedHeadId: head.id,
+                                      expectedHeadIds,
+                                    });
+                                  },
+                                  "resolved",
+                                  true,
+                                );
+                              }}
+                            >
+                              {m("choose")} {index + 1}
+                            </Button>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                ))}
+            </div>
+          </section>
         </>
       )}
     </section>

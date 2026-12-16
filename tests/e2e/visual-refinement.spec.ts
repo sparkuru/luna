@@ -89,14 +89,14 @@ for (const locale of ["en", "zh-CN"] as const) {
     await page.goto("/statistics?month=2026-10&anchor=2026-10-05");
     const bars = page.locator(".statistics-chart-bar");
     await expect(bars).toHaveCount(31);
-    await expect(bars.nth(0)).toHaveAttribute("value", "0");
-    await expect(bars.nth(1)).toHaveAttribute("value", "100");
-    await expect(bars.nth(2)).toHaveAttribute("value", "25");
-    await expect(bars.nth(5)).toHaveAttribute("value", "0");
+    await expect(bars.nth(0)).toHaveAttribute("height", "0");
+    await expect(bars.nth(1)).toHaveAttribute("height", "100");
+    await expect(bars.nth(2)).toHaveAttribute("height", "25");
+    await expect(bars.nth(5)).toHaveAttribute("height", "0");
     expect(await bars.nth(0).evaluate((bar) => getComputedStyle(bar).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
     for (const width of [320, 375, 457]) {
       await page.setViewportSize({ width, height: 800 });
-      const groups = await page.locator(".statistics-toolbar > .segmented-control").evaluateAll((elements) => elements.map((element) => {
+      const groups = await page.locator(".statistics-toolbar > [role=group]").evaluateAll((elements) => elements.map((element) => {
         const rect = element.getBoundingClientRect();
         return { top: rect.top, bottom: rect.bottom };
       }));
@@ -120,10 +120,21 @@ for (const locale of ["en", "zh-CN"] as const) {
     await expect(page.locator("#statistics-bucket-detail")).toContainText("Coffee");
     await page.locator("#statistics-bucket-next").click();
     await expect(page.locator("#statistics-bucket-detail")).toContainText("Train");
-    await page.locator("#statistics-trend-details summary").click();
-    await expect(page.locator("#statistics-trend-details")).toHaveAttribute("open", "");
+    await page.locator("#statistics-trend-toggle").click();
+    await expect(page.locator("#statistics-trend-toggle")).toHaveAttribute("aria-expanded", "true");
     await page.setViewportSize({ width: 800, height: 375 });
     await expectNoOverflow(page);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.locator("#statistics-type-income").click();
+    await page.evaluate(() => document.documentElement.style.fontSize = "200%");
+    await expectNoOverflow(page);
+    const total = page.locator(".statistics-total");
+    await expect(total).toContainText("123,456,789");
+    expect(await total.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    const month = await page.locator(".month-navigator > button").evaluateAll((buttons) =>
+      buttons.map((button) => button.getBoundingClientRect()));
+    expect(month[0]!.right).toBeLessThanOrEqual(month[1]!.left);
+    expect(month[1]!.right).toBeLessThanOrEqual(month[2]!.left);
   });
 
   test(`${locale}: reduced motion keeps entry focus and dismissal stable`, async ({ page }) => {

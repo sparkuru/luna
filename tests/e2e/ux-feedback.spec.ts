@@ -25,6 +25,8 @@ for (const locale of ['en', 'zh-CN'] as const) {
     await welcome(page, locale);
     await page.locator('#workspace-form button[type="submit"]').click();
     await expectFieldError(page.locator('#workspace-name'), 'setup-alert');
+    await page.locator('#workspace-form button[type="submit"]').click();
+    await expectFieldError(page.locator('#workspace-name'), 'setup-alert');
     await expect(page.locator('#setup-alert')).toContainText(locale === 'en' ? /name/i : /名称/);
     await page.locator('#workspace-name').fill('Corrected ledger');
     await expect(page.locator('#setup-alert')).toBeEmpty();
@@ -60,7 +62,7 @@ for (const locale of ['en', 'zh-CN'] as const) {
     await createLedger(page);
     await page.locator('#open-secondary-menu').click();
     await page.locator('a[href="/settings/backup"]').click();
-    await expect(page.locator('.ledger-tools-panel')).toContainText(locale === 'en' ? /No account or internet/ : /无需登录或联网/);
+    await expect(page.locator('section[aria-labelledby=ledger-tools-title]')).toContainText(locale === 'en' ? /No account or internet/ : /无需登录或联网/);
     const field = page.locator('#ledger-export-password');
     await field.fill('short');
     await page.locator('#ledger-export-submit').click();

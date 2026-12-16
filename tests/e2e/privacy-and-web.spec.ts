@@ -120,7 +120,7 @@ test('keeps detail amounts visible while independently masking summary values', 
   await page.locator('#statistics-category-view-ring').click();
   await expect(page.locator('.statistics-donut')).toBeVisible();
   await page.locator('#statistics-category-view-bars').click();
-  await page.locator('#statistics-trend-details summary').click();
+  await page.locator('#statistics-trend-toggle').click();
   await page.locator('#statistics-trend-details .statistics-bar-row').filter({ hasText: '12.50' }).press('Enter');
   await expect(page.locator('#statistics-bucket-detail')).toBeVisible();
   await expect(page.locator('#statistics-bucket-detail')).toContainText('Market');

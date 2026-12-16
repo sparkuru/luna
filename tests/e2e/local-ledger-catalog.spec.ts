@@ -81,7 +81,7 @@ async function activeProfileId(page: import("@playwright/test").Page) {
 }
 
 async function profileRow(page: import("@playwright/test").Page, name: string) {
-  await page.locator("#server-local-copies > summary").click();
+  await page.locator("#server-local-copies > button[aria-expanded]").click();
   return page
     .locator("#server-profiles-title")
     .locator("..")
@@ -131,9 +131,9 @@ test("local catalog creates isolated ledgers and restores a backup into a fresh 
   ).toBe("Primary ledger");
 
   await account(page);
-  await page.locator("#server-local-copies > summary").click();
+  await page.locator("#server-local-copies > button[aria-expanded]").click();
   await page.locator("#import-backup-into-new-ledger").click();
-  await expect(page.locator("#ledger-import-file")).toBeVisible();
+  await expect(page.locator("#ledger-import-choose")).toBeVisible();
   const importedId = await page.evaluate(async () =>
     (await window.lunaLedger.server!.status()).profile.id,
   );

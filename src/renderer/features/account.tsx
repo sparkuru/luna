@@ -1,3 +1,4 @@
+import { useDisclosure } from "@mantine/hooks";
 import { useEffect, useState, type ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useApp, formString, formChecked } from "../data/local";
@@ -14,22 +15,31 @@ import {
   type ConfigSyncStatusCode,
   type LedgerSyncMode,
 } from "../../shared/settings";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { Field } from "../components/form";
+import { Button, Checkbox, NativeSelect, TextInput } from "@mantine/core";
+import styles from "./account.module.css";
 import { getClientSurface } from "../client-surface";
-function PasswordField(props: ComponentProps<typeof Field>) {
+function PasswordField(props: ComponentProps<typeof TextInput>) {
   const { locale, serverBusy, serverStatus } = useApp();
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     setVisible(false);
   }, [serverBusy, serverStatus?.account?.id, serverStatus?.profile.id]);
   return (
-    <div className="account-password-field">
-      <Field {...props} data-secret="true" type={visible ? "text" : "password"} />
-      <Button type="button" id={`${props.id}-visibility`} variant="outline"
-        disabled={props.disabled} aria-controls={props.id} aria-pressed={visible}
-        onClick={() => setVisible(!visible)}>
+    <div className={styles.stack}>
+      <TextInput
+        {...props}
+        data-secret="true"
+        type={visible ? "text" : "password"}
+      />
+      <Button
+        type="button"
+        id={`${props.id}-visibility`}
+        variant="outline"
+        disabled={!!props.disabled}
+        aria-controls={props.id}
+        aria-pressed={visible}
+        onClick={() => setVisible(!visible)}
+      >
         {serverMessage(locale, visible ? "hidePassword" : "showPassword")}
       </Button>
     </div>
@@ -69,7 +79,7 @@ function ServerFeedback() {
   return (
     <p
       id="server-alert"
-      className="form-alert"
+      className={styles.feedback}
       role={app.serverError ? "alert" : "status"}
       aria-live="polite"
     >
@@ -93,10 +103,13 @@ export function LedgerDirectoryPanel() {
     serverMessage(app.locale, key);
   if (!server)
     return (
-      <section className="panel" aria-labelledby="ledger-directory-title">
+      <section
+        className={styles.panel}
+        aria-labelledby="ledger-directory-title"
+      >
         <h1 id="ledger-directory-title">{app.message("ledgersTitle")}</h1>
         <p>{app.message("ledgersHelp")}</p>
-        <p className="helper">
+        <p className={styles.help}>
           {app.message("localLedger")}: {app.scope.profileId}
         </p>
       </section>
@@ -111,53 +124,56 @@ export function LedgerDirectoryPanel() {
       await profiles.refetch();
   };
   return (
-    <section
-      className="panel space-y-4"
-      aria-labelledby="ledger-directory-title"
-    >
-      <div className="section-heading">
+    <section className={styles.panel} aria-labelledby="ledger-directory-title">
+      <div>
         <div>
-          {!mobile && <span className="kicker">{m("profiles")}</span>}
+          {!mobile && <span className={styles.stack}>{m("profiles")}</span>}
           <h1 id="ledger-directory-title">{app.message("ledgersTitle")}</h1>
           {!mobile && <p>{app.message("ledgersHelp")}</p>}
         </div>
       </div>
-      {!mobile && <p className="helper">{m("removeLocalCopyWarning")}</p>}
+      {!mobile && <p className={styles.help}>{m("removeLocalCopyWarning")}</p>}
       {profiles.isLoading && <p role="status">{m("working")}</p>}
-      {profiles.error && (
-        <p role="alert">{app.errorMessage(profiles.error)}</p>
-      )}
-      <ul className="profile-directory-list">
+      {profiles.error && <p role="alert">{app.errorMessage(profiles.error)}</p>}
+      <ul className={styles.stack}>
         {profiles.data?.map((profile) => (
-          <li
-            className="profile-card rounded-lg border border-border p-4"
-            key={profile.id}
-          >
-            <div className="profile-card-copy">
+          <li className={styles.item} key={profile.id}>
+            <div className={styles.stack}>
               <strong>{profile.displayName}</strong>
-              <span className="helper">
+              <span className={styles.help}>
                 {profile.binding
                   ? m("serverCopy")
-                  : m(profile.id === "legacy-local" ? "originalLocal" : "local")}
+                  : m(
+                      profile.id === "legacy-local" ? "originalLocal" : "local",
+                    )}
               </span>
-              <span className="helper">
-                {m("storageLabel")}: {serverStorageMessage(app.locale, profile.storageKind)}
+              <span className={styles.help}>
+                {m("storageLabel")}:{" "}
+                {serverStorageMessage(app.locale, profile.storageKind)}
               </span>
-              <span className="helper">
-                {m("lastOpened")}: {serverLastOpenedMessage(app.locale, profile.lastOpenedAt)}
+              <span className={styles.help}>
+                {m("lastOpened")}:{" "}
+                {serverLastOpenedMessage(app.locale, profile.lastOpenedAt)}
               </span>
-              <span className="helper">
-                {m("syncStateLabel")}: {serverSyncStateMessage(app.locale, profile.syncState)}
+              <span className={styles.help}>
+                {m("syncStateLabel")}:{" "}
+                {serverSyncStateMessage(app.locale, profile.syncState)}
               </span>
               {!profile.available && (
-                <span className="helper" role="status">{m("unavailableProfile")}</span>
+                <span className={styles.help} role="status">
+                  {m("unavailableProfile")}
+                </span>
               )}
             </div>
-            <div className="profile-card-actions">
+            <div className={styles.stack}>
               <Button
                 type="button"
                 variant="outline"
-                disabled={app.serverBusy || !profile.available || profile.id === status?.profile.id}
+                disabled={
+                  app.serverBusy ||
+                  !profile.available ||
+                  profile.id === status?.profile.id
+                }
                 aria-current={
                   profile.id === status?.profile.id ? "true" : undefined
                 }
@@ -174,16 +190,17 @@ export function LedgerDirectoryPanel() {
               </Button>
               {profile.id !== "legacy-local" &&
                 profile.id !== status?.profile.id && (
-                  <div className="profile-delete-action">
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={app.serverBusy}
-                    onClick={() => void removeProfile(profile.id)}
-                  >
-                    {m("removeLocalCopy")}
-                  </Button>
-                  <p className="helper">{m("removeLocalCopyWarning")}</p>
+                  <div className={styles.stack}>
+                    <Button
+                      type="button"
+                      color="red.8"
+                      variant="outline"
+                      disabled={app.serverBusy}
+                      onClick={() => void removeProfile(profile.id)}
+                    >
+                      {m("removeLocalCopy")}
+                    </Button>
+                    <p className={styles.help}>{m("removeLocalCopyWarning")}</p>
                   </div>
                 )}
             </div>
@@ -213,41 +230,48 @@ function SyncOnboarding({
   const m = (key: Parameters<typeof serverMessage>[1]) =>
     serverMessage(locale, key);
   return (
-    <div className="sync-onboarding-block">
+    <div className={styles.stack}>
       <h3>{m("syncSteps")}</h3>
       <ol
         id="server-sync-steps"
-        className="sync-onboarding"
+        className={styles.steps}
         aria-label={m("syncSteps")}
       >
-        <li className={account ? "is-complete" : "is-current"}>
-          <span className="sync-step-number" aria-hidden="true">
-            1
-          </span>
+        <li>
           <div>
             <strong>{m("stepLogin")}</strong>
-            <p className="helper">{m("stepLoginHelp")}</p>
+            <p className={styles.help}>{m("stepLoginHelp")}</p>
             {account ? (
-              <p className="sync-step-status">{m("signedIn")}</p>
+              <p className={styles.stack}>{m("signedIn")}</p>
             ) : (
-              <Button asChild variant="link" className="sync-step-link">
-                <a href="/settings/account#server-login-form" onClick={(event) => {
-                  if (navigate && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); navigate("/settings/account"); }
-                }}>
-                  {m("goToAccount")}
-                </a>
+              <Button
+                component="a"
+                variant="subtle"
+                href="/settings/account#server-login-form"
+                onClick={(event) => {
+                  if (
+                    navigate &&
+                    !event.ctrlKey &&
+                    !event.metaKey &&
+                    !event.shiftKey &&
+                    !event.altKey &&
+                    event.button === 0
+                  ) {
+                    event.preventDefault();
+                    navigate("/settings/account");
+                  }
+                }}
+              >
+                {m("goToAccount")}
               </Button>
             )}
           </div>
         </li>
-        <li className={bound && connected ? "is-complete" : "is-current"}>
-          <span className="sync-step-number" aria-hidden="true">
-            2
-          </span>
+        <li>
           <div>
             <strong>{m("stepConnect")}</strong>
-            <p className="helper">{m("stepConnectHelp")}</p>
-            <p className="sync-step-status">
+            <p className={styles.help}>{m("stepConnectHelp")}</p>
+            <p className={styles.stack}>
               {!account
                 ? m("needsLogin")
                 : bound && connected
@@ -258,25 +282,19 @@ function SyncOnboarding({
             </p>
           </div>
         </li>
-        <li className="is-current">
-          <span className="sync-step-number" aria-hidden="true">
-            3
-          </span>
+        <li>
           <div>
             <strong>{m("stepMode")}</strong>
-            <p className="helper">{m("stepModeHelp")}</p>
-            <p className="sync-step-status">
+            <p className={styles.help}>{m("stepModeHelp")}</p>
+            <p className={styles.stack}>
               {mode === "automatic" ? m("automatic") : m("manual")}
             </p>
           </div>
         </li>
-        <li className={bound && connected ? "is-current" : ""}>
-          <span className="sync-step-number" aria-hidden="true">
-            4
-          </span>
+        <li>
           <div>
             <strong>{m("stepAction")}</strong>
-            <p className="helper">{m("stepActionHelp")}</p>
+            <p className={styles.help}>{m("stepActionHelp")}</p>
           </div>
         </li>
       </ol>
@@ -284,11 +302,16 @@ function SyncOnboarding({
   );
 }
 
-export function AccountPanel({ navigate }: { navigate?: (path: string) => void } = {}) {
+export function AccountPanel({
+  navigate,
+}: { navigate?: (path: string) => void } = {}) {
   const app = useApp();
   const mobile = getClientSurface() === "mobile";
   const Title = getClientSurface() === "web" ? "h1" : "h2";
-  const DeviceContainer = mobile ? "details" : "div";
+  const [connectionHelpOpen, connectionHelp] = useDisclosure();
+  const [sessionHelpOpen, sessionHelp] = useDisclosure();
+  const [copiesOpen, copies] = useDisclosure();
+  const [deviceOpen, device] = useDisclosure();
   const server = window.lunaLedger.server;
   const status = app.serverStatus;
   const m = (key: Parameters<typeof serverMessage>[1]) =>
@@ -312,7 +335,7 @@ export function AccountPanel({ navigate }: { navigate?: (path: string) => void }
   });
   if (!server)
     return (
-      <section className="panel">
+      <section className={styles.panel}>
         <Title>{app.message("accountTitle")}</Title>
         <p>{app.message("accountUnavailable")}</p>
       </section>
@@ -333,22 +356,35 @@ export function AccountPanel({ navigate }: { navigate?: (path: string) => void }
   };
   return (
     <>
-      <section
-        className="panel space-y-4"
-        aria-labelledby="server-account-title"
-      >
+      <section className={styles.panel} aria-labelledby="server-account-title">
         <Title id="server-account-title">{m("title")}</Title>
         {!mobile && <p>{m("help")}</p>}
-        {!mobile && <details id="server-connection-help">
-          <summary>{m("connectionHelpTitle")}</summary>
-          <p className="helper">{m("connectionHelp")}</p>
-        </details>}
+        {!mobile && (
+          <div id="server-connection-help" className={styles.stack}>
+            <Button
+              type="button"
+              variant="subtle"
+              aria-expanded={connectionHelpOpen}
+              aria-controls="server-connection-help-content"
+              onClick={connectionHelp.toggle}
+            >
+              {m("connectionHelpTitle")}
+            </Button>
+            <div
+              id="server-connection-help-content"
+              hidden={!connectionHelpOpen}
+              className={styles.stack}
+            >
+              <p className={styles.help}>{m("connectionHelp")}</p>
+            </div>
+          </div>
+        )}
         <ServerFeedback />
         {!online && <p role="status">{m("offline")}</p>}
         {status?.account ? (
-          <div className="space-y-3">
-            <p id="server-account-name" className="server-account-identity">{status.account.username}</p>
-            <p className="server-account-identity">{status.account.baseUrl}</p>
+          <div className={styles.stack}>
+            <p id="server-account-name">{status.account.username}</p>
+            <p>{status.account.baseUrl}</p>
             <Button
               id="server-logout"
               variant="outline"
@@ -360,10 +396,12 @@ export function AccountPanel({ navigate }: { navigate?: (path: string) => void }
           </div>
         ) : (
           <>
-            <p id="server-account-state">{m(mobile ? "signedOutCompact" : "signedOut")}</p>
+            <p id="server-account-state">
+              {m(mobile ? "signedOutCompact" : "signedOut")}
+            </p>
             <form
               id="server-login-form"
-              className="grid gap-4"
+              className={styles.stack}
               onSubmit={(e) => {
                 e.preventDefault();
                 const form = e.currentTarget;
@@ -377,20 +415,21 @@ export function AccountPanel({ navigate }: { navigate?: (path: string) => void }
                 void app.runServer(() => server.login(input));
               }}
             >
-              <Field
+              <TextInput
                 id="server-url"
                 name="baseUrl"
                 label={m("server")}
                 type="url"
                 defaultValue={
-                  status?.profile.binding?.baseUrl ?? (mobile ? "" : location.origin)
+                  status?.profile.binding?.baseUrl ??
+                  (mobile ? "" : location.origin)
                 }
                 placeholder={mobile ? m("serverExample") : undefined}
                 required
                 disabled={app.serverBusy}
               />
-              <div className="form-grid">
-                <Field
+              <div className={styles.stack}>
+                <TextInput
                   id="server-username"
                   name="username"
                   label={m("username")}
@@ -410,17 +449,33 @@ export function AccountPanel({ navigate }: { navigate?: (path: string) => void }
                   disabled={app.serverBusy}
                 />
               </div>
-              <DeviceContainer id="server-device-details">
-              {mobile && <summary>{m("device")}</summary>}
-              <Field
-                id="server-device"
-                name="deviceLabel"
-                label={`${m("device")} (${app.message("optional")})`}
-                defaultValue="Luna"
-                maxLength={80}
-                disabled={app.serverBusy}
-              />
-              </DeviceContainer>
+              <div id="server-device-details" className={styles.stack}>
+                {mobile && (
+                  <Button
+                    type="button"
+                    variant="subtle"
+                    aria-expanded={deviceOpen}
+                    aria-controls="server-device-details-content"
+                    onClick={device.toggle}
+                  >
+                    {m("device")}
+                  </Button>
+                )}
+                <div
+                  id="server-device-details-content"
+                  hidden={mobile && !deviceOpen}
+                  className={styles.stack}
+                >
+                  <TextInput
+                    id="server-device"
+                    name="deviceLabel"
+                    label={`${m("device")} (${app.message("optional")})`}
+                    defaultValue="Luna"
+                    maxLength={80}
+                    disabled={app.serverBusy}
+                  />
+                </div>
+              </div>
               <Button
                 id="server-login"
                 type="submit"
@@ -431,126 +486,194 @@ export function AccountPanel({ navigate }: { navigate?: (path: string) => void }
             </form>
           </>
         )}
-        {mobile && <details id="server-connection-help">
-          <summary>{m("connectionHelpTitle")}</summary>
-          <p className="helper">{m("connectionHelp")}</p>
-          <p className="helper">{m("help")}</p>
-        </details>}
-        <details id="server-session-help">
-          <summary>{m("sessionHelpTitle")}</summary>
-          <p className="helper">{m(mobile ? "localNoticeMobile" : "localNotice")}</p>
-        </details>
-      </section>
-      {status?.account && <ServerSyncPanel feedback={false} {...(navigate ? { navigate } : {})} />}
-      <details id="server-local-copies" className="account-secondary-details">
-        <summary>{m("profiles")}</summary>
-      <section
-        className="panel space-y-4"
-        aria-labelledby="server-profiles-title"
-      >
-        <h2 id="server-profiles-title">{m("profiles")}</h2>
-        <p
-          id="server-profiles-removal-warning"
-          className="helper profile-removal-warning"
-        >
-          {m("removeLocalCopyWarning")}
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Button
-            id="create-local-ledger"
-            type="button"
-            variant="outline"
-            disabled={app.serverBusy}
-            onClick={() => void app.runServer(() => server.createLocalProfile(), true)}
-          >
-            {m("createLocalLedger")}
-          </Button>
-          <Button
-            id="import-backup-into-new-ledger"
-            type="button"
-            variant="outline"
-            disabled={app.serverBusy}
-            onClick={() => {
-              void (async () => {
-                if (await app.runServer(() => server.createLocalProfile(), true))
-                  navigate?.("/settings/backup");
-              })();
-            }}
-          >
-            {m("importBackupIntoNewLedger")}
-          </Button>
-        </div>
-        {profiles.error && (
-          <p role="alert">{app.errorMessage(profiles.error)}</p>
-        )}
-        <ul className="grid gap-3">
-          {profiles.data?.map((profile) => (
-            <li
-              key={profile.id}
-              className="profile-card rounded-lg border border-border p-4"
+        {mobile && (
+          <div id="server-connection-help" className={styles.stack}>
+            <Button
+              type="button"
+              variant="subtle"
+              aria-expanded={connectionHelpOpen}
+              aria-controls="server-connection-help-content"
+              onClick={connectionHelp.toggle}
             >
-              <div className="profile-card-copy">
-                <strong>{profile.displayName}</strong>
-                <p className="helper">
-                  {profile.binding
-                    ? m("serverCopy")
-                    : m(profile.id === "legacy-local" ? "originalLocal" : "local")}
-                </p>
-                <p className="helper">{m("storageLabel")}: {serverStorageMessage(app.locale, profile.storageKind)}</p>
-                <p className="helper">{m("lastOpened")}: {serverLastOpenedMessage(app.locale, profile.lastOpenedAt)}</p>
-                <p className="helper">{m("syncStateLabel")}: {serverSyncStateMessage(app.locale, profile.syncState)}</p>
-                {!profile.available && (
-                  <p className="helper" role="status">{m("unavailableProfile")}</p>
-                )}
-              </div>
-              <div className="profile-card-actions">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={app.serverBusy || !profile.available || profile.id === status?.profile.id}
-                  aria-current={
-                    profile.id === status?.profile.id ? "true" : undefined
-                  }
-                  onClick={() =>
-                    void app.runServer(
-                      () => server.selectProfile(profile.id),
-                      true,
-                    )
-                  }
-                >
-                  {profile.id === status?.profile.id
-                    ? m("active")
-                    : m("chooseProfile")}
-                </Button>
-                {profile.id === "legacy-local" ? (
-                  <p className="helper profile-card-warning">
-                    {m("originalCopyWarning")}
-                  </p>
-                ) : profile.id === status?.profile.id ? (
-                  <p className="helper profile-card-warning">
-                    {m("activeCopyWarning")}
-                  </p>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={app.serverBusy}
-                    aria-describedby="server-profiles-removal-warning"
-                    id={`remove-local-profile-${profile.id}`}
-                    onClick={() => void removeProfile(profile.id)}
-                  >
-                    {m("removeLocalCopy")}
-                  </Button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+              {m("connectionHelpTitle")}
+            </Button>
+            <div
+              id="server-connection-help-content"
+              hidden={!connectionHelpOpen}
+              className={styles.stack}
+            >
+              <p className={styles.help}>{m("connectionHelp")}</p>
+              <p className={styles.help}>{m("help")}</p>
+            </div>
+          </div>
+        )}
+        <div id="server-session-help" className={styles.stack}>
+          <Button
+            type="button"
+            variant="subtle"
+            aria-expanded={sessionHelpOpen}
+            aria-controls="server-session-help-content"
+            onClick={sessionHelp.toggle}
+          >
+            {m("sessionHelpTitle")}
+          </Button>
+          <div
+            id="server-session-help-content"
+            hidden={!sessionHelpOpen}
+            className={styles.stack}
+          >
+            <p className={styles.help}>
+              {m(mobile ? "localNoticeMobile" : "localNotice")}
+            </p>
+          </div>
+        </div>
       </section>
-      </details>
+      {status?.account && (
+        <ServerSyncPanel feedback={false} {...(navigate ? { navigate } : {})} />
+      )}
+      <div id="server-local-copies" className={styles.stack}>
+        <Button
+          type="button"
+          variant="subtle"
+          aria-expanded={copiesOpen}
+          aria-controls="server-local-copies-content"
+          onClick={copies.toggle}
+        >
+          {m("profiles")}
+        </Button>
+        <div
+          id="server-local-copies-content"
+          hidden={!copiesOpen}
+          className={styles.stack}
+        >
+          <section
+            className={styles.panel}
+            aria-labelledby="server-profiles-title"
+          >
+            <h2 id="server-profiles-title">{m("profiles")}</h2>
+            <p id="server-profiles-removal-warning" className={styles.help}>
+              {m("removeLocalCopyWarning")}
+            </p>
+            <div className={styles.actions}>
+              <Button
+                id="create-local-ledger"
+                type="button"
+                variant="outline"
+                disabled={app.serverBusy}
+                onClick={() =>
+                  void app.runServer(() => server.createLocalProfile(), true)
+                }
+              >
+                {m("createLocalLedger")}
+              </Button>
+              <Button
+                id="import-backup-into-new-ledger"
+                type="button"
+                variant="outline"
+                disabled={app.serverBusy}
+                onClick={() => {
+                  void (async () => {
+                    if (
+                      await app.runServer(
+                        () => server.createLocalProfile(),
+                        true,
+                      )
+                    )
+                      navigate?.("/settings/backup");
+                  })();
+                }}
+              >
+                {m("importBackupIntoNewLedger")}
+              </Button>
+            </div>
+            {profiles.error && (
+              <p role="alert">{app.errorMessage(profiles.error)}</p>
+            )}
+            <ul className={styles.stack}>
+              {profiles.data?.map((profile) => (
+                <li key={profile.id} className={styles.item}>
+                  <div className={styles.stack}>
+                    <strong>{profile.displayName}</strong>
+                    <p className={styles.help}>
+                      {profile.binding
+                        ? m("serverCopy")
+                        : m(
+                            profile.id === "legacy-local"
+                              ? "originalLocal"
+                              : "local",
+                          )}
+                    </p>
+                    <p className={styles.help}>
+                      {m("storageLabel")}:{" "}
+                      {serverStorageMessage(app.locale, profile.storageKind)}
+                    </p>
+                    <p className={styles.help}>
+                      {m("lastOpened")}:{" "}
+                      {serverLastOpenedMessage(
+                        app.locale,
+                        profile.lastOpenedAt,
+                      )}
+                    </p>
+                    <p className={styles.help}>
+                      {m("syncStateLabel")}:{" "}
+                      {serverSyncStateMessage(app.locale, profile.syncState)}
+                    </p>
+                    {!profile.available && (
+                      <p className={styles.help} role="status">
+                        {m("unavailableProfile")}
+                      </p>
+                    )}
+                  </div>
+                  <div className={styles.stack}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={
+                        app.serverBusy ||
+                        !profile.available ||
+                        profile.id === status?.profile.id
+                      }
+                      aria-current={
+                        profile.id === status?.profile.id ? "true" : undefined
+                      }
+                      onClick={() =>
+                        void app.runServer(
+                          () => server.selectProfile(profile.id),
+                          true,
+                        )
+                      }
+                    >
+                      {profile.id === status?.profile.id
+                        ? m("active")
+                        : m("chooseProfile")}
+                    </Button>
+                    {profile.id === "legacy-local" ? (
+                      <p className={styles.help}>{m("originalCopyWarning")}</p>
+                    ) : profile.id === status?.profile.id ? (
+                      <p className={styles.help}>{m("activeCopyWarning")}</p>
+                    ) : (
+                      <Button
+                        type="button"
+                        color="red.8"
+                        variant="outline"
+                        disabled={app.serverBusy}
+                        aria-describedby="server-profiles-removal-warning"
+                        id={`remove-local-profile-${profile.id}`}
+                        onClick={() => void removeProfile(profile.id)}
+                      >
+                        {m("removeLocalCopy")}
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
       {status?.account && (
         <section
-          className="panel space-y-4"
+          className={styles.panel}
           aria-labelledby="server-sessions-title"
         >
           <h2 id="server-sessions-title">{m("sessions")}</h2>
@@ -567,14 +690,11 @@ export function AccountPanel({ navigate }: { navigate?: (path: string) => void }
           )}
           <ul>
             {sessions.data?.map((session) => (
-              <li
-                key={session.id}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3"
-              >
+              <li key={session.id} className={styles.actions}>
                 <span>
                   {session.deviceLabel}{" "}
                   {session.current ? `· ${m("current")}` : ""}
-                  <span className="helper">
+                  <span className={styles.help}>
                     {new Intl.DateTimeFormat(app.locale, {
                       dateStyle: "medium",
                       timeStyle: "short",
@@ -599,7 +719,13 @@ export function AccountPanel({ navigate }: { navigate?: (path: string) => void }
     </>
   );
 }
-export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: boolean; navigate?: (path: string) => void }) {
+export function ServerSyncPanel({
+  feedback = true,
+  navigate,
+}: {
+  feedback?: boolean;
+  navigate?: (path: string) => void;
+}) {
   const app = useApp();
   const mobile = getClientSurface() === "mobile";
   const Title = getClientSurface() === "web" ? "h1" : "h2";
@@ -609,6 +735,8 @@ export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: bool
   const online = useOnline();
   const m = (key: Parameters<typeof serverMessage>[1]) =>
     serverMessage(app.locale, key);
+  const [guideOpen, guide] = useDisclosure();
+  const [advancedOpen, advanced] = useDisclosure();
   if (!server) return null;
   const bound =
     !!status?.account &&
@@ -624,24 +752,54 @@ export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: bool
       ? m("disablePrefs")
       : m("unavailable");
   return (
-    <section className="panel space-y-4" aria-labelledby="server-sync-title">
+    <section className={styles.panel} aria-labelledby="server-sync-title">
       <Title id="server-sync-title">{m("syncTitle")}</Title>
-      {!mobile && <p>{m(!status?.account ? "stepLoginHelp" : !bound ? "stepConnectHelp" : !status.connected ? "needsUnlock" : "stepActionHelp")}</p>}
-      <details id="server-sync-guide">
-        <summary>{m("syncSteps")}</summary>
-      <SyncOnboarding
-        account={!!status?.account}
-        bound={bound}
-        connected={!!status?.connected}
-        mode={status?.syncMode ?? "automatic"}
-        locale={app.locale}
-        {...(navigate ? { navigate } : {})}
-      />
-      </details>
+      {!mobile && (
+        <p>
+          {m(
+            !status?.account
+              ? "stepLoginHelp"
+              : !bound
+                ? "stepConnectHelp"
+                : !status.connected
+                  ? "needsUnlock"
+                  : "stepActionHelp",
+          )}
+        </p>
+      )}
+      <div id="server-sync-guide" className={styles.stack}>
+        <Button
+          type="button"
+          variant="subtle"
+          aria-expanded={guideOpen}
+          aria-controls="server-sync-guide-content"
+          onClick={guide.toggle}
+        >
+          {m("syncSteps")}
+        </Button>
+        <div
+          id="server-sync-guide-content"
+          hidden={!guideOpen}
+          className={styles.stack}
+        >
+          <SyncOnboarding
+            account={!!status?.account}
+            bound={bound}
+            connected={!!status?.connected}
+            mode={status?.syncMode ?? "automatic"}
+            locale={app.locale}
+            {...(navigate ? { navigate } : {})}
+          />
+        </div>
+      </div>
       {feedback && <ServerFeedback />}
       {status?.serverCapabilities &&
         !status.serverCapabilities.supportsAttachments && (
-          <p id="server-capability-warning" className="form-alert" role="status">
+          <p
+            id="server-capability-warning"
+            className={styles.feedback}
+            role="status"
+          >
             {m("upgradeRequired")}
           </p>
         )}
@@ -652,27 +810,44 @@ export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: bool
             ? ledgerToolsMessage(app.locale, status.sync.code)
             : m("working")}
       </p>
-      <div className="field">
-        <label htmlFor="server-sync-mode">{m("syncMode")}</label>
-        <select
-          id="server-sync-mode"
-          value={status?.syncMode ?? "automatic"}
-          disabled={app.serverBusy}
-          onChange={(event) => {
-            const mode = event.currentTarget.value as LedgerSyncMode;
-            void app.runServer(() => server.setSyncMode(mode));
-          }}
-        >
-          <option value="automatic">{m("automatic")}</option>
-          <option value="manual">{m("manual")}</option>
-        </select>
-      </div>
-      {!mobile && <p className="helper">{m("auto")}</p>}
+      <NativeSelect
+        size="lg"
+        label={m("syncMode")}
+        id="server-sync-mode"
+        value={status?.syncMode ?? "automatic"}
+        disabled={app.serverBusy}
+        onChange={(event) => {
+          const mode = event.currentTarget.value as LedgerSyncMode;
+          void app.runServer(() => server.setSyncMode(mode));
+        }}
+      >
+        <option value="automatic">{m("automatic")}</option>
+        <option value="manual">{m("manual")}</option>
+      </NativeSelect>
+      {!mobile && <p className={styles.help}>{m("auto")}</p>}
       {!status?.account ? (
-        <div className="sync-account-action"><p>{m("needsLogin")}</p>
-          <Button id="sync-go-to-account" asChild><a href="/settings/account" onClick={(event) => {
-            if (navigate && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); navigate("/settings/account"); }
-          }}>{m("goToAccount")}</a></Button>
+        <div className={styles.stack}>
+          <p>{m("needsLogin")}</p>
+          <Button
+            id="sync-go-to-account"
+            component="a"
+            href="/settings/account"
+            onClick={(event) => {
+              if (
+                navigate &&
+                !event.ctrlKey &&
+                !event.metaKey &&
+                !event.shiftKey &&
+                !event.altKey &&
+                event.button === 0
+              ) {
+                event.preventDefault();
+                navigate("/settings/account");
+              }
+            }}
+          >
+            {m("goToAccount")}
+          </Button>
         </div>
       ) : (
         <>
@@ -682,7 +857,7 @@ export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: bool
               {!status.connected && (
                 <form
                   id="server-unlock-form"
-                  className="grid gap-3"
+                  className={styles.stack}
                   onSubmit={(e) => {
                     e.preventDefault();
                     const input =
@@ -708,7 +883,7 @@ export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: bool
                   </Button>
                 </form>
               )}
-              <div className="flex flex-wrap gap-2">
+              <div className={styles.actions}>
                 <Button
                   id="server-sync-now"
                   disabled={disabled || !status.connected}
@@ -729,7 +904,7 @@ export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: bool
           ) : (
             <form
               id="server-connect-form"
-              className="grid gap-4"
+              className={styles.stack}
               onSubmit={(e) => {
                 e.preventDefault();
                 const form = e.currentTarget;
@@ -746,23 +921,22 @@ export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: bool
                 void app.runServer(() => server.connect(input), true);
               }}
             >
-              <div className="field">
-                <label htmlFor="server-source">{m("source")}</label>
-                <select
-                  id="server-source"
-                  name="source"
-                  defaultValue=""
-                  disabled={disabled}
-                >
-                  <option value="">{m("remote")}</option>
-                  {profiles.data?.map((profile) => (
-                    <option key={profile.id} value={profile.id}>
-                      {m("copy")} · {profile.displayName} ·{" "}
-                      {profile.binding?.baseUrl ?? m("local")}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <NativeSelect
+                size="lg"
+                label={m("source")}
+                id="server-source"
+                name="source"
+                defaultValue=""
+                disabled={disabled}
+              >
+                <option value="">{m("remote")}</option>
+                {profiles.data?.map((profile) => (
+                  <option key={profile.id} value={profile.id}>
+                    {m("copy")} · {profile.displayName} ·{" "}
+                    {profile.binding?.baseUrl ?? m("local")}
+                  </option>
+                ))}
+              </NativeSelect>
               <PasswordField
                 id="server-ledger-password"
                 name="passphrase"
@@ -773,30 +947,28 @@ export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: bool
                 required
                 disabled={disabled}
               />
-              <label className="check-field" htmlFor="server-local-only">
-                <Input
-                  id="server-local-only"
-                  name="allowLocalOnly"
-                  type="checkbox"
-                  disabled={disabled}
-                />
-                <span>{m("localOnly")}</span>
-              </label>
-              <p className="helper">{m("localOnlyHelp")}</p>
+              <Checkbox
+                size="lg"
+                label={m("localOnly")}
+                id="server-local-only"
+                name="allowLocalOnly"
+                disabled={disabled}
+              />
+              <p className={styles.help}>{m("localOnlyHelp")}</p>
               <Button id="server-connect" type="submit" disabled={disabled}>
                 {m("connect")}
               </Button>
             </form>
           )}
           {bound && (
-            <section className="space-y-3 border-t border-border pt-4">
+            <section className={styles.stack}>
               <h3>{m("prefs")}</h3>
               <p>{m("prefsHelp")}</p>
               <p id="server-preferences-status" role="status">
                 {preferenceText}
               </p>
               {status.preferences.enabled ? (
-                <div className="flex flex-wrap gap-2">
+                <div className={styles.actions}>
                   <Button
                     id="server-preferences-sync"
                     disabled={disabled}
@@ -825,7 +997,7 @@ export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: bool
               ) : (
                 <form
                   id="server-preferences-form"
-                  className="grid gap-3"
+                  className={styles.stack}
                   onSubmit={(e) => {
                     e.preventDefault();
                     const input =
@@ -864,13 +1036,46 @@ export function ServerSyncPanel({ feedback = true, navigate }: { feedback?: bool
           )}
         </>
       )}
-      {mobile && <details id="server-sync-advanced" className="mobile-sync-advanced">
-        <summary>{app.message("advancedSettingsTitle")}</summary>
-        <p className="helper">{app.message("advancedSettingsHelp")}</p>
-        <Button asChild variant="outline"><a href="/settings/sync/advanced" onClick={(event) => {
-          if (navigate && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); navigate("/settings/sync/advanced"); }
-        }}>{app.message("configSyncTitle")}</a></Button>
-      </details>}
+      {mobile && (
+        <div id="server-sync-advanced" className={styles.stack}>
+          <Button
+            type="button"
+            variant="subtle"
+            aria-expanded={advancedOpen}
+            aria-controls="server-sync-advanced-content"
+            onClick={advanced.toggle}
+          >
+            {app.message("advancedSettingsTitle")}
+          </Button>
+          <div
+            id="server-sync-advanced-content"
+            hidden={!advancedOpen}
+            className={styles.stack}
+          >
+            <p className={styles.help}>{app.message("advancedSettingsHelp")}</p>
+            <Button
+              component="a"
+              variant="outline"
+              href="/settings/sync/advanced"
+              onClick={(event) => {
+                if (
+                  navigate &&
+                  !event.ctrlKey &&
+                  !event.metaKey &&
+                  !event.shiftKey &&
+                  !event.altKey &&
+                  event.button === 0
+                ) {
+                  event.preventDefault();
+                  navigate("/settings/sync/advanced");
+                }
+              }}
+            >
+              {app.message("configSyncTitle")}
+            </Button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

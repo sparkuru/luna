@@ -20,7 +20,7 @@ import { defaultStatisticsAnchor, validateLedgerSearch } from "./search";
 import { currentLocalMonth } from "../../shared/domain";
 import { formatMonth } from "../i18n";
 import { AppContext, errorMessage } from "../data/local";
-import { ActionIcon, Anchor, Button } from "@mantine/core";
+import { ActionIcon, Anchor, Button, Group, Paper, Flex } from "@mantine/core";
 import { Menu } from "lucide-react";
 import { settingsNavigationItems } from "../features/settings-navigation";
 import {
@@ -630,58 +630,69 @@ function StartupLedgerPicker({
     serverMessage(locale, key);
   return (
     <main id="local-ledger-start" className="app-shell" tabIndex={-1}>
-      <section className="panel mx-auto max-w-2xl space-y-5">
+      <Flex
+        direction="column"
+        component="section"
+        className="panel"
+        mx="auto"
+        maw="42rem"
+        gap="lg"
+      >
         <p className="eyebrow">{m("local")}</p>
         <h1>{m("profiles")}</h1>
         <p>{m("localNotice")}</p>
-        <ul className="grid gap-3" aria-label={m("profiles")}>
+        <Flex
+          direction="column"
+          component="ul"
+          gap="sm"
+          aria-label={m("profiles")}
+        >
           {profiles.map((profile) => (
-            <li
-              key={profile.id}
-              className="flex items-center justify-between gap-4 rounded-lg border border-border p-4"
-            >
-              <div>
-                <strong>{profile.displayName}</strong>
-                <p className="helper">
-                  {profile.binding
-                    ? m("serverCopy")
-                    : m(
-                        profile.id === "legacy-local"
-                          ? "originalLocal"
-                          : "local",
-                      )}
-                </p>
-                <p className="helper">
-                  {m("storageLabel")}:{" "}
-                  {serverStorageMessage(locale, profile.storageKind)}
-                </p>
-                <p className="helper">
-                  {m("lastOpened")}:{" "}
-                  {serverLastOpenedMessage(locale, profile.lastOpenedAt)}
-                </p>
-                <p className="helper">
-                  {m("syncStateLabel")}:{" "}
-                  {serverSyncStateMessage(locale, profile.syncState)}
-                </p>
-                {!profile.available && (
-                  <p className="helper" role="status">
-                    {m("unavailableProfile")}
+            <Paper component="li" key={profile.id} withBorder p="md">
+              <Group justify="space-between">
+                <div>
+                  <strong>{profile.displayName}</strong>
+                  <p className="helper">
+                    {profile.binding
+                      ? m("serverCopy")
+                      : m(
+                          profile.id === "legacy-local"
+                            ? "originalLocal"
+                            : "local",
+                        )}
                   </p>
-                )}
-              </div>
-              <Button
-                type="button"
-                variant={profile.id === activeId ? "light" : "filled"}
-                disabled={busy || !profile.available}
-                aria-current={profile.id === activeId ? "true" : undefined}
-                onClick={() => void onChoose(profile.id)}
-              >
-                {profile.id === activeId ? m("active") : m("chooseProfile")}
-              </Button>
-            </li>
+                  <p className="helper">
+                    {m("storageLabel")}:{" "}
+                    {serverStorageMessage(locale, profile.storageKind)}
+                  </p>
+                  <p className="helper">
+                    {m("lastOpened")}:{" "}
+                    {serverLastOpenedMessage(locale, profile.lastOpenedAt)}
+                  </p>
+                  <p className="helper">
+                    {m("syncStateLabel")}:{" "}
+                    {serverSyncStateMessage(locale, profile.syncState)}
+                  </p>
+                  {!profile.available && (
+                    <p className="helper" role="status">
+                      {m("unavailableProfile")}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  variant={profile.id === activeId ? "light" : "filled"}
+                  disabled={busy || !profile.available}
+                  aria-current={profile.id === activeId ? "true" : undefined}
+                  onClick={() => void onChoose(profile.id)}
+                >
+                  {profile.id === activeId ? m("active") : m("chooseProfile")}
+                </Button>
+              </Group>
+            </Paper>
           ))}
-        </ul>
-        <div className="flex flex-wrap gap-3">
+        </Flex>
+        <Group gap="sm">
           <Button
             type="button"
             variant="outline"
@@ -698,8 +709,8 @@ function StartupLedgerPicker({
           >
             {m("importBackupIntoNewLedger")}
           </Button>
-        </div>
-      </section>
+        </Group>
+      </Flex>
     </main>
   );
 }

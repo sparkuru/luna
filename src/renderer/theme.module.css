@@ -1,0 +1,15 @@
+/* Allow translated actions to reflow when the user enlarges text. */
+.button {
+  max-width: 100%;
+  min-height: var(--button-height);
+  height: auto;
+}
+.label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.checkbox {
+  min-height: 44px;
+  align-items: center;
+}

@@ -66,7 +66,7 @@ for (const locale of ["en", "zh-CN"] as const) {
     await settings(page, "categories");
     const openUsage = async (id: string) => {
       const row = page.locator(`[data-category-id="${id}"]`);
-      if (await row.locator("details").getAttribute("open") === null) await row.locator("summary").click();
+      if (await row.locator("button[aria-expanded]").getAttribute("aria-expanded") === "false") await row.locator("button[aria-expanded]").click();
       await page.locator(`[id="category-open-usage-${id}"]`).click();
     };
     const gateCount = () => page.evaluate(() => (window as unknown as { mobileUsageGate: { count(): number } }).mobileUsageGate.count());
@@ -116,7 +116,7 @@ for (const locale of ["en", "zh-CN"] as const) {
     });
     await settings(page, "categories");
     const sourceRow = page.locator(`[data-category-id="${fixture.sourceId}"]`);
-    await sourceRow.locator("summary").click();
+    await sourceRow.locator("button[aria-expanded]").click();
     const usageButton = page.locator(`[id="category-open-usage-${fixture.sourceId}"]`);
     await usageButton.click();
     const dialog = page.locator("#category-usage-dialog");
@@ -201,10 +201,10 @@ for (const locale of ["en", "zh-CN"] as const) {
     await page.locator('[data-settings-area="sync"]').click();
     await expect(page.locator("#sync-go-to-account")).toBeVisible();
     await expect(page.locator("#server-sync-mode")).toHaveValue("automatic");
-    await page.locator("#server-sync-advanced summary").click();
+    await page.locator("#server-sync-advanced > button[aria-expanded]").click();
     await page.locator('a[href="/settings/sync/advanced"]').click();
     await expect(page.locator("#settings-title")).toContainText(locale === "en" ? "Advanced" : "高级");
-    await page.locator("#config-sync-details summary").click();
+    await page.locator("#config-sync-details > button[aria-expanded]").click();
     await expect(page.locator("#sync-endpoint")).toBeVisible();
     for (const width of [320, 375, 457]) {
       await page.setViewportSize({ width, height: 999 });
@@ -225,7 +225,7 @@ for (const locale of ["en", "zh-CN"] as const) {
     });
     await settings(page, "categories");
     await expect(page.locator("#category-name")).toBeHidden();
-    await page.locator("#category-create-details summary").click();
+    await page.locator("#category-create-details > button[aria-expanded]").click();
     await page.locator("#category-name").fill("New expense fixture");
     await page.locator("#save-category").click();
     await expect(page.locator(".category-settings-item").filter({ hasText: "New expense fixture" })).toBeVisible();
@@ -236,9 +236,9 @@ for (const locale of ["en", "zh-CN"] as const) {
     await expect(page.locator(".category-settings-item").filter({ hasText: "New income fixture" })).toBeVisible();
     await page.locator("#category-tab-expense").click();
     const addedRow = page.locator(".category-settings-item").filter({ hasText: "New expense fixture" });
-    await addedRow.locator("summary").focus();
+    await addedRow.locator("button[aria-expanded]").focus();
     await page.keyboard.press("Enter");
-    await expect(addedRow.locator("details")).toHaveAttribute("open", "");
+    await expect(addedRow.locator("button[aria-expanded]")).toHaveAttribute("aria-expanded", "true");
     page.once("dialog", dialog => dialog.accept("Renamed expense fixture"));
     await addedRow.getByRole("button", { name: locale === "en" ? "Rename" : "重命名", exact: true }).click();
     const renamedRow = page.locator(".category-settings-item").filter({ hasText: "Renamed expense fixture" });
@@ -247,8 +247,8 @@ for (const locale of ["en", "zh-CN"] as const) {
     await renamedRow.getByRole("button", { name: locale === "en" ? "Enable" : "启用", exact: true }).click();
     await expect(renamedRow).not.toHaveClass(/is-disabled/);
     const row = page.locator(`[data-category-id="${categoryId}"]`);
-    await row.locator("summary").click();
-    await expect(renamedRow.locator("details")).not.toHaveAttribute("open", "");
+    await row.locator("button[aria-expanded]").click();
+    await expect(renamedRow.locator("button[aria-expanded]")).toHaveAttribute("aria-expanded", "false");
     const usageButton = row.getByRole("button", { name: locale === "en" ? "View usage" : "查看使用情况", exact: true });
     await usageButton.click();
     await expect(page.locator("#category-usage-dialog")).toBeVisible();
@@ -367,9 +367,9 @@ for (const locale of ["en", "zh-CN"] as const) {
       await noOverflow(page);
       await page.screenshot({ path: `captures/mobile-redesign-browser/welcome-${locale}-${width}.png`, fullPage: true });
     }
-    await page.locator("#setup-advanced summary").click();
+    await page.locator("#setup-advanced-toggle").click();
     await page.locator("#workspace-budget").fill("bad-budget");
-    await page.locator("#setup-advanced summary").click();
+    await page.locator("#setup-advanced-toggle").click();
     await page.locator("#workspace-name").fill("Welcome currency fixture");
     await page.locator("#workspace-form button[type=submit]").click();
     await expect(page.locator("#workspace-budget")).toBeFocused();
@@ -423,7 +423,7 @@ for (const locale of ["en", "zh-CN"] as const) {
       }
       await page.screenshot({ path: `captures/mobile-redesign-browser/account-bound-${locale}.png`, fullPage: true });
       await page.evaluate(() => { Object.assign(window, { mobileAccountNavigationToken: "same-mounted-session" }); });
-      await page.locator("#server-sync-advanced summary").click();
+      await page.locator("#server-sync-advanced > button[aria-expanded]").click();
       await page.locator('a[href="/settings/sync/advanced"]').click();
       await expect(page.locator("#settings-title")).toContainText(locale === "en" ? "Advanced" : "高级");
       expect(await page.evaluate(() => (window as unknown as { mobileAccountNavigationToken?: string }).mobileAccountNavigationToken)).toBe("same-mounted-session");

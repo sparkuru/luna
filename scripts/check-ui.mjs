@@ -8,7 +8,7 @@ const native = new Set(['button', 'input', 'select', 'textarea', 'dialog', 'prog
 const allowed = new Set([
   'vite', 'node:crypto', '@noble/hashes/scrypt.js', '@noble/hashes/sha2.js',
   'react', 'react-dom', 'react-dom/client', 'lucide-react', '@capacitor/core',
-  '@tanstack/react-router', '@tanstack/react-query', 'clsx', 'tailwind-merge',
+  '@tanstack/react-router', '@tanstack/react-query',
   '@mantine/core', '@mantine/hooks', '@mantine/dates', 'dayjs',
 ]);
 

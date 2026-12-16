@@ -149,7 +149,7 @@ test(offlineRecovery
   try {
     await page.goto("/");
     await page.locator("#workspace-name").fill("Original offline family");
-    await page.locator("#workspace-form button").click();
+    await page.locator("#workspace-form button[type=submit]").click();
     await expect(page.locator("#transactions-title")).toBeVisible();
     await page.locator("#primary-record").click();
     await page.locator("#transaction-amount").fill("12.50");
@@ -422,7 +422,7 @@ test(offlineRecovery
       "Private meal",
     );
     await account(page);
-    await page.locator("#server-local-copies > summary").click();
+    await page.locator("#server-local-copies > button[aria-expanded]").click();
     const originalRow = page
       .locator("#server-profiles-title")
       .locator("..")
@@ -479,7 +479,7 @@ test(offlineRecovery
       }),
     );
     expect(await readLedgerDocument(page, ledgerPassword)).not.toEqual(original);
-    await page.locator("#server-local-copies > summary").click();
+    await page.locator("#server-local-copies > button[aria-expanded]").click();
     await page
       .locator("#server-profiles-title")
       .locator("..")

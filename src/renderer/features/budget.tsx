@@ -19,9 +19,18 @@ import {
   queryClient,
   snapshotOptions,
 } from "../data/local";
-import { Input } from "../components/ui/input";
-import { Button } from "../components/ui/button";
-import { NativePeriodNavigator, WebMonthPicker } from "../components/month-picker";
+import {
+  ActionIcon,
+  Button,
+  NativeSelect,
+  Progress,
+  TextInput,
+} from "@mantine/core";
+import styles from "./reports.module.css";
+import {
+  NativePeriodNavigator,
+  WebMonthPicker,
+} from "../components/month-picker";
 import { labelCategories, labelCategory } from "../category-display";
 import { getClientSurface } from "../client-surface";
 export function BudgetEditor({
@@ -69,6 +78,20 @@ export function BudgetEditor({
         ? 100
         : 0
       : Number(((used > budget ? budget : used) * 10000n) / budget) / 100;
+  const budgetProgress = summary.budgetMinor !== null && (
+    <Progress.Root size="md" mt="xs">
+      <Progress.Section
+        id="budget-progress"
+        value={progress}
+        color={used > budget ? "red" : "indigo"}
+        withAria={false}
+        role="progressbar"
+        aria-label={m("budgetUsed")}
+        aria-valuenow={progress}
+        aria-valuetext={m("budgetPercentUsed", { percent: progress })}
+      />
+    </Progress.Root>
+  );
   async function save() {
     if (mutation.isPending) return;
     setError(null);
@@ -103,10 +126,14 @@ export function BudgetEditor({
       className="panel budget-panel"
       aria-labelledby="budget-editor-title"
     >
-      <div className={`section-heading${mobile ? " mobile-period-heading" : ""}`}>
+      <div
+        className={`section-heading${mobile ? " mobile-period-heading" : ""}`}
+      >
         <div>
           {mobile ? (
-            <h1 id="budget-editor-title" className="visually-hidden">{m("budgetNav")}</h1>
+            <h1 id="budget-editor-title" className="visually-hidden">
+              {m("budgetNav")}
+            </h1>
           ) : web ? (
             <h1 id="budget-editor-title">{m("monthlyLimit")}</h1>
           ) : (
@@ -131,14 +158,7 @@ export function BudgetEditor({
                       budget: money(summary.budgetMinor),
                     })}
               </p>
-              <progress
-                id="budget-progress"
-                className="budget-progress"
-                max={100}
-                value={summary.budgetMinor === null ? 0 : progress}
-                aria-label={m("budgetUsed")}
-                aria-valuetext={m("budgetPercentUsed", { percent: progress })}
-              />
+              {budgetProgress}
             </>
           )}
         </div>
@@ -213,14 +233,7 @@ export function BudgetEditor({
                     )}
                   </strong>
                 </p>
-                <progress
-                  id="budget-progress"
-                  className={`budget-progress${used > budget ? " over-budget" : ""}`}
-                  max={100}
-                  value={progress}
-                  aria-label={m("budgetUsed")}
-                  aria-valuetext={m("budgetPercentUsed", { percent: progress })}
-                />
+                {budgetProgress}
               </>
             )}
             {!editorOpen && (
@@ -267,7 +280,7 @@ export function BudgetEditor({
             >
               {m("monthlyLimit")}
             </label>
-            <Input
+            <TextInput
               id="budget-input"
               name="budget"
               inputMode="decimal"
@@ -283,12 +296,7 @@ export function BudgetEditor({
               aria-describedby="budget-alert budget-help"
             />
           </div>
-          <Button
-            id="save-budget"
-            type="submit"
-            variant="outline"
-            disabled={mutation.isPending}
-          >
+          <Button id="save-budget" type="submit" loading={mutation.isPending}>
             {m(mutation.isPending ? "saving" : "saveLimit")}
           </Button>
         </form>
@@ -311,7 +319,11 @@ type CategoryDrilldownRecord = {
   amountMinor: string;
 };
 
-function adjacentStatisticsDate(anchor: string, period: "week" | "year", direction: -1 | 1): string {
+function adjacentStatisticsDate(
+  anchor: string,
+  period: "week" | "year",
+  direction: -1 | 1,
+): string {
   const date = new Date(`${anchor}T00:00:00.000Z`);
   if (period === "week") {
     date.setUTCDate(date.getUTCDate() + direction * 7);
@@ -323,6 +335,17 @@ function adjacentStatisticsDate(anchor: string, period: "week" | "year", directi
   }
   return date.toISOString().slice(0, 10);
 }
+
+const choiceLayout = {
+  size: "md",
+  px: 2,
+  h: "auto",
+  mih: 48,
+  miw: 44,
+  flex: "1 1 auto",
+  fz: "sm",
+  classNames: { label: styles.choiceText! },
+} as const;
 
 export function Statistics({
   period,
@@ -517,9 +540,17 @@ export function Statistics({
   const visibleCategories = showAllCategories
     ? statistics.categories
     : statistics.categories.slice(0, 5);
+  const hasTrend =
+    mobile || statistics.buckets.some((bucket) => bucket.amountMinor !== null);
+  const [trendOpen, setTrendOpen] = useState(false);
+  const [methodOpen, setMethodOpen] = useState(false);
   const changePeriod = (direction: -1 | 1) => {
     if (period === "month") {
-      onMonthChange(direction === -1 ? previousMonth(anchor.slice(0, 7)) : nextMonth(anchor.slice(0, 7)));
+      onMonthChange(
+        direction === -1
+          ? previousMonth(anchor.slice(0, 7))
+          : nextMonth(anchor.slice(0, 7)),
+      );
     } else {
       onAnchorChange(adjacentStatisticsDate(anchor, period, direction));
     }
@@ -529,9 +560,14 @@ export function Statistics({
       className="panel category-panel statistics-page"
       aria-labelledby="category-title"
     >
-      <div className={`section-heading${mobile ? " mobile-period-heading mobile-statistics-period" : ""}`}>
+      <div
+        className={`section-heading${mobile ? " mobile-period-heading mobile-statistics-period" : ""}`}
+      >
         <div>
-          <h1 id="category-title" className={mobile ? "visually-hidden" : undefined}>
+          <h1
+            id="category-title"
+            className={mobile ? "visually-hidden" : undefined}
+          >
             {m(mobile ? "statisticsNav" : "categoryBreakdown")}
           </h1>
           {!mobile && !web && <p>{m("splitCountHelp")}</p>}
@@ -541,17 +577,40 @@ export function Statistics({
             id="statistics-anchor"
             type={period === "month" ? "month" : "date"}
             value={period === "month" ? anchor.slice(0, 7) : anchor}
-            displayValue={period === "month" ? formatMonth(locale, anchor.slice(0, 7)) : formatDate(locale, anchor)}
-            label={m(period === "month" ? "selectedMonth" : period === "week" ? "statWeekDate" : "statYearDate")}
+            displayValue={
+              period === "month"
+                ? formatMonth(locale, anchor.slice(0, 7))
+                : formatDate(locale, anchor)
+            }
+            label={m(
+              period === "month"
+                ? "selectedMonth"
+                : period === "week"
+                  ? "statWeekDate"
+                  : "statYearDate",
+            )}
             previousId="statistics-previous-period"
             nextId="statistics-next-period"
-            previousLabel={m(period === "month" ? "previousMonth" : period === "week" ? "previousWeek" : "previousYear")}
-            nextLabel={m(period === "month" ? "nextMonth" : period === "week" ? "nextWeek" : "nextYear")}
+            previousLabel={m(
+              period === "month"
+                ? "previousMonth"
+                : period === "week"
+                  ? "previousWeek"
+                  : "previousYear",
+            )}
+            nextLabel={m(
+              period === "month"
+                ? "nextMonth"
+                : period === "week"
+                  ? "nextWeek"
+                  : "nextYear",
+            )}
             onPrevious={() => changePeriod(-1)}
             onNext={() => changePeriod(1)}
             onChange={(event) => {
               if (event.currentTarget.value) {
-                if (period === "month") onMonthChange(event.currentTarget.value);
+                if (period === "month")
+                  onMonthChange(event.currentTarget.value);
                 else onAnchorChange(event.currentTarget.value);
               }
             }}
@@ -564,8 +623,8 @@ export function Statistics({
             changeMonth={onMonthChange}
           />
         ) : (
-          <label className="compact-field" htmlFor="statistics-anchor">
-            <span className={mobile ? "visually-hidden" : undefined}>
+          <div className="compact-field">
+            <label htmlFor="statistics-anchor">
               {m(
                 period === "month"
                   ? "selectedMonth"
@@ -573,26 +632,29 @@ export function Statistics({
                     ? "statWeekDate"
                     : "statYearDate",
               )}
-            </span>
-            <input
+            </label>
+            <TextInput
               id="statistics-anchor"
               type="date"
               value={anchor}
               onChange={(event) => {
-                if (event.currentTarget.value) onAnchorChange(event.currentTarget.value);
+                if (event.currentTarget.value)
+                  onAnchorChange(event.currentTarget.value);
               }}
             />
-          </label>
+          </div>
         )}
       </div>
       <div className="statistics-toolbar">
         <div
-          className="segmented-control"
+          className={styles.choices}
           role="group"
           aria-label={m("statTrend")}
         >
           {(["week", "month", "year"] as const).map((value) => (
-            <button
+            <Button
+              {...choiceLayout}
+              variant={period === value ? "filled" : "light"}
               key={value}
               id={`statistics-period-${value}`}
               type="button"
@@ -606,12 +668,14 @@ export function Statistics({
                     ? "periodMonth"
                     : "periodYear",
               )}
-            </button>
+            </Button>
           ))}
         </div>
-        <div className="segmented-control" role="group" aria-label={m("type")}>
+        <div className={styles.choices} role="group" aria-label={m("type")}>
           {(["expense", "income"] as const).map((value) => (
-            <button
+            <Button
+              {...choiceLayout}
+              variant={type === value ? "filled" : "light"}
               key={value}
               id={`statistics-type-${value}`}
               type="button"
@@ -619,17 +683,19 @@ export function Statistics({
               onClick={() => onTypeChange(value)}
             >
               {m(value === "expense" ? "statExpense" : "statIncome")}
-            </button>
+            </Button>
           ))}
         </div>
         {!mobile && (
           <div
-            className="segmented-control"
+            className={styles.choices}
             role="group"
             aria-label={m("statCategories")}
           >
             {(["bars", "ring"] as const).map((value) => (
-              <button
+              <Button
+                {...choiceLayout}
+                variant={categoryView === value ? "filled" : "light"}
                 key={value}
                 id={`statistics-category-view-${value}`}
                 type="button"
@@ -637,7 +703,7 @@ export function Statistics({
                 onClick={() => setCategoryView(value)}
               >
                 {m(value === "bars" ? "statViewBars" : "statViewRing")}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -665,8 +731,7 @@ export function Statistics({
             </p>
           )}
           {!mobile && !web && <p className="helper">{m("statAverageHelp")}</p>}
-          {!mobile &&
-          statistics.buckets.every((bucket) => bucket.amountMinor === null) ? (
+          {!hasTrend ? (
             <p className="empty-state">{m("statNoTransactions")}</p>
           ) : compactTrend ? (
             <>
@@ -688,7 +753,14 @@ export function Statistics({
                       .join(", ")}`}
                   >
                     {statistics.buckets.map((bucket) => (
-                      <button
+                      <ActionIcon
+                        w="100%"
+                        h="100%"
+                        miw={0}
+                        mih={0}
+                        variant={
+                          selectedBucketKey === bucket.key ? "light" : "subtle"
+                        }
                         key={bucket.key}
                         type="button"
                         className={`statistics-chart-button${selectedBucketKey === bucket.key ? " is-selected" : ""}`}
@@ -696,13 +768,22 @@ export function Statistics({
                         aria-pressed={selectedBucketKey === bucket.key}
                         onClick={() => setSelectedBucketKey(bucket.key)}
                       >
-                        <progress
-                          className="statistics-chart-bar"
-                          max={100}
-                          value={barWidth(bucket.amountMinor)}
+                        <svg
+                          width="100%"
+                          height="100%"
+                          viewBox="0 0 1 100"
+                          preserveAspectRatio="none"
                           aria-hidden="true"
-                        />
-                      </button>
+                        >
+                          <rect
+                            className="statistics-chart-bar"
+                            width="1"
+                            y={100 - barWidth(bucket.amountMinor)}
+                            height={barWidth(bucket.amountMinor)}
+                            fill="currentColor"
+                          />
+                        </svg>
+                      </ActionIcon>
                     ))}
                   </div>
                   <div className="statistics-chart-axis" aria-hidden="true">
@@ -728,7 +809,8 @@ export function Statistics({
                 </>
               )}
               <div className="statistics-bucket-picker">
-                <Button
+                <ActionIcon
+                  size={48}
                   id="statistics-bucket-previous"
                   variant="outline"
                   aria-label={m("statPreviousBucket")}
@@ -740,12 +822,13 @@ export function Statistics({
                   }
                 >
                   <ChevronLeft aria-hidden="true" />
-                </Button>
+                </ActionIcon>
                 <div className="field">
                   <label htmlFor="statistics-bucket-select">
                     {m("statSelectBucket")}
                   </label>
-                  <select
+                  <NativeSelect
+                    size="lg"
                     id="statistics-bucket-select"
                     value={selectedBucketKey ?? ""}
                     onChange={(event) =>
@@ -764,9 +847,10 @@ export function Statistics({
                           : money(bucket.amountMinor)}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
-                <Button
+                <ActionIcon
+                  size={48}
                   id="statistics-bucket-next"
                   variant="outline"
                   aria-label={m("statNextBucket")}
@@ -780,82 +864,68 @@ export function Statistics({
                   }
                 >
                   <ChevronRight aria-hidden="true" />
-                </Button>
+                </ActionIcon>
               </div>
-              <details
-                id="statistics-trend-details"
-                className="statistics-detail-disclosure"
+              <Button
+                id="statistics-trend-toggle"
+                variant="subtle"
+                fullWidth
+                aria-expanded={trendOpen}
+                aria-controls="statistics-trend-details"
+                onClick={() => setTrendOpen(!trendOpen)}
               >
-                <summary>{m("statViewDetails")}</summary>
-                <ul
-                  className={`statistics-bars statistics-bars-${period}`}
-                  aria-label={m("statTrend")}
-                >
-                  {statistics.buckets.map((bucket) => (
-                    <li key={bucket.key}>
-                      <button
-                        type="button"
-                        className="statistics-bar-row"
-                        aria-pressed={selectedBucketKey === bucket.key}
-                        aria-label={`${period === "year" ? formatMonth(locale, bucket.key) : formatDate(locale, bucket.start)} · ${bucket.amountMinor === null ? m("statFuture") : money(bucket.amountMinor)}`}
-                        onClick={() => setSelectedBucketKey(bucket.key)}
-                      >
-                        <span className="statistics-bar-label">
-                          {period === "year"
-                            ? formatMonth(locale, bucket.key)
-                            : formatDate(locale, bucket.start)}
-                        </span>
-                        <progress
-                          className="statistics-bar-track"
-                          max={100}
-                          value={barWidth(bucket.amountMinor)}
-                          aria-hidden="true"
-                        />
-                        <span className="statistics-bar-value">
-                          {bucket.amountMinor === null
-                            ? m("statFuture")
-                            : money(bucket.amountMinor)}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+                {m("statViewDetails")}
+              </Button>
             </>
-          ) : (
-            <ul
-              className={`statistics-bars statistics-bars-${period}`}
-              aria-label={m("statTrend")}
+          ) : null}
+          {hasTrend && (
+            <div
+              id="statistics-trend-details"
+              hidden={compactTrend && !trendOpen}
             >
-              {statistics.buckets.map((bucket) => (
-                <li key={bucket.key}>
-                  <button
-                    type="button"
-                    className="statistics-bar-row"
-                    aria-pressed={selectedBucketKey === bucket.key}
-                    aria-label={`${period === "year" ? formatMonth(locale, bucket.key) : formatDate(locale, bucket.start)} · ${bucket.amountMinor === null ? m("statFuture") : money(bucket.amountMinor)}`}
-                    onClick={() => setSelectedBucketKey(bucket.key)}
-                  >
-                    <span className="statistics-bar-label">
-                      {period === "year"
-                        ? formatMonth(locale, bucket.key)
-                        : formatDate(locale, bucket.start)}
-                    </span>
-                    <progress
-                      className="statistics-bar-track"
-                      max={100}
-                      value={barWidth(bucket.amountMinor)}
-                      aria-hidden="true"
-                    />
-                    <span className="statistics-bar-value">
-                      {bucket.amountMinor === null
-                        ? m("statFuture")
-                        : money(bucket.amountMinor)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+              <ul
+                className={`statistics-bars statistics-bars-${period}`}
+                aria-label={m("statTrend")}
+              >
+                {statistics.buckets.map((bucket) => (
+                  <li key={bucket.key}>
+                    <Button
+                      type="button"
+                      className="statistics-bar-row"
+                      fullWidth
+                      h="auto"
+                      mih={48}
+                      px="xs"
+                      py={4}
+                      classNames={{ label: styles.bucket! }}
+                      variant={
+                        selectedBucketKey === bucket.key ? "light" : "subtle"
+                      }
+                      aria-pressed={selectedBucketKey === bucket.key}
+                      aria-label={`${period === "year" ? formatMonth(locale, bucket.key) : formatDate(locale, bucket.start)} · ${bucket.amountMinor === null ? m("statFuture") : money(bucket.amountMinor)}`}
+                      onClick={() => setSelectedBucketKey(bucket.key)}
+                    >
+                      <span className={styles.date}>
+                        {period === "year"
+                          ? formatMonth(locale, bucket.key)
+                          : formatDate(locale, bucket.start)}
+                      </span>
+                      <Progress
+                        className="statistics-bar-track"
+                        size="sm"
+                        value={barWidth(bucket.amountMinor)}
+                        aria-hidden="true"
+                      />
+                      <span className={styles.amount}>
+                        {bucket.amountMinor === null
+                          ? m("statFuture")
+                          : money(bucket.amountMinor)}
+                      </span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           {selectedBucket !== null && (
             <section
@@ -917,12 +987,14 @@ export function Statistics({
             <h2 id="statistics-categories-title">{m("statCategories")}</h2>
             {mobile && (
               <div
-                className="segmented-control"
+                className={styles.choices}
                 role="group"
                 aria-label={m("statCategories")}
               >
                 {(["bars", "ring"] as const).map((value) => (
-                  <button
+                  <Button
+                    {...choiceLayout}
+                    variant={categoryView === value ? "filled" : "light"}
                     key={value}
                     id={`statistics-category-view-${value}`}
                     type="button"
@@ -930,7 +1002,7 @@ export function Statistics({
                     onClick={() => setCategoryView(value)}
                   >
                     {m(value === "bars" ? "statViewBars" : "statViewRing")}
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -979,18 +1051,31 @@ export function Statistics({
                     className="statistics-category-row"
                     key={category.category}
                   >
-                    <button
+                    <Button
                       type="button"
                       className="statistics-category-button"
+                      fullWidth
+                      h="auto"
+                      mih={48}
+                      px={4}
+                      py={4}
+                      classNames={{ label: styles.category! }}
+                      variant={
+                        selectedCategory === category.category
+                          ? "light"
+                          : "subtle"
+                      }
                       aria-pressed={selectedCategory === category.category}
                       onClick={() => setSelectedCategory(category.category)}
                     >
                       <strong>{categoryName(category.category)}</strong>
-                      <span>{money(category.amountMinor)}</span>
+                      <span className={styles.amount}>
+                        {money(category.amountMinor)}
+                      </span>
                       {mobile && categoryView === "bars" && (
-                        <progress
-                          className="statistics-category-track"
-                          max={100}
+                        <Progress
+                          className={`statistics-category-track ${styles.track}`}
+                          size="sm"
                           value={
                             categoryTotal === 0n
                               ? 0
@@ -1003,7 +1088,7 @@ export function Statistics({
                           aria-hidden="true"
                         />
                       )}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -1036,26 +1121,30 @@ export function Statistics({
                       </p>
                     </div>
                     <div
-                      className="segmented-control"
+                      className={styles.choices}
                       role="group"
                       aria-label={m("statDrilldown")}
                     >
-                      <button
+                      <Button
+                        {...choiceLayout}
+                        variant={categorySort === "amount" ? "filled" : "light"}
                         id="statistics-sort-amount"
                         type="button"
                         aria-pressed={categorySort === "amount"}
                         onClick={() => setCategorySort("amount")}
                       >
                         {m("statSortAmount")}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        {...choiceLayout}
+                        variant={categorySort === "date" ? "filled" : "light"}
                         id="statistics-sort-date"
                         type="button"
                         aria-pressed={categorySort === "date"}
                         onClick={() => setCategorySort("date")}
                       >
                         {m("statSortDate")}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   {categoryRecords.length === 0 ? (
@@ -1136,11 +1225,21 @@ export function Statistics({
         )}
       </article>
       {(mobile || web) && (
-        <details className="statistics-method">
-          <summary>{m("statMethod")}</summary>
-          <p className="helper">{m("statAverageHelp")}</p>
-          <p className="helper">{m("splitCountHelp")}</p>
-        </details>
+        <section className="statistics-method">
+          <Button
+            variant="subtle"
+            fullWidth
+            aria-expanded={methodOpen}
+            aria-controls="statistics-method-copy"
+            onClick={() => setMethodOpen(!methodOpen)}
+          >
+            {m("statMethod")}
+          </Button>
+          <div hidden={!methodOpen} id="statistics-method-copy">
+            <p className="helper">{m("statAverageHelp")}</p>
+            <p className="helper">{m("splitCountHelp")}</p>
+          </div>
+        </section>
       )}
     </section>
   );

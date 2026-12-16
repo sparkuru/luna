@@ -69,26 +69,11 @@ async function verifyFileInput(page: Page): Promise<void> {
   await page.locator('#transaction-dialog').waitFor({ state: 'visible' });
   await page.locator('#choose-category').click();
   await page.locator('#category-options .category-option').first().click();
-  await page.evaluate(() => {
-    const setter = Object.getOwnPropertyDescriptor(
-      HTMLInputElement.prototype,
-      'value',
-    )?.set;
-    if (setter === undefined) throw new Error('Missing native input setter');
-    const fields = [
-      [document.querySelector('#transaction-amount'), '12.34'],
-      [document.querySelector('#transaction-merchant'), 'Packaged file input'],
-    ] as const;
-    for (const [field, value] of fields) {
-      if (!(field instanceof HTMLInputElement))
-        throw new Error('Missing packaged smoke field');
-      setter.call(field, value);
-      field.dispatchEvent(new Event('input', { bubbles: true }));
-      field.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  });
+  await page.locator('#transaction-amount').fill('12.34');
+  await page.locator('#transaction-advanced-toggle[aria-expanded=false]').click();
+  await page.locator('#transaction-merchant').fill('Packaged file input');
   const chooserPromise = page.waitForEvent('filechooser');
-  await page.locator('.attachment-picker label').click();
+  await page.locator('.attachment-picker button').click();
   const chooser = await chooserPromise;
   await chooser.setFiles({
     name: 'luna-electron-probe.png',

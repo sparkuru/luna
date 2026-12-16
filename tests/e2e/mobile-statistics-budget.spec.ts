@@ -138,10 +138,7 @@ for (const locale of ["en", "zh-CN"] as const) {
       "month",
     );
     await expect(page.locator(".statistics-total")).toContainText("76.00");
-    await expect(page.locator("#statistics-trend-details")).not.toHaveAttribute(
-      "open",
-      "",
-    );
+    await expect(page.locator("#statistics-trend-toggle")).toHaveAttribute("aria-expanded", "false");
     const frame = await page.evaluate(() => ({
       categoryBottom: document
         .querySelector(".statistics-category-row")!
@@ -189,7 +186,7 @@ for (const locale of ["en", "zh-CN"] as const) {
     await expect(page.locator("#statistics-bucket-select")).toHaveValue(
       days[1]!,
     );
-    await page.locator("#statistics-trend-details > summary").click();
+    await page.locator("#statistics-trend-toggle").click();
     await expect(page.locator("#statistics-trend-details button")).toHaveCount(
       days.length,
     );
@@ -343,7 +340,7 @@ for (const locale of ["en", "zh-CN"] as const) {
       "24.00",
     );
     await expect(page.locator("#budget-progress")).toHaveAttribute(
-      "value",
+      "aria-valuenow",
       "76",
     );
     await openEditor(page);
@@ -353,7 +350,7 @@ for (const locale of ["en", "zh-CN"] as const) {
       page.locator(".mobile-budget-remaining.over-budget"),
     ).toContainText("26.00");
     await expect(page.locator("#budget-progress")).toHaveAttribute(
-      "value",
+      "aria-valuenow",
       "100",
     );
     await page.screenshot({

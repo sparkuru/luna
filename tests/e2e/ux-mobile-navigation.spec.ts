@@ -186,8 +186,8 @@ for (const locale of ['en', 'zh-CN'] as const) {
       expect(box!.width).toBeGreaterThanOrEqual(44);
       expect(box!.height).toBeGreaterThanOrEqual(44);
     }
-    await page.locator('#statistics-trend-details summary').click();
-    await expect(page.locator('#statistics-trend-details')).toHaveAttribute('open', '');
+    await page.locator('#statistics-trend-toggle').click();
+    await expect(page.locator('#statistics-trend-toggle')).toHaveAttribute('aria-expanded', 'true');
     expect(await page.locator('#statistics-trend-details button').count()).toBe(days.length);
   });
 
@@ -200,7 +200,7 @@ for (const locale of ['en', 'zh-CN'] as const) {
       await expect(page.locator('#workspace-precision')).toHaveValue(precision);
       await expect(page.locator('#setup-precision-summary')).toContainText(precision);
     }
-    await page.locator('#setup-advanced summary').click();
+    await page.locator('#setup-advanced-toggle').click();
     await page.locator('#workspace-precision').fill('3');
     await expect(page.locator('#setup-precision-summary')).toContainText('3');
     await page.locator('#workspace-currency').selectOption('JPY');
@@ -219,8 +219,8 @@ for (const locale of ['en', 'zh-CN'] as const) {
     try {
       await welcome(page, locale);
       await page.locator('#setup-connect').click();
-      await expect(page.locator('#server-connection-help')).not.toHaveAttribute('open', '');
-      await expect(page.locator('#server-session-help')).not.toHaveAttribute('open', '');
+      await expect(page.locator('#server-connection-help > button[aria-expanded]')).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('#server-session-help > button[aria-expanded]')).toHaveAttribute('aria-expanded', 'false');
       await expect(page.locator('#server-sync-guide')).toHaveCount(0);
       const field = page.locator('#server-login-password');
       const toggle = page.locator('#server-login-password-visibility');
@@ -235,7 +235,7 @@ for (const locale of ['en', 'zh-CN'] as const) {
       await page.locator('#server-login').click();
       await expect(page.locator('#server-account-name')).toHaveText(username);
       expect(await page.locator('input[data-secret="true"]').evaluateAll(inputs => inputs.every(input => (input as HTMLInputElement).value === ''))).toBe(true);
-      await expect(page.locator('#server-sync-guide')).not.toHaveAttribute('open', '');
+      await expect(page.locator('#server-sync-guide > button[aria-expanded]')).toHaveAttribute('aria-expanded', 'false');
       await page.locator('#server-logout').click();
       await expect(field).toHaveValue('');
       await expect(field).toHaveAttribute('type', 'password');

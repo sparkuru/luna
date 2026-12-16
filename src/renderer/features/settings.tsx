@@ -6,8 +6,17 @@ import type {
 } from "../../shared/settings";
 import { useApp, formString, formChecked } from "../data/local";
 import { syncStatusMessageKey, type MessageKey } from "../i18n";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Group,
+  NativeSelect,
+  Stack,
+  Fieldset,
+  NavLink,
+} from "@mantine/core";
+import styles from "./management.module.css";
 import { Field } from "../components/form";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { getClientSurface } from "../client-surface";
@@ -20,25 +29,25 @@ import {
 export function LanguageSelect({ id }: { id: string }) {
   const app = useApp();
   return (
-    <label className="compact-field" htmlFor={id}>
-      <span>{app.message("language")}</span>
-      <select
-        id={id}
-        value={app.locale}
-        onChange={(e) => {
-          void window.lunaLedger
-            .updateSettings({ locale: e.target.value as AppLocale })
-            .then(app.updateSettings)
-            .catch((error) => app.announce(app.errorMessage(error)));
-        }}
-      >
-        <option value="zh-CN">{app.message("languageZh")}</option>
-        <option value="en">{app.message("languageEn")}</option>
-      </select>
-    </label>
+    <NativeSelect
+      size="lg"
+      label={app.message("language")}
+      id={id}
+      value={app.locale}
+      onChange={(e) => {
+        void window.lunaLedger
+          .updateSettings({ locale: e.target.value as AppLocale })
+          .then(app.updateSettings)
+          .catch((error) => app.announce(app.errorMessage(error)));
+      }}
+    >
+      <option value="zh-CN">{app.message("languageZh")}</option>
+      <option value="en">{app.message("languageEn")}</option>
+    </NativeSelect>
   );
 }
-export type SettingsSection = "legacy" | "overview" | "preferences" | "advanced";
+export type SettingsSection =
+  "legacy" | "overview" | "preferences" | "advanced";
 
 export function Settings({
   section = "legacy",
@@ -67,6 +76,7 @@ export function Settings({
     [settings.syncAllPortableSettings],
   );
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const unavailable = !settings.configSyncAvailable;
   const actionsDisabled =
@@ -177,68 +187,80 @@ export function Settings({
   if (section === "overview")
     return <SettingsOverview navigate={navigate} web={web} />;
   return (
-    <section className="panel settings-panel" aria-labelledby="settings-title">
-      <div className="section-heading">
+    <section className={styles.page} aria-labelledby="settings-title">
+      <div>
         <div>
-          <Title id="settings-title">{m(section === "preferences" ? "preferencesTitle" : section === "advanced" ? "advancedSettingsTitle" : "settingsTitle")}</Title>
-          {!mobile && <p>
+          <Title id="settings-title">
             {m(
               section === "preferences"
-                ? "preferencesHelp"
+                ? "preferencesTitle"
                 : section === "advanced"
-                  ? "advancedSettingsHelp"
-                  : unavailable
-                    ? "settingsDescriptionWeb"
-                    : "settingsDescription",
+                  ? "advancedSettingsTitle"
+                  : "settingsTitle",
             )}
-          </p>}
+          </Title>
+          {!mobile && (
+            <p>
+              {m(
+                section === "preferences"
+                  ? "preferencesHelp"
+                  : section === "advanced"
+                    ? "advancedSettingsHelp"
+                    : unavailable
+                      ? "settingsDescriptionWeb"
+                      : "settingsDescription",
+              )}
+            </p>
+          )}
         </div>
       </div>
-      <div id="settings-alert" className="form-alert" role="alert">
-        {error}
-      </div>
-      <div className="settings-grid">
-        {showPreferences && <>
-        <fieldset>
-          <legend className={mobile ? "visually-hidden" : undefined}>{m("language")}</legend>
-          <LanguageSelect id="settings-language" />
-        </fieldset>
-        <fieldset>
-          <legend>{m("privacyTitle")}</legend>
-          <label className="check-field" htmlFor="hide-default">
-            <Input
-              id="hide-default"
-              type="checkbox"
-              checked={privacy}
-              onChange={(e) => {
-                const value = e.target.checked;
-                setPrivacy(value);
-                void action(async () => {
-                  try {
-                    app.updateSettings(
-                      await window.lunaLedger.updateSettings({
-                        hideSensitiveAmountsByDefault: value,
-                      }),
-                    );
-                  } catch (e) {
-                    setPrivacy(settings.hideSensitiveAmountsByDefault);
-                    throw e;
-                  }
-                });
-              }}
-            />
-            <span>{m("hideByDefault")}</span>
-          </label>
-          <p className="helper">{m("hideByDefaultHelp")}</p>
-          {!mobile && <p className="helper">{m("revealAmountsHelp")}</p>}
-        </fieldset>
-        </>}
-        {showAdvanced && <fieldset className="sync-policy">
-          <legend>{m("configSyncTitle")}</legend>
-          <label className="check-field" htmlFor="sync-all">
-            <Input
+      {error && (
+        <Alert id="settings-alert" color="red">
+          {error}
+        </Alert>
+      )}
+      <Stack>
+        {showPreferences && (
+          <>
+            <LanguageSelect id="settings-language" />
+            <Fieldset legend={m("privacyTitle")}>
+              <Checkbox
+                mih={44}
+                size="md"
+                label={m("hideByDefault")}
+                id="hide-default"
+
+                checked={privacy}
+                onChange={(e) => {
+                  const value = e.target.checked;
+                  setPrivacy(value);
+                  void action(async () => {
+                    try {
+                      app.updateSettings(
+                        await window.lunaLedger.updateSettings({
+                          hideSensitiveAmountsByDefault: value,
+                        }),
+                      );
+                    } catch (e) {
+                      setPrivacy(settings.hideSensitiveAmountsByDefault);
+                      throw e;
+                    }
+                  });
+                }}
+              />
+              <p>{m("hideByDefaultHelp")}</p>
+              {!mobile && <p>{m("revealAmountsHelp")}</p>}
+            </Fieldset>
+          </>
+        )}
+        {showAdvanced && (
+          <Fieldset legend={m("configSyncTitle")}>
+            <Checkbox
+              mih={44}
+              size="md"
+              label={m("syncMaster")}
               id="sync-all"
-              type="checkbox"
+
               checked={!unavailable && policy}
               disabled={unavailable || busy}
               onChange={(e) => {
@@ -258,171 +280,178 @@ export function Settings({
                 });
               }}
             />
-            <span>{m("syncMaster")}</span>
-          </label>
-          <p id="sync-policy-help" className="helper">
-            {m(
-              settings.syncAllPortableSettings
-                ? "syncMasterHelpOn"
-                : "syncMasterHelpOff",
-            )}
-          </p>
-          <p className="sync-status">
-            <strong>{m("statusLabel")}:</strong>{" "}
-            <span id="sync-status-text">
-              {m(syncStatusMessageKey(settings.lastSync.code))}
-            </span>
-          </p>
-        </fieldset>}
-      </div>
-      {showAdvanced && <details id="config-sync-details" className="ledger-tools-details">
-        <summary>{m("connectionTitle")}</summary>
-        <form
-          ref={formRef}
-          id="config-sync-form"
-          className={`sync-form${unavailable ? " is-unavailable" : ""}`}
-          aria-disabled={unavailable}
-          noValidate
-          onChange={() => app.setDirty("config", true)}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!unavailable) void configure(e.currentTarget);
-          }}
-        >
-          <fieldset disabled={unavailable || busy}>
-            <legend>{m("connectionTitle")}</legend>
-            <p id="sync-platform-note">
-              {m(unavailable ? "desktopOnlySync" : "connectionHelp")}
+            <p id="sync-policy-help">
+              {m(
+                settings.syncAllPortableSettings
+                  ? "syncMasterHelpOn"
+                  : "syncMasterHelpOff",
+              )}
             </p>
-            <div className="form-grid sync-fields">
-              {fields.map((field) => (
-                <Field
-                  key={field.id}
-                  id={`sync-${field.id}`}
-                  name={field.name}
-                  label={m(field.label)}
-                  type={field.type ?? "text"}
-                  autoComplete="off"
-                  required={field.required ?? false}
-                  defaultValue={
-                    field.type === "password"
-                      ? ""
-                      : String(
-                          settings.syncConnection?.[
-                            field.name as
-                              | "endpoint"
-                              | "region"
-                              | "bucket"
-                              | "prefix"
-                          ] ?? "",
-                        )
-                  }
-                  maxLength={field.name === "passphrase" ? 1024 : undefined}
-                />
-              ))}
-              <label className="check-field full" htmlFor="sync-path-style">
-                <Input
+            <p>
+              <strong>{m("statusLabel")}:</strong>{" "}
+              <span id="sync-status-text">
+                {m(syncStatusMessageKey(settings.lastSync.code))}
+              </span>
+            </p>
+          </Fieldset>
+        )}
+      </Stack>
+      {showAdvanced && (
+        <div id="config-sync-details">
+          <Button
+            variant="light"
+            aria-expanded={expanded}
+            aria-controls="config-sync-form"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {m("connectionTitle")}
+          </Button>
+          <form
+            ref={formRef}
+            id="config-sync-form"
+            hidden={!expanded}
+            aria-disabled={unavailable}
+            noValidate
+            onChange={() => app.setDirty("config", true)}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!unavailable) void configure(e.currentTarget);
+            }}
+          >
+            <Fieldset
+              disabled={unavailable || busy}
+              legend={m("connectionTitle")}
+            >
+              <p id="sync-platform-note">
+                {m(unavailable ? "desktopOnlySync" : "connectionHelp")}
+              </p>
+              <div className={styles.grid}>
+                {fields.map((field) => (
+                  <Field
+                    key={field.id}
+                    id={`sync-${field.id}`}
+                    name={field.name}
+                    label={m(field.label)}
+                    type={field.type ?? "text"}
+                    autoComplete="off"
+                    required={field.required ?? false}
+                    defaultValue={
+                      field.type === "password"
+                        ? ""
+                        : String(
+                            settings.syncConnection?.[
+                              field.name as
+                                "endpoint" | "region" | "bucket" | "prefix"
+                            ] ?? "",
+                          )
+                    }
+                    maxLength={field.name === "passphrase" ? 1024 : undefined}
+                  />
+                ))}
+                <Checkbox
+                  mih={44}
+                  size="md"
+                  label={m("forcePathStyle")}
                   id="sync-path-style"
                   name="forcePathStyle"
-                  type="checkbox"
+
                   defaultChecked={
                     settings.syncConnection?.forcePathStyle ?? false
                   }
                 />
-                <span>{m("forcePathStyle")}</span>
-              </label>
-              <p className="helper full">{m("syncPassphraseHelp")}</p>
-              <label className="check-field full" htmlFor="remember-secrets">
-                <Input
+                <p>{m("syncPassphraseHelp")}</p>
+                <Checkbox
+                  mih={44}
+                  size="md"
+                  label={m("rememberSecrets")}
                   id="remember-secrets"
                   name="rememberSecrets"
-                  type="checkbox"
+
                   disabled={settings.secretPersistence !== "secure"}
                 />
-                <span>{m("rememberSecrets")}</span>
-              </label>
-              <p className="helper full">{m("rememberSecretsHelp")}</p>
-            </div>
-            <p id="secret-persistence-help" className="helper">
-              {m(
-                settings.secretPersistence === "secure"
-                  ? "secretStatusSecure"
-                  : settings.secretPersistence === "session-only"
-                    ? "secretStatusSession"
-                    : "secretStatusUnavailable",
-              )}
-            </p>
-            <p id="secret-availability-help" className="helper">
-              {m(
-                settings.hasConfigSyncSecrets
-                  ? "configuredSecrets"
-                  : "missingSecrets",
-              )}
-            </p>
-            <div className="form-actions sync-actions">
-              <Button id="save-sync-connection" type="submit">
-                {m("saveConnection")}
-              </Button>
-              <Button
-                id="test-sync-connection"
-                type="button"
-                variant="outline"
-                disabled={actionsDisabled}
-                onClick={() =>
-                  void action(async () => {
-                    const result = await window.lunaLedger.testConfigSync();
-                    app.updateSettings(result.settings);
-                    app.announce(m(syncStatusMessageKey(result.code)));
-                  })
-                }
-              >
-                {m("testConnection")}
-              </Button>
-              <Button
-                id="sync-now"
-                type="button"
-                variant="outline"
-                disabled={actionsDisabled}
-                onClick={() =>
-                  void action(async () => {
-                    const result = await window.lunaLedger.syncConfigNow();
-                    app.updateSettings(result.settings);
-                    app.announce(m(syncStatusMessageKey(result.code)));
-                  })
-                }
-              >
-                {m("syncNow")}
-              </Button>
-              <Button
-                id="clear-sync-connection"
-                type="button"
-                variant="ghost"
-                className="danger-button"
-                onClick={() => {
-                  if (window.confirm(m("clearConnectionConfirm")))
+                <p>{m("rememberSecretsHelp")}</p>
+              </div>
+              <p id="secret-persistence-help">
+                {m(
+                  settings.secretPersistence === "secure"
+                    ? "secretStatusSecure"
+                    : settings.secretPersistence === "session-only"
+                      ? "secretStatusSession"
+                      : "secretStatusUnavailable",
+                )}
+              </p>
+              <p id="secret-availability-help">
+                {m(
+                  settings.hasConfigSyncSecrets
+                    ? "configuredSecrets"
+                    : "missingSecrets",
+                )}
+              </p>
+              <Group gap="xs">
+                <Button id="save-sync-connection" type="submit">
+                  {m("saveConnection")}
+                </Button>
+                <Button
+                  id="test-sync-connection"
+                  type="button"
+                  variant="outline"
+                  disabled={actionsDisabled}
+                  onClick={() =>
                     void action(async () => {
-                      app.updateSettings(
-                        await window.lunaLedger.clearConfigSync(),
-                      );
-                      formRef.current?.reset();
-                      clearSecrets();
-                      app.announce(m("connectionCleared"));
-                    });
-                }}
-              >
-                {m("clearConnection")}
-              </Button>
-            </div>
-            <p id="sync-action-help" className="helper">
-              {unavailable
-                ? m("desktopOnlySyncHelp")
-                : actionsDisabled
-                  ? m("syncDisabledActionHelp")
-                  : ""}
-            </p>
-          </fieldset>
-        </form>
-      </details>}
+                      const result = await window.lunaLedger.testConfigSync();
+                      app.updateSettings(result.settings);
+                      app.announce(m(syncStatusMessageKey(result.code)));
+                    })
+                  }
+                >
+                  {m("testConnection")}
+                </Button>
+                <Button
+                  id="sync-now"
+                  type="button"
+                  variant="outline"
+                  disabled={actionsDisabled}
+                  onClick={() =>
+                    void action(async () => {
+                      const result = await window.lunaLedger.syncConfigNow();
+                      app.updateSettings(result.settings);
+                      app.announce(m(syncStatusMessageKey(result.code)));
+                    })
+                  }
+                >
+                  {m("syncNow")}
+                </Button>
+                <Button
+                  id="clear-sync-connection"
+                  type="button"
+                  variant="subtle"
+                  color="red"
+                  onClick={() => {
+                    if (window.confirm(m("clearConnectionConfirm")))
+                      void action(async () => {
+                        app.updateSettings(
+                          await window.lunaLedger.clearConfigSync(),
+                        );
+                        formRef.current?.reset();
+                        clearSecrets();
+                        app.announce(m("connectionCleared"));
+                      });
+                  }}
+                >
+                  {m("clearConnection")}
+                </Button>
+              </Group>
+              <p id="sync-action-help">
+                {unavailable
+                  ? m("desktopOnlySyncHelp")
+                  : actionsDisabled
+                    ? m("syncDisabledActionHelp")
+                    : ""}
+              </p>
+            </Fieldset>
+          </form>
+        </div>
+      )}
     </section>
   );
 }
@@ -440,7 +469,8 @@ export function SettingsOverview({
   const sections = settingsAreaDefinitions(web);
   const groups = mobile ? mobileSettingsAreaGroups() : settingsAreaGroups(web);
   const renderCard = (item: SettingsAreaDefinition) => (
-    <a
+    <NavLink
+      mih={48}
       className="settings-overview-card"
       data-settings-area={item.key}
       href={item.path}
@@ -454,44 +484,68 @@ export function SettingsOverview({
           event.ctrlKey ||
           event.shiftKey ||
           event.altKey
-        ) return;
+        )
+          return;
         event.preventDefault();
         navigate(item.path);
       }}
-    >
-      <strong>{m(mobile && item.key === "sync" ? "mobileLedgerSync" : item.titleKey)}</strong>
-      {(!mobile || item.key === "ledgers" || item.key === "conflicts") && <span>
-        {item.key === "conflicts"
+      label={
+        <strong>
+          {m(
+            mobile && item.key === "sync" ? "mobileLedgerSync" : item.titleKey,
+          )}
+        </strong>
+      }
+      description={
+        (!mobile || item.key === "ledgers" || item.key === "conflicts") &&
+        (item.key === "conflicts"
           ? app.snapshot.conflictCount
             ? m("ledgerConflictNotice", { count: app.snapshot.conflictCount })
             : m("conflictsClear")
-          : mobile ? app.snapshot.workspace?.name : m(item.helpKey)}
-      </span>}
-      {mobile ? <ChevronRight className="settings-row-chevron" aria-hidden="true" /> : <span className="settings-overview-action">{m("openSettingsSection")}<ArrowRight aria-hidden="true" /></span>}
-    </a>
+          : mobile
+            ? app.snapshot.workspace?.name
+            : m(item.helpKey))
+      }
+      rightSection={
+        mobile ? (
+          <ChevronRight aria-hidden="true" />
+        ) : (
+          <ArrowRight aria-hidden="true" />
+        )
+      }
+    />
   );
   return (
-    <section className="panel settings-panel settings-overview" aria-labelledby="settings-title">
-      <div className="section-heading">
+    <section
+      className={`settings-overview ${styles.page}`}
+      aria-labelledby="settings-title"
+    >
+      <div>
         <div>
-          {!mobile && !web && <span className="kicker">{m("settingsTitle")}</span>}
+          {!mobile && !web && <span>{m("settingsTitle")}</span>}
           <h1 id="settings-title">{m("settingsTitle")}</h1>
           {!mobile && <p>{m("settingsOverviewHelp")}</p>}
         </div>
       </div>
       {web || mobile ? (
-        <div className="settings-overview-groups">
+        <div className={styles.page}>
           {groups.map((group) => (
-            <section className="settings-overview-group" key={group.key} aria-labelledby={`settings-group-${group.key}`}>
+            <section
+              className={styles.group}
+              key={group.key}
+              aria-labelledby={`settings-group-${group.key}`}
+            >
               <h2 id={`settings-group-${group.key}`}>{m(group.labelKey)}</h2>
-              <div className="settings-overview-grid">
+              <div className={mobile ? styles.page : styles.grid}>
                 {group.areas.map(renderCard)}
               </div>
             </section>
           ))}
         </div>
       ) : (
-        <div className="settings-overview-grid">{sections.map(renderCard)}</div>
+        <div className={mobile ? styles.page : styles.grid}>
+          {sections.map(renderCard)}
+        </div>
       )}
     </section>
   );

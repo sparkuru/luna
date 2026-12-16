@@ -3,7 +3,7 @@
   "name": "ui-pages",
   "title": "统计、预算与管理页面迁移",
   "description": "统计与预算数值和文本等价，分类、账户、设置、引导与工具保持原能力。检查中英文、长金额、放大、键盘和隐私。",
-  "status": "planning",
+  "status": "in_progress",
   "dev_type": null,
   "scope": null,
   "package": null,

@@ -6,20 +6,22 @@ import type {
 } from "../../shared/category-catalog";
 import { formatDate, formatMoney } from "../i18n";
 import { useApp, queryClient, snapshotOptions } from "../data/local";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Group,
+  NativeSelect,
+  Stack,
+  Modal,
+  Text,
+} from "@mantine/core";
+import styles from "./management.module.css";
 import { Field } from "../components/form";
 import { getClientSurface } from "../client-surface";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "../components/ui/dialog";
-
 function errorCode(error: unknown): string {
   return error instanceof Error
-    ? /LUNA_ERROR:([a-z-]+)/.exec(error.message)?.[1] ?? ""
+    ? (/LUNA_ERROR:([a-z-]+)/.exec(error.message)?.[1] ?? "")
     : "";
 }
 
@@ -34,7 +36,9 @@ export function Categories() {
   const [type, setType] = useState<TransactionType>("expense");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [usageCategory, setUsageCategory] = useState<CategoryDefinition | null>(null);
+  const [usageCategory, setUsageCategory] = useState<CategoryDefinition | null>(
+    null,
+  );
   const [usage, setUsage] = useState<CategoryUsage[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [targets, setTargets] = useState<Record<string, string>>({});
@@ -46,16 +50,20 @@ export function Categories() {
   const usageSource = useRef<string | null>(null);
   const usageHeadIds = useRef<string[]>([]);
   const usageDeletionConfirmed = useRef(false);
-  const CreateContainer = mobile ? "details" : "div";
+  const [creating, setCreating] = useState(!mobile);
+  const [managed, setManaged] = useState<string | null>(null);
   function closeUsage() {
     usageRequest.current++;
     usageSource.current = null;
     setUsageCategory(null);
   }
-  useEffect(() => () => {
-    usageRequest.current++;
-    usageSource.current = null;
-  }, []);
+  useEffect(
+    () => () => {
+      usageRequest.current++;
+      usageSource.current = null;
+    },
+    [],
+  );
   useEffect(() => {
     if (!usageCategory) return;
     const back = (event: Event) => {
@@ -89,13 +97,21 @@ export function Categories() {
     }
   };
 
-  const openUsage = async (category: CategoryDefinition, deletionConfirmed = false) => {
+  const openUsage = async (
+    category: CategoryDefinition,
+    deletionConfirmed = false,
+  ) => {
     const request = ++usageRequest.current;
     usageSource.current = category.id;
     usageHeadIds.current = [...(app.snapshot.categoryHeadIds ?? [])];
     usageDeletionConfirmed.current = deletionConfirmed;
-    const current = () => request === usageRequest.current && usageSource.current === category.id;
-    if (usageCategory === null) usageTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const current = () =>
+      request === usageRequest.current && usageSource.current === category.id;
+    if (usageCategory === null)
+      usageTrigger.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
     setUsageCategory(category);
     setUsage([]);
     setSelected(new Set());
@@ -117,22 +133,24 @@ export function Categories() {
     }
   };
 
-  const targetCategories = usageCategory === null
-    ? []
-    : categories.filter(
-        (category) =>
-          category.id !== usageCategory.id &&
-          category.type === usageCategory.type &&
-          category.enabled,
-      );
+  const targetCategories =
+    usageCategory === null
+      ? []
+      : categories.filter(
+          (category) =>
+            category.id !== usageCategory.id &&
+            category.type === usageCategory.type &&
+            category.enabled,
+        );
 
   const submitCategory = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const created = await write(
-      () => window.lunaLedger.createCategory(
-        { type, name },
-        app.snapshot.categoryHeadIds,
-      ),
+      () =>
+        window.lunaLedger.createCategory(
+          { type, name },
+          app.snapshot.categoryHeadIds,
+        ),
       app.message("categoryCreated"),
     );
     if (created) {
@@ -143,31 +161,42 @@ export function Categories() {
 
   const rename = async (category: CategoryDefinition) => {
     const next = window.prompt(app.message("categoryName"), category.name);
-    if (next === null || next.trim() === "" || next.trim() === category.name) return;
+    if (next === null || next.trim() === "" || next.trim() === category.name)
+      return;
     await write(
-      () => window.lunaLedger.updateCategory(
-        category.id,
-        { name: next.trim() },
-        app.snapshot.categoryHeadIds,
-      ),
+      () =>
+        window.lunaLedger.updateCategory(
+          category.id,
+          { name: next.trim() },
+          app.snapshot.categoryHeadIds,
+        ),
       app.message("categoryUpdated"),
     );
   };
 
   const toggle = (category: CategoryDefinition) =>
     void write(
-      () => window.lunaLedger.updateCategory(
-        category.id,
-        { enabled: !category.enabled },
-        app.snapshot.categoryHeadIds,
-      ),
+      () =>
+        window.lunaLedger.updateCategory(
+          category.id,
+          { enabled: !category.enabled },
+          app.snapshot.categoryHeadIds,
+        ),
       app.message("categoryUpdated"),
     );
 
   const remove = async (category: CategoryDefinition) => {
-    if (!window.confirm(app.message("deleteCategoryConfirm", { name: category.name }))) return;
+    if (
+      !window.confirm(
+        app.message("deleteCategoryConfirm", { name: category.name }),
+      )
+    )
+      return;
     try {
-      await window.lunaLedger.deleteCategory(category.id, app.snapshot.categoryHeadIds);
+      await window.lunaLedger.deleteCategory(
+        category.id,
+        app.snapshot.categoryHeadIds,
+      );
       await app.refresh();
       app.announce(app.message("categoryDeleted"));
     } catch (cause) {
@@ -192,23 +221,29 @@ export function Categories() {
     if (usageCategory === null || ids.length === 0 || target === "") return;
     const category = usageCategory;
     const request = usageRequest.current;
-    const current = () => request === usageRequest.current && usageSource.current === category.id;
+    const current = () =>
+      request === usageRequest.current && usageSource.current === category.id;
     const rows = usage.filter((row) => ids.includes(row.transactionId));
-    const revisions = Object.fromEntries(rows.map((row) => [row.transactionId, row.revision]));
+    const revisions = Object.fromEntries(
+      rows.map((row) => [row.transactionId, row.revision]),
+    );
     const done = await write(
-      () => window.lunaLedger.reassignCategory({
-        sourceCategoryId: category.id,
-        targetCategoryId: target,
-        transactionIds: ids,
-        expectedRevisions: revisions,
-        expectedHeadIds: [...usageHeadIds.current],
-      }),
+      () =>
+        window.lunaLedger.reassignCategory({
+          sourceCategoryId: category.id,
+          targetCategoryId: target,
+          transactionIds: ids,
+          expectedRevisions: revisions,
+          expectedHeadIds: [...usageHeadIds.current],
+        }),
       app.message("categoryReassigned"),
     );
     if (done && current()) {
       // Reobserve only after our successful write and explicit snapshot refresh;
       // unrelated background renders cannot upgrade a usage draft's token.
-      const fresh = queryClient.getQueryData(snapshotOptions(app.month, app.scope).queryKey);
+      const fresh = queryClient.getQueryData(
+        snapshotOptions(app.month, app.scope).queryKey,
+      );
       if (fresh) usageHeadIds.current = [...(fresh.categoryHeadIds ?? [])];
       setUsageLoading(true);
       setSelected(new Set());
@@ -232,11 +267,19 @@ export function Categories() {
     if (usageCategory === null || usage.length > 0) return;
     const category = usageCategory;
     if (!usageDeletionConfirmed.current) {
-      if (!window.confirm(app.message("deleteCategoryConfirm", { name: category.name }))) return;
+      if (
+        !window.confirm(
+          app.message("deleteCategoryConfirm", { name: category.name }),
+        )
+      )
+        return;
       usageDeletionConfirmed.current = true;
     }
     const done = await write(
-      () => window.lunaLedger.deleteCategory(category.id, [...usageHeadIds.current]),
+      () =>
+        window.lunaLedger.deleteCategory(category.id, [
+          ...usageHeadIds.current,
+        ]),
       app.message("categoryDeleted"),
     );
     if (done) closeUsage();
@@ -245,46 +288,122 @@ export function Categories() {
   const renderGroup = (groupType: TransactionType) => {
     const group = categories.filter((category) => category.type === groupType);
     return (
-      <section className="category-settings-group" aria-labelledby={`category-group-${groupType}`}>
-        {mobile && <h3 id={`category-group-${groupType}`} className="visually-hidden">{app.message(groupType === "expense" ? "spending" : "income")}</h3>}
-        {!mobile && <div className="section-heading compact-heading">
-          <div>
-            <h3 id={`category-group-${groupType}`}>{app.message(groupType === "expense" ? "spending" : "income")}</h3>
-            <p className="helper">{groupType === "expense" ? app.message("spending") : app.message("income")}</p>
-          </div>
-        </div>}
+      <section aria-labelledby={`category-group-${groupType}`}>
+        {mobile && (
+          <h3 id={`category-group-${groupType}`} className="visually-hidden">
+            {app.message(groupType === "expense" ? "spending" : "income")}
+          </h3>
+        )}
+        {!mobile && (
+          <h3 id={`category-group-${groupType}`}>
+            {app.message(groupType === "expense" ? "spending" : "income")}
+          </h3>
+        )}
         {group.length === 0 ? (
-          <p className="empty-state">{app.message("noSavedCategories")}</p>
+          <p>{app.message("noSavedCategories")}</p>
         ) : (
-          <div className="category-settings-list">
+          <div>
             {group.map((category) => (
-              <article className={`category-settings-item${category.enabled ? "" : " is-disabled"}`} key={category.id} data-category-id={category.id}>
+              <article
+                className={`category-settings-item ${styles.row}${category.enabled ? "" : " is-disabled"}`}
+                key={category.id}
+                data-category-id={category.id}
+              >
                 <div>
                   <strong>{category.name}</strong>
-                  <span className="category-status">{app.message(category.enabled ? "enabled" : "disabled")}</span>
+                  <Text size="sm" c="dimmed">
+                    {app.message(category.enabled ? "enabled" : "disabled")}
+                  </Text>
                 </div>
-                {mobile && <details className="category-row-menu" onToggle={(event) => {
-                  if (event.currentTarget.open) document.querySelectorAll<HTMLDetailsElement>(".category-row-menu[open]").forEach((menu) => { if (menu !== event.currentTarget) menu.open = false; });
-                }}>
-                  <summary aria-label={app.message("manageCategory", { name: category.name })}>{app.message("manageCategoryAction")}</summary>
-                  <div className="category-settings-actions">
-                    <Button type="button" variant="ghost" onClick={() => void rename(category)} disabled={busy}>{app.message("renameCategory")}</Button>
-                    <Button type="button" variant="ghost" onClick={() => toggle(category)} disabled={busy}>{app.message(category.enabled ? "disableCategory" : "enableCategory")}</Button>
-                    <Button id={`category-open-usage-${category.id}`} type="button" variant="ghost" onClick={() => void openUsage(category)} disabled={busy}>{app.message("categoryUsageAction")}</Button>
-                    <Button type="button" variant="ghost" className="danger-button" onClick={() => void remove(category)} disabled={busy}>{app.message("deleteCategory")}</Button>
-                  </div>
-                </details>}
-                {!mobile && <div className="category-settings-actions">
-                  <Button type="button" variant="outline" onClick={() => rename(category)} disabled={busy}>
-                    {app.message("renameCategory")}
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => toggle(category)} disabled={busy}>
-                    {app.message(category.enabled ? "disableCategory" : "enableCategory")}
-                  </Button>
-                  <Button type="button" variant="ghost" className="danger-button" onClick={() => void remove(category)} disabled={busy}>
-                    {app.message("deleteCategory")}
-                  </Button>
-                </div>}
+                {mobile && (
+                  <>
+                    <Button
+                      variant="light"
+                      aria-expanded={managed === category.id}
+                      onClick={() =>
+                        setManaged(managed === category.id ? null : category.id)
+                      }
+                      aria-label={app.message("manageCategory", {
+                        name: category.name,
+                      })}
+                    >
+                      {app.message("manageCategoryAction")}
+                    </Button>
+                    {managed === category.id && (
+                      <Group w="100%" gap="xs">
+                        <Button
+                          type="button"
+                          variant="subtle"
+                          onClick={() => void rename(category)}
+                          disabled={busy}
+                        >
+                          {app.message("renameCategory")}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="subtle"
+                          onClick={() => toggle(category)}
+                          disabled={busy}
+                        >
+                          {app.message(
+                            category.enabled
+                              ? "disableCategory"
+                              : "enableCategory",
+                          )}
+                        </Button>
+                        <Button
+                          id={`category-open-usage-${category.id}`}
+                          type="button"
+                          variant="subtle"
+                          onClick={() => void openUsage(category)}
+                          disabled={busy}
+                        >
+                          {app.message("categoryUsageAction")}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="subtle"
+                          color="red"
+                          onClick={() => void remove(category)}
+                          disabled={busy}
+                        >
+                          {app.message("deleteCategory")}
+                        </Button>
+                      </Group>
+                    )}
+                  </>
+                )}
+                {!mobile && (
+                  <Group gap="xs">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => rename(category)}
+                      disabled={busy}
+                    >
+                      {app.message("renameCategory")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => toggle(category)}
+                      disabled={busy}
+                    >
+                      {app.message(
+                        category.enabled ? "disableCategory" : "enableCategory",
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="subtle"
+                      color="red"
+                      onClick={() => void remove(category)}
+                      disabled={busy}
+                    >
+                      {app.message("deleteCategory")}
+                    </Button>
+                  </Group>
+                )}
               </article>
             ))}
           </div>
@@ -294,113 +413,286 @@ export function Categories() {
   };
 
   return (
-    <section className="panel settings-panel categories-panel" aria-labelledby="categories-title">
-      <div className="section-heading">
+    <section className={styles.page} aria-labelledby="categories-title">
+      <div>
         <div>
-          {!mobile && <span className="kicker">{app.message("settingsTitle")}</span>}
+          {!mobile && <span>{app.message("settingsTitle")}</span>}
           <Title id="categories-title">{app.message("categoriesTitle")}</Title>
           {!mobile && <p>{app.message("categoriesHelp")}</p>}
         </div>
       </div>
-      <div className="form-alert" role="alert">{error}</div>
-      {mobile && <div className="mobile-category-tabs" aria-label={app.message("categoryType")}>
-        {(["expense", "income"] as const).map((value) => <Button key={value} id={`category-tab-${value}`} type="button" variant={type === value ? "default" : "outline"} aria-pressed={type === value} disabled={busy} onClick={() => setType(value)}>{app.message(value === "expense" ? "spending" : "income")}</Button>)}
-      </div>}
-      <CreateContainer id="category-create-details" className="category-create-details">
-      {mobile && <summary>{app.message("addCategory")}</summary>}
-      <form className="category-create-form" onSubmit={(event) => void submitCategory(event)}>
-        <Field
-          id="category-name"
-          name="name"
-          label={app.message("categoryName")}
-          placeholder={app.message("categoryNamePlaceholder")}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          maxLength={120}
-          required
-        />
-        {!mobile && <label className="compact-field" htmlFor="category-type">
-          <span>{app.message("categoryType")}</span>
-          <select id="category-type" value={type} onChange={(event) => setType(event.target.value as TransactionType)}>
-            <option value="expense">{app.message("spending")}</option>
-            <option value="income">{app.message("income")}</option>
-          </select>
-        </label>}
-        <Button id="save-category" type="submit" disabled={busy || name.trim() === ""}>{app.message("addCategory")}</Button>
-      </form>
-      </CreateContainer>
-      <div className="category-settings-groups">
-        {mobile ? renderGroup(type) : <>{renderGroup("expense")}{renderGroup("income")}</>}
+      {error && !usageCategory && <Alert color="red">{error}</Alert>}
+      {mobile && (
+        <Group grow aria-label={app.message("categoryType")}>
+          {(["expense", "income"] as const).map((value) => (
+            <Button
+              key={value}
+              id={`category-tab-${value}`}
+              type="button"
+              variant={type === value ? "filled" : "outline"}
+              aria-pressed={type === value}
+              disabled={busy}
+              onClick={() => {
+                setManaged(null);
+                setType(value);
+              }}
+            >
+              {app.message(value === "expense" ? "spending" : "income")}
+            </Button>
+          ))}
+        </Group>
+      )}
+      <div id="category-create-details">
+        {mobile && (
+          <Button
+            variant="light"
+            aria-expanded={creating}
+            aria-controls="category-create-form"
+            onClick={() => setCreating(!creating)}
+          >
+            {app.message("addCategory")}
+          </Button>
+        )}
+        <form
+          id="category-create-form"
+          hidden={!creating}
+          onSubmit={(event) => void submitCategory(event)}
+        >
+          <div className={styles.grid}>
+            <Field
+              id="category-name"
+              name="name"
+              label={app.message("categoryName")}
+              placeholder={app.message("categoryNamePlaceholder")}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={120}
+              required
+            />
+            {!mobile && (
+              <NativeSelect
+                size="lg"
+                label={app.message("categoryType")}
+                id="category-type"
+                value={type}
+                onChange={(event) =>
+                  setType(event.target.value as TransactionType)
+                }
+              >
+                <option value="expense">{app.message("spending")}</option>
+                <option value="income">{app.message("income")}</option>
+              </NativeSelect>
+            )}
+            <Button
+              id="save-category"
+              type="submit"
+              disabled={busy || name.trim() === ""}
+            >
+              {app.message("addCategory")}
+            </Button>
+          </div>
+        </form>
       </div>
-      <Dialog open={usageCategory !== null} onOpenChange={(open) => { if (!open && !busy) closeUsage(); }}>
-        <DialogContent id="category-usage-dialog" className="luna-dialog category-dialog-panel" aria-labelledby="category-usage-title" onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          // Radix removes its modal focus scope after this callback.
-          queueMicrotask(() => (usageTrigger.current?.isConnected ? usageTrigger.current : document.getElementById(`category-tab-${type}`) ?? document.getElementById("category-name"))?.focus({ preventScroll: true }));
-        }}>
-          <header className="dialog-header">
-            <div>
-              <DialogTitle id="category-usage-title">{app.message("categoryUsageTitle")}</DialogTitle>
-              <DialogDescription>{app.message("categoryUsageHelp")}</DialogDescription>
-            </div>
-            <Button type="button" variant="outline" disabled={busy} onClick={closeUsage}>{app.message("closeMenu")}</Button>
-          </header>
-          <div className="form-alert" role="alert">{error}</div>
-          {usageLoading ? <p role="status">{app.message("loadingCategoryUsage")}</p> : usageFailed ? <Button type="button" variant="outline" onClick={() => usageCategory && void openUsage(usageCategory, usageDeletionConfirmed.current)}>{app.message("tryAgain")}</Button> : <>
-          <p>{app.message(usage.length === 1 ? "categoryUsageCountSingular" : "categoryUsageCount", { count: usage.length })}</p>
-          {usage.length === 0 ? (
-            <>
-              <p className="empty-state">{app.message("noCategoryUsage")}</p>
-              <Button type="button" onClick={() => void deleteAfterUsage()} disabled={busy}>{app.message("deleteCategory")}</Button>
-            </>
+      <div className={styles.columns}>
+        {mobile ? (
+          renderGroup(type)
+        ) : (
+          <>
+            {renderGroup("expense")}
+            {renderGroup("income")}
+          </>
+        )}
+      </div>
+      <Modal
+        opened={usageCategory !== null}
+        onClose={() => {
+          if (!busy) closeUsage();
+        }}
+        withCloseButton={false}
+        title={
+          <span id="category-usage-title">
+            {app.message("categoryUsageTitle")}
+          </span>
+        }
+        returnFocus={false}
+        onExitTransitionEnd={() => {
+          queueMicrotask(() =>
+            (usageTrigger.current?.isConnected
+              ? usageTrigger.current
+              : (document.getElementById(`category-tab-${type}`) ??
+                document.getElementById("category-name"))
+            )?.focus({ preventScroll: true }),
+          );
+        }}
+      >
+        <Stack id="category-usage-dialog">
+          <p>{app.message("categoryUsageHelp")}</p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={closeUsage}
+          >
+            {app.message("closeMenu")}
+          </Button>
+
+          <div className="form-alert">
+            {error && <Alert color="red">{error}</Alert>}
+          </div>
+          {usageLoading ? (
+            <p role="status">{app.message("loadingCategoryUsage")}</p>
+          ) : usageFailed ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                usageCategory &&
+                void openUsage(usageCategory, usageDeletionConfirmed.current)
+              }
+            >
+              {app.message("tryAgain")}
+            </Button>
           ) : (
             <>
-              <div className="category-usage-toolbar">
-                <label className="check-field" htmlFor="category-usage-select-all">
-                  <Input
-                    id="category-usage-select-all"
-                    type="checkbox"
-                    checked={selected.size === usage.length}
-                    onChange={(event) => setSelected(event.target.checked ? new Set(usage.map((row) => row.transactionId)) : new Set())}
-                  />
-                  <span>{app.message("selectAll")}</span>
-                </label>
-                <select id="category-batch-target" aria-label={app.message("selectTargetCategory")} value={batchTarget} onChange={(event) => setBatchTarget(event.target.value)}>
-                  <option value="">{app.message("selectTargetCategory")}</option>
-                  {targetCategories.map((category) => <option value={category.id} key={category.id}>{category.name}</option>)}
-                </select>
-                <Button type="button" onClick={() => void replace([...selected], batchTarget)} disabled={busy || selected.size === 0 || batchTarget === ""}>{app.message("replaceSelected")}</Button>
-              </div>
-              <ul className="category-usage-list">
-                {usage.map((row) => {
-                  const target = targets[row.transactionId] ?? "";
-                  return (
-                    <li key={row.transactionId} className="category-usage-row">
-                      <label className="check-field" htmlFor={`category-usage-${row.transactionId}`}>
-                        <Input
-                          id={`category-usage-${row.transactionId}`}
-                          type="checkbox"
-                          checked={selected.has(row.transactionId)}
-                          onChange={() => toggleSelected(row.transactionId)}
-                        />
-                        <span>
-                          <strong>{formatDate(app.locale, row.date)}</strong>
-                          <small>{row.merchant || row.notes || app.message("emptyValue")} · {formatMoney(app.locale, row.sourceAmountMinor, app.snapshot.workspace?.currency ?? "CNY", app.snapshot.workspace?.precision ?? 2)}</small>
-                        </span>
-                      </label>
-                      <select aria-label={app.message("selectTargetCategory")} value={target} onChange={(event) => setTargets((current) => ({ ...current, [row.transactionId]: event.target.value }))}>
-                        <option value="">{app.message("selectTargetCategory")}</option>
-                        {targetCategories.map((category) => <option value={category.id} key={category.id}>{category.name}</option>)}
-                      </select>
-                      <Button type="button" variant="outline" onClick={() => void replace([row.transactionId], target)} disabled={busy || target === ""}>{app.message("replaceSelected")}</Button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <p>
+                {app.message(
+                  usage.length === 1
+                    ? "categoryUsageCountSingular"
+                    : "categoryUsageCount",
+                  { count: usage.length },
+                )}
+              </p>
+              {usage.length === 0 ? (
+                <>
+                  <p>{app.message("noCategoryUsage")}</p>
+                  <Button
+                    type="button"
+                    onClick={() => void deleteAfterUsage()}
+                    disabled={busy}
+                  >
+                    {app.message("deleteCategory")}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <div className={`category-usage-toolbar ${styles.group}`}>
+                    <Checkbox
+                      mih={44}
+                      size="md"
+                      label={app.message("selectAll")}
+                      id="category-usage-select-all"
+
+                      checked={selected.size === usage.length}
+                      onChange={(event) =>
+                        setSelected(
+                          event.target.checked
+                            ? new Set(usage.map((row) => row.transactionId))
+                            : new Set(),
+                        )
+                      }
+                    />
+                    <NativeSelect
+                      size="lg"
+                      id="category-batch-target"
+                      aria-label={app.message("selectTargetCategory")}
+                      value={batchTarget}
+                      onChange={(event) => setBatchTarget(event.target.value)}
+                    >
+                      <option value="">
+                        {app.message("selectTargetCategory")}
+                      </option>
+                      {targetCategories.map((category) => (
+                        <option value={category.id} key={category.id}>
+                          {category.name}
+                        </option>
+                      ))}
+                    </NativeSelect>
+                    <Button
+                      type="button"
+                      onClick={() => void replace([...selected], batchTarget)}
+                      disabled={
+                        busy || selected.size === 0 || batchTarget === ""
+                      }
+                    >
+                      {app.message("replaceSelected")}
+                    </Button>
+                  </div>
+                  <ul className={styles.list}>
+                    {usage.map((row) => {
+                      const target = targets[row.transactionId] ?? "";
+                      return (
+                        <li
+                          key={row.transactionId}
+                          className={`category-usage-row ${styles.group}`}
+                        >
+                          <Checkbox
+                            mih={44}
+                            size="md"
+                            label={
+                              <span>
+                                <strong>
+                                  {formatDate(app.locale, row.date)}
+                                </strong>
+                                <br />
+                                <small>
+                                  {row.merchant ||
+                                    row.notes ||
+                                    app.message("emptyValue")}{" "}
+                                  ·{" "}
+                                  {formatMoney(
+                                    app.locale,
+                                    row.sourceAmountMinor,
+                                    app.snapshot.workspace?.currency ?? "CNY",
+                                    app.snapshot.workspace?.precision ?? 2,
+                                  )}
+                                </small>
+                              </span>
+                            }
+                            id={`category-usage-${row.transactionId}`}
+
+                            checked={selected.has(row.transactionId)}
+                            onChange={() => toggleSelected(row.transactionId)}
+                          />
+                          <NativeSelect
+                            size="lg"
+                            aria-label={app.message("selectTargetCategory")}
+                            value={target}
+                            onChange={(event) =>
+                              setTargets((current) => ({
+                                ...current,
+                                [row.transactionId]: event.target.value,
+                              }))
+                            }
+                          >
+                            <option value="">
+                              {app.message("selectTargetCategory")}
+                            </option>
+                            {targetCategories.map((category) => (
+                              <option value={category.id} key={category.id}>
+                                {category.name}
+                              </option>
+                            ))}
+                          </NativeSelect>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                              void replace([row.transactionId], target)
+                            }
+                            disabled={busy || target === ""}
+                          >
+                            {app.message("replaceSelected")}
+                          </Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
             </>
-          )}</>}
-        </DialogContent>
-      </Dialog>
+          )}
+        </Stack>
+      </Modal>
     </section>
   );
 }

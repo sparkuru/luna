@@ -20,7 +20,7 @@ test('reduced-motion mode preserves keyboard navigation and backup disclosure', 
   await page.goto('/settings');
   await page.getByRole('link', { name: /Encrypted backup/ }).click();
   await expect(page).toHaveURL(/\/settings\/backup$/);
-  await page.locator('#ledger-backup-details summary').focus();
+  await page.locator('#ledger-backup-details > button[aria-expanded]').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#ledger-export-password')).not.toBeVisible();
   await page.keyboard.press('Enter');

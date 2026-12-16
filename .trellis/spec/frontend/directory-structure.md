@@ -10,13 +10,13 @@ src/renderer/
 ├── renderer.ts      # React root, QueryClientProvider and RouterProvider
 ├── theme.tsx        # shared Mantine provider, static variables in theme.css
 ├── app/             # route tree, validated search and application shell
-├── components/      # business composition and unmigrated forms/controls
+├── components/      # Mantine business composition and form fields
 ├── data/            # local Query options, host reads and mutation helpers
 ├── features/        # ledger, entry, budget, settings, backup/sync/conflicts
 ├── i18n.ts          # complete en/zh-CN catalogs and Intl formatting
 ├── i18n.test.ts     # catalog/error-code/precision regressions
 ├── ledger-tools-i18n.ts # localized ledger actions and stable host errors
-├── styles.css       # local tokens, responsive layout, focus/motion rules
+├── styles.css       # Preflight, tokens, shared responsive and focus rules
 └── electron.d.ts    # typed Window.lunaLedger declaration
 
 src/web/

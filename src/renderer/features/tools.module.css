@@ -1,0 +1,56 @@
+.panel,
+.stack,
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.panel {
+  gap: 16px;
+}
+
+.item {
+  padding-block: 16px;
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.help {
+  font-size: var(--mantine-font-size-sm);
+  color: var(--mantine-color-dimmed);
+}
+
+.feedback[role="alert"] {
+  color: var(--mantine-color-red-9);
+}
+
+.feedback:empty {
+  display: none;
+}
+
+.stack[hidden] {
+  display: none;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 16px;
+}
+
+.data dt {
+  color: var(--mantine-color-dimmed);
+}
+
+.data dd {
+  margin: 0 0 8px;
+}
