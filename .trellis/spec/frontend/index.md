@@ -1,5 +1,7 @@
 # Frontend Development Guidelines
 
+For new or migrated UI, read [Luna DESIGN.md](../../../DESIGN.md). Mantine is the sole primary UI library. Custom general-purpose controls require prior explicit user approval. Existing shadcn and Radix guidance on component selection applies to unmigrated surfaces only.
+
 2026-09-05 delivery update: Web is an offline
 client with production Compose hosting and shared Android assets. See
 [Web Host and Validation](./web-host-and-validation.md) for current durability

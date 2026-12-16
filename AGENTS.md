@@ -35,3 +35,52 @@ authorized work without a task, read the same policy directly and do not create
 a task just to carry context. Keep this project-authored section outside the
 Trellis-managed block when reconciling updates.
 <!-- TRELLIS-PLUS:PROJECT-END -->
+
+## diy
+
+1. use browseros-neo for web testing
+
+## Android 测试设备
+
+用户指定设备时按指定目标测试。未指定时，优先通过 `ssh lab-aio` 使用
+`/opt/android-qemu/` 下的 Android 10–16 模拟器，按测试场景选版本。
+
+### 共享模拟器
+
+以下以 Android 16 为例，其他版本替换命令中的版本号。先检查状态，已有运行实例时跳过启动。
+
+```sh
+ssh lab-aio 'cd /opt/android-qemu && ./lab.sh status 16'
+# 仅在实例已停止时启动
+ssh lab-aio 'cd /opt/android-qemu && ./lab.sh start 16'
+ssh lab-aio 'cd /opt/android-qemu && ./lab.sh status 16'
+# 等待状态变为 running 后核对系统版本
+ssh lab-aio 'cd /opt/android-qemu && ./lab.sh adb 16 shell getprop ro.build.version.release'
+```
+
+启动是异步的。若迟迟未就绪，在远端同一目录运行 `./lab.sh logs 16`。
+测试结束后，仅对本次启动且无人共用的实例执行 `./lab.sh stop 16`。关机后用户数据仍会保留。
+
+模拟器和 ADB 位于隔离网络中，统一通过远端 `./lab.sh adb 16` 操作，无需启动宿主机共享 ADB。
+这些 AOSP x86_64 镜像适合验证离线行为。外部 HTTPS 同步需改用能访问测试服务的授权设备。
+
+### 实体设备
+
+需要真机或厂商系统时，可选以下设备。连接前核对本次测试范围，使用
+`adb devices -l` 确认设备在线及 product，后续操作用 `adb -s <serial>` 指定目标。
+
+| 设备 | ADB product | 连接方式 |
+| --- | --- | --- |
+| Android 11 开发板 | `rk3568_firefly_aioj` | `adb connect 192.168.9.14:5555` |
+| Android 13 手机 | `lineage_kugo` | 从已连接设备中选择 |
+| Android 15 手机 | `xagapro` | 从已连接设备中选择 |
+
+### Luna 测试要求
+
+- 按 [Android 运行时规范](.trellis/spec/frontend/android-runtime.md) 构建和验证 APK。
+  与已有 Luna 共存时，构建和导出均设置 `LUNA_ANDROID_APPLICATION_SUFFIX=.lan`，
+  安装 `artifacts/android/luna-lan-debug.apk`（`majo.im.luna.lan`）。
+- 仅使用合成账本和测试账号，保留已有应用及数据。`scripts/smoke-android.ts`
+  会执行 `pm clear`，仅在仓库专用的可丢弃 AVD 上运行，禁止指向共享模拟器或真机。
+- 按改动核验已安装 APK 的离线启动、重启后账本读取、系统文件选择或返回键行为。
+  记录设备类型、Android 和 WebView 版本及实测结果。Web 窄屏测试不能替代 APK 验证。
