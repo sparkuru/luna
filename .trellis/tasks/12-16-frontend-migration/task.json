@@ -1,0 +1,32 @@
+{
+  "id": "frontend-migration",
+  "name": "frontend-migration",
+  "title": "Luna 前端分阶段迁移",
+  "description": "",
+  "status": "planning",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "dev",
+  "assignee": "dev",
+  "createdAt": "2026-12-16",
+  "completedAt": null,
+  "branch": null,
+  "base_branch": "paycheck-to-paycheck",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [
+    "12-16-ui-baseline",
+    "12-16-ui-mantine",
+    "12-16-ui-core",
+    "12-16-ui-pages",
+    "12-16-ui-acceptance"
+  ],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {}
+}

@@ -3,6 +3,14 @@
 
 用户要求提交全部整理结果并归档[架构规划](tasks/archive/2026-12/12-16-frontend-rearchitecture/prd.md)，工作提交 `31dcd1d`。已确认 [Mantine 与自研审批规则](../DESIGN.md)。R0–R5 转入后续实施，尚未验收。
 
+归档提交 `8d313e1`。用户要求另建[迁移父任务](tasks/12-16-frontend-migration/prd.md)与子任务并推进。用户已批准分阶段迁移方案，ui-baseline 已进入 review（[操作基线及截图](tasks/12-16-ui-baseline/validation.md)，专项 56/56 通过），其余子任务等待前置验收。用户授权自行推进、测试、提交和归档。serial 限下列五项及父任务，按序实测和代理评审，遇到风险、未满足依赖或产品决策暂停。
+
+1. [旧版操作基线](tasks/12-16-ui-baseline/prd.md)（无前置子任务）
+2. [Mantine 接入与控件检查](tasks/12-16-ui-mantine/prd.md)（须先完成 ui-baseline）
+3. [明细、搜索与录入样例](tasks/12-16-ui-core/prd.md)（须先完成 ui-mantine）
+4. [统计、预算与管理页面迁移](tasks/12-16-ui-pages/prd.md)（须先完成 ui-core 并取得双端样例评审通过）
+5. [三端集成验收](tasks/12-16-ui-acceptance/prd.md)（须先完成 ui-pages）
+
 ## 2026-10-22 漏洞与版本核查
 
 用户要求「建 task；看一下近期爆出来的漏洞；本项目相关版本，有没有可以更新的」。
