@@ -7,7 +7,7 @@
 - Flutter 要重接现有 Web Worker、宿主接口及语义测试，适合另有原生界面目标时复议。当前优先保持共享 Web 交付。
 
 ## 成品组件优先（R0）
-已确认 [DESIGN.md](../../../DESIGN.md) 中的 Mantine 成品组件和例外审批规则。先验证 Button/ActionIcon、TextInput、Select、SegmentedControl、Modal、Drawer 和 Menu。现有 Radix/shadcn 仅维持未迁移页面。实施时同步更新冲突的旧规范。主题集中配置字体、字号、色板、圆角和默认属性。CSS Modules 限页面布局与业务图形，禁止 unstyled、复制源码改皮肤、深层选择器覆盖和另造通用包装库。允许原生语义结构、非交互文本和无视觉的文件输入等必要底层元素，明确登记用途。
+已确认 [DESIGN.md](../../../../../DESIGN.md) 中的 Mantine 成品组件和例外审批规则。先验证 Button/ActionIcon、TextInput、Select、SegmentedControl、Modal、Drawer 和 Menu。现有 Radix/shadcn 仅维持未迁移页面。实施时同步更新冲突的旧规范。主题集中配置字体、字号、色板、圆角和默认属性。CSS Modules 限页面布局与业务图形，禁止 unstyled、复制源码改皮肤、深层选择器覆盖和另造通用包装库。允许原生语义结构、非交互文本和无视觉的文件输入等必要底层元素，明确登记用途。
 分类网格与计算键盘只组合现成按钮、布局和业务逻辑。先在实际 CSP 下验证样式加载、弹窗滚动锁、焦点恢复、离线资源、中文 IME 和 Android WebView。若不兼容，暂停选型，比较其他带样式库，不放宽 CSP 或自行仿制。
 
 ## 状态和边界

@@ -1,9 +1,9 @@
 # Luna 项目主线
 ## 2026-12-16 前端重构与架构重选
 
-用户要求提交全部整理结果并归档[架构规划](tasks/archive/2026-12/12-16-frontend-rearchitecture/prd.md)，工作提交 `31dcd1d`。已确认 [Mantine 与自研审批规则](../DESIGN.md)。已完成分阶段实施与[验收汇总](tasks/12-16-frontend-migration/validation.md)。Android 远程冲突与账号隔离未覆盖。
+用户要求提交全部整理结果并归档[架构规划](tasks/archive/2026-12/12-16-frontend-rearchitecture/prd.md)，工作提交 `31dcd1d`。已确认 [Mantine 与自研审批规则](../DESIGN.md)。已完成分阶段实施与[验收汇总](tasks/archive/2026-12/12-16-frontend-migration/validation.md)。Android 远程冲突与账号隔离未覆盖。
 
-归档提交 `8d313e1`。用户要求另建[迁移父任务](tasks/12-16-frontend-migration/prd.md)与子任务并推进。用户已批准分阶段迁移方案，ui-baseline 已完成归档（工作提交 762e99d）（[操作基线及截图](tasks/archive/2026-12/12-16-ui-baseline/validation.md)，专项 56/56 通过），归档提交 37e8be5，ui-mantine 通过[技术验收](tasks/archive/2026-12/12-16-ui-mantine/validation.md)，本地 .lan 旧 APK 被构建刷新，未找到旧副本。用户授权自行推进、测试、提交和归档。serial 限下列五项及父任务，按序实测和代理评审，遇到风险、未满足依赖或产品决策暂停。
+归档提交 `8d313e1`。用户要求另建[迁移父任务](tasks/archive/2026-12/12-16-frontend-migration/prd.md)与子任务并推进。用户已批准分阶段迁移方案，ui-baseline 已完成归档（工作提交 762e99d）（[操作基线及截图](tasks/archive/2026-12/12-16-ui-baseline/validation.md)，专项 56/56 通过），归档提交 37e8be5，ui-mantine 通过[技术验收](tasks/archive/2026-12/12-16-ui-mantine/validation.md)，本地 .lan 旧 APK 被构建刷新，未找到旧副本。用户授权自行推进、测试、提交和归档。serial 限下列五项及父任务，按序实测和代理评审，遇到风险、未满足依赖或产品决策暂停。
 
 1. [旧版操作基线](tasks/archive/2026-12/12-16-ui-baseline/prd.md)（无前置子任务）
 2. [Mantine 接入与控件检查](tasks/archive/2026-12/12-16-ui-mantine/prd.md)（须先完成 ui-baseline） 工作提交 2237bff，归档 fe48f5a。
