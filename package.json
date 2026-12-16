@@ -27,6 +27,8 @@
     "smoke:config-sync:minio": "tsx scripts/smoke-config-sync-minio.ts",
     "web": "vite --config vite.web.config.ts",
     "web:build": "vite build --config vite.web.config.ts",
+    "web:build:trial": "VITE_LUNA_TRIAL=true vite build --config vite.web.config.ts",
+    "test:web:trial": "npm run web:build:trial -- --outDir ../../.devhome/trial-check && playwright test --config tests/trial/playwright.config.ts",
     "web:preview": "vite preview --config vite.web.config.ts --host 127.0.0.1 --port 4173",
     "test:web": "playwright test",
     "server:typecheck": "tsc -p tsconfig.server.json --noEmit",

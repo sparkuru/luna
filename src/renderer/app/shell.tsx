@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   useBlocker,
   useNavigate,
@@ -95,6 +95,33 @@ export function App() {
     runServer,
     openEntry,
   } = useShellSession(month);
+  const settingsOrigin = useRef<{
+    profileId: string;
+    href: string;
+    scroll: number;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const origin = settingsOrigin.current;
+    if (!origin) return;
+    if (
+      origin.profileId !== scope.profileId ||
+      (!SETTINGS_PATHS.has(path) && path !== "/budget")
+    ) {
+      settingsOrigin.current = null;
+    } else if (path === "/settings") {
+      const link = document.querySelector<HTMLAnchorElement>(
+        `.settings-overview a[href="${origin.href}"]`,
+      );
+      if (!link) return;
+      // TanStack Router resets scroll after the route's layout effects.
+      requestAnimationFrame(() => {
+        if (!link.isConnected) return;
+        window.scrollTo(0, origin.scroll);
+        link.focus({ preventScroll: true });
+      });
+      settingsOrigin.current = null;
+    }
+  }, [path, scope.profileId, snapshot]);
   const rootTarget =
     path === "/" && snapshot !== undefined && snapshot.workspace !== null
       ? "/luna"
@@ -364,6 +391,10 @@ export function App() {
             message={m}
             navigate={goto}
             announcement={announcement}
+            demo={
+              import.meta.env.VITE_LUNA_TRIAL === "true" &&
+              workspace.id.startsWith("trial-")
+            }
             web
           />
         ) : (
@@ -558,7 +589,15 @@ export function App() {
               ) : (
                 <Settings
                   section="overview"
-                  navigate={goto}
+                  navigate={(href) => {
+                    if (isWebSurface)
+                      settingsOrigin.current = {
+                        profileId: scope.profileId,
+                        href,
+                        scroll: window.scrollY,
+                      };
+                    goto(href);
+                  }}
                   web={isWebSurface}
                 />
               )

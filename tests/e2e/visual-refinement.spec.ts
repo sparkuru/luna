@@ -122,6 +122,41 @@ for (const locale of ["en", "zh-CN"] as const) {
     await expect(page.locator("#statistics-bucket-detail")).toContainText("Train");
     await page.locator("#statistics-trend-toggle").click();
     await expect(page.locator("#statistics-trend-toggle")).toHaveAttribute("aria-expanded", "true");
+    const periods = page.locator(".statistics-bar-row");
+    await expect(periods).toHaveCount(31);
+    for (const width of [320, 375, 457, 482, 494, 767, 768, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 894 });
+      const broken = await periods.evaluateAll((rows) => rows.filter((row) => {
+        const labels = row.querySelectorAll("[data-period-date], [data-period-amount]");
+        return labels.length !== 2 || Array.from(labels).some((label) => {
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          return new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top))).size > 1
+            || label.scrollWidth > label.clientWidth + 1;
+        });
+      }).map((row) => row.textContent));
+      expect(broken, `Period labels at ${width}px`).toEqual([]);
+    }
+    await expect(periods.first().locator(".statistics-bar-track")).toHaveCount(0);
+    await expect(periods.last().locator(".statistics-bar-track")).toHaveCount(0);
+    await expect(periods.nth(1).locator(".statistics-bar-track")).toHaveCount(1);
+    await page.setViewportSize({ width: 375, height: 812 });
+    const coffee = periods.nth(1);
+    await coffee.press("Enter");
+    await expect(coffee).toHaveAttribute("aria-expanded", "true");
+    await expect(coffee.locator("..").locator("#statistics-bucket-detail")).toContainText("Coffee");
+    await expect(page.locator("#statistics-bucket-select")).toHaveValue("2026-10-02");
+    await expect(coffee).toBeFocused();
+    await coffee.press("Space");
+    await expect(coffee).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#statistics-bucket-detail")).toHaveCount(0);
+    await expect(coffee).toBeFocused();
+    await coffee.click();
+    await page.locator("#statistics-trend-toggle").click();
+    await expect(page.locator("#statistics-bucket-detail")).toHaveCount(0);
+    await page.locator(".statistics-chart-button").nth(2).click();
+    await expect(page.locator("#statistics-bucket-detail")).toContainText("Train");
+    await expect(page.locator("#statistics-trend-details #statistics-bucket-detail")).toHaveCount(0);
     await page.setViewportSize({ width: 800, height: 375 });
     await expectNoOverflow(page);
     await page.setViewportSize({ width: 320, height: 800 });

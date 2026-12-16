@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   decimalToMinorUnits,
@@ -27,6 +27,7 @@ import {
   TextInput,
 } from "@mantine/core";
 import styles from "./reports.module.css";
+import { WebStatisticsPeriod } from "./statistics-period";
 import {
   NativePeriodNavigator,
   WebMonthPicker,
@@ -376,11 +377,21 @@ export function Statistics({
   const [selectedBucketKey, setSelectedBucketKey] = useState<string | null>(
     null,
   );
+  const [inlineBucket, setInlineBucket] = useState(false);
+  const [allRecords, setAllRecords] = useState(false);
+  const expandedRow = useRef<HTMLButtonElement>(null);
+  const selectBucket = (key: string | null) => {
+    setAllRecords(false);
+    setInlineBucket(false);
+    setSelectedBucketKey(key);
+  };
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [categorySort, setCategorySort] = useState<"amount" | "date">("amount");
   const [showAllCategories, setShowAllCategories] = useState(false);
   const [showAllLargestExpenses, setShowAllLargestExpenses] = useState(false);
   useEffect(() => {
+    setAllRecords(false);
+    setInlineBucket(false);
     setSelectedBucketKey(null);
     setSelectedCategory(null);
     setShowAllLargestExpenses(false);
@@ -470,8 +481,7 @@ export function Statistics({
                 ? -1
                 : right.date.localeCompare(left.date) ||
                   left.id.localeCompare(right.id),
-          )
-          .slice(0, 3);
+          );
   const categoryRecords = useMemo((): CategoryDrilldownRecord[] => {
     if (selectedCategory === null) return [];
     return snapshot.transactions
@@ -540,10 +550,82 @@ export function Statistics({
   const visibleCategories = showAllCategories
     ? statistics.categories
     : statistics.categories.slice(0, 5);
+  const shortPeriodDate = useMemo(() => new Intl.DateTimeFormat(locale, {
+    month: "short",
+    ...(period === "year" ? {} : { day: "numeric" }),
+    timeZone: "UTC",
+  }), [locale, period]);
+  const emptyWebPeriod = web && statistics.categories.length === 0;
   const hasTrend =
-    mobile || statistics.buckets.some((bucket) => bucket.amountMinor !== null);
+    !emptyWebPeriod && (mobile || statistics.buckets.some((bucket) => bucket.amountMinor !== null));
   const [trendOpen, setTrendOpen] = useState(false);
   const [methodOpen, setMethodOpen] = useState(false);
+  const showInline = web && trendOpen && inlineBucket;
+  useLayoutEffect(() => {
+    const row = expandedRow.current;
+    if (!row || !showInline) return;
+    // Closing an earlier long day can move the newly selected row offscreen.
+    const box = row.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > window.innerHeight * 0.6)
+      row.scrollIntoView({ block: "center" });
+  }, [showInline, selectedBucketKey]);
+  const bucketDetail = selectedBucket !== null && (
+    <section
+      id="statistics-bucket-detail"
+      className="statistics-bucket-detail"
+      aria-labelledby="statistics-bucket-detail-title"
+    >
+      <h3 id="statistics-bucket-detail-title">
+        {m("statBucketDetails")}
+      </h3>
+      <p>
+        {m("statBucketHelp", {
+          date: selectedBucketLabel,
+          amount:
+            selectedBucket.amountMinor === null
+              ? m("statFuture")
+              : money(selectedBucket.amountMinor),
+        })}
+      </p>
+      {bucketTransactions.length === 0 ? (
+        <p className="helper">{m("statNoTransactions")}</p>
+      ) : (
+        <ul className="statistics-bucket-transactions">
+          {bucketTransactions.slice(0, web && allRecords ? undefined : 3).map((transaction) => (
+            <li key={transaction.id}>
+              <span>
+                <strong>
+                  {transaction.merchant ||
+                    transaction.notes ||
+                    categoryNames(
+                      transaction.splits.map((split) => split.category),
+                    )}
+                </strong>
+                <span>{formatDate(locale, transaction.date)}</span>
+              </span>
+              <strong>
+                {money(
+                  absoluteMinor(transaction.amountMinor).toString(),
+                )}
+              </strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      {web && bucketTransactions.length > 3 && (
+        <Button
+          type="button"
+          variant="subtle"
+          aria-expanded={allRecords}
+          onClick={() => setAllRecords(!allRecords)}
+        >
+          {allRecords
+            ? m("statCollapseRecords")
+            : m("statAllRecords", { count: bucketTransactions.length })}
+        </Button>
+      )}
+    </section>
+  );
   const changePeriod = (direction: -1 | 1) => {
     if (period === "month") {
       onMonthChange(
@@ -563,7 +645,7 @@ export function Statistics({
       <div
         className={`section-heading${mobile ? " mobile-period-heading mobile-statistics-period" : ""}`}
       >
-        <div>
+        <div className={web ? "compact-page-title" : undefined}>
           <h1
             id="category-title"
             className={mobile ? "visually-hidden" : undefined}
@@ -622,6 +704,16 @@ export function Statistics({
             message={m}
             changeMonth={onMonthChange}
           />
+        ) : web && period !== "month" ? (
+          <WebStatisticsPeriod
+            key={period}
+            period={period}
+            anchor={anchor}
+            start={statistics.start}
+            end={statistics.end}
+            move={changePeriod}
+            select={onAnchorChange}
+          />
         ) : (
           <div className="compact-field">
             <label htmlFor="statistics-anchor">
@@ -675,7 +767,8 @@ export function Statistics({
           {(["expense", "income"] as const).map((value) => (
             <Button
               {...choiceLayout}
-              variant={type === value ? "filled" : "light"}
+              variant={web ? (type === value ? "light" : "subtle") : type === value ? "filled" : "light"}
+              color={web && type !== value ? "gray" : "indigo"}
               key={value}
               id={`statistics-type-${value}`}
               type="button"
@@ -695,7 +788,8 @@ export function Statistics({
             {(["bars", "ring"] as const).map((value) => (
               <Button
                 {...choiceLayout}
-                variant={categoryView === value ? "filled" : "light"}
+                variant={web ? (categoryView === value ? "light" : "subtle") : categoryView === value ? "filled" : "light"}
+                color={web && categoryView !== value ? "gray" : "indigo"}
                 key={value}
                 id={`statistics-category-view-${value}`}
                 type="button"
@@ -708,36 +802,29 @@ export function Statistics({
           </div>
         )}
       </div>
-      <div className="statistics-grid" id="category-breakdown">
+      <div className="statistics-grid" id="category-breakdown" data-empty={emptyWebPeriod}>
         <article
           className="statistics-card"
           aria-labelledby="statistics-trend-title"
         >
           <h2 id="statistics-trend-title">
-            {m(
-              mobile
-                ? type === "income"
-                  ? "statIncome"
-                  : "statExpense"
-                : "statTrend",
-            )}
+            {m(mobile || web ? (type === "income" ? "statIncome" : "statExpense") : "statTrend")}
           </h2>
-          <p className="statistics-total">{money(statistics.totalMinor)}</p>
-          {(!mobile || statistics.categories.length > 0) && (
-            <p className="statistics-average">
-              {statistics.averageMinor === null
-                ? m("statNoTransactions")
-                : `${m(period === "year" ? "statAverageMonth" : "statAverage")}: ${money(statistics.averageMinor)}`}
-            </p>
-          )}
+          <div className={web ? "statistics-summary-line" : undefined}>
+            <p className="statistics-total">{money(statistics.totalMinor)}</p>
+            {!emptyWebPeriod && (!mobile || statistics.categories.length > 0) && (
+              <p className="statistics-average">
+                {statistics.averageMinor === null
+                  ? m("statNoTransactions")
+                  : `${m(period === "year" ? "statAverageMonth" : "statAverage")}${web ? " " : ": "}${money(statistics.averageMinor)}`}
+              </p>
+            )}
+          </div>
           {!mobile && !web && <p className="helper">{m("statAverageHelp")}</p>}
           {!hasTrend ? (
             <p className="empty-state">{m("statNoTransactions")}</p>
           ) : compactTrend ? (
             <>
-              {!mobile && (
-                <p className="statistics-chart-help">{m("statChartHelp")}</p>
-              )}
               {mobile && statistics.categories.length === 0 ? (
                 <p className="empty-state">{m("statNoTransactions")}</p>
               ) : (
@@ -766,7 +853,7 @@ export function Statistics({
                         className={`statistics-chart-button${selectedBucketKey === bucket.key ? " is-selected" : ""}`}
                         aria-label={`${period === "year" ? formatMonth(locale, bucket.key) : formatDate(locale, bucket.start)} · ${bucket.amountMinor === null ? m("statFuture") : money(bucket.amountMinor)}`}
                         aria-pressed={selectedBucketKey === bucket.key}
-                        onClick={() => setSelectedBucketKey(bucket.key)}
+                        onClick={() => selectBucket(bucket.key)}
                       >
                         <svg
                           width="100%"
@@ -788,7 +875,7 @@ export function Statistics({
                   </div>
                   <div className="statistics-chart-axis" aria-hidden="true">
                     <span>
-                      {period === "year"
+                      {web ? shortPeriodDate.format(new Date(statistics.start)) : period === "year"
                         ? formatMonth(
                             locale,
                             statistics.buckets[0]?.key ??
@@ -797,7 +884,7 @@ export function Statistics({
                         : formatDate(locale, statistics.start)}
                     </span>
                     <span>
-                      {period === "year"
+                      {web ? shortPeriodDate.format(new Date(statistics.end)) : period === "year"
                         ? formatMonth(
                             locale,
                             statistics.buckets.at(-1)?.key ??
@@ -816,7 +903,7 @@ export function Statistics({
                   aria-label={m("statPreviousBucket")}
                   disabled={selectedBucketIndex <= 0}
                   onClick={() =>
-                    setSelectedBucketKey(
+                    selectBucket(
                       statistics.buckets[selectedBucketIndex - 1]!.key,
                     )
                   }
@@ -824,7 +911,7 @@ export function Statistics({
                   <ChevronLeft aria-hidden="true" />
                 </ActionIcon>
                 <div className="field">
-                  <label htmlFor="statistics-bucket-select">
+                  <label className={web ? "visually-hidden" : undefined} htmlFor="statistics-bucket-select">
                     {m("statSelectBucket")}
                   </label>
                   <NativeSelect
@@ -832,19 +919,15 @@ export function Statistics({
                     id="statistics-bucket-select"
                     value={selectedBucketKey ?? ""}
                     onChange={(event) =>
-                      setSelectedBucketKey(event.target.value || null)
+                      selectBucket(event.target.value || null)
                     }
                   >
-                    <option value="">{m("statSelectBucket")}</option>
+                    <option value="">{m(web ? (period === "year" ? "statChooseMonth" : "statChooseDay") : "statSelectBucket")}</option>
                     {statistics.buckets.map((bucket) => (
                       <option key={bucket.key} value={bucket.key}>
-                        {period === "year"
-                          ? formatMonth(locale, bucket.key)
-                          : formatDate(locale, bucket.start)}{" "}
-                        ·{" "}
-                        {bucket.amountMinor === null
-                          ? m("statFuture")
-                          : money(bucket.amountMinor)}
+                        {web
+                          ? shortPeriodDate.format(new Date(bucket.start))
+                          : `${period === "year" ? formatMonth(locale, bucket.key) : formatDate(locale, bucket.start)} · ${bucket.amountMinor === null ? m("statFuture") : money(bucket.amountMinor)}`}
                       </option>
                     ))}
                   </NativeSelect>
@@ -858,7 +941,7 @@ export function Statistics({
                     selectedBucketIndex >= statistics.buckets.length - 1
                   }
                   onClick={() =>
-                    setSelectedBucketKey(
+                    selectBucket(
                       statistics.buckets[selectedBucketIndex + 1]!.key,
                     )
                   }
@@ -872,19 +955,23 @@ export function Statistics({
                 fullWidth
                 aria-expanded={trendOpen}
                 aria-controls="statistics-trend-details"
-                onClick={() => setTrendOpen(!trendOpen)}
+                onClick={() => {
+                  if (showInline) selectBucket(null);
+                  setTrendOpen(!trendOpen);
+                }}
               >
-                {m("statViewDetails")}
+                {m(web && trendOpen ? "statCollapseDetails" : "statViewDetails")}
               </Button>
             </>
           ) : null}
+          {web && !showInline && bucketDetail}
           {hasTrend && (
             <div
               id="statistics-trend-details"
               hidden={compactTrend && !trendOpen}
             >
               <ul
-                className={`statistics-bars statistics-bars-${period}`}
+                className={`statistics-bars statistics-bars-${period} ${styles.periods}`}
                 aria-label={m("statTrend")}
               >
                 {statistics.buckets.map((bucket) => (
@@ -903,76 +990,63 @@ export function Statistics({
                       }
                       aria-pressed={selectedBucketKey === bucket.key}
                       aria-label={`${period === "year" ? formatMonth(locale, bucket.key) : formatDate(locale, bucket.start)} · ${bucket.amountMinor === null ? m("statFuture") : money(bucket.amountMinor)}`}
-                      onClick={() => setSelectedBucketKey(bucket.key)}
+                      ref={
+                        showInline && selectedBucketKey === bucket.key
+                          ? expandedRow
+                          : null
+                      }
+                      aria-expanded={
+                        web ? showInline && selectedBucketKey === bucket.key : undefined
+                      }
+                      aria-controls={
+                        showInline && selectedBucketKey === bucket.key
+                          ? "statistics-bucket-detail"
+                          : undefined
+                      }
+                      onClick={() => {
+                        if (showInline && selectedBucketKey === bucket.key) {
+                          selectBucket(null);
+                        } else {
+                          setAllRecords(false);
+                          setInlineBucket(web);
+                          setSelectedBucketKey(bucket.key);
+                        }
+                      }}
                     >
-                      <span className={styles.date}>
+                      <span className={styles.date} data-period-date="">
                         {period === "year"
                           ? formatMonth(locale, bucket.key)
                           : formatDate(locale, bucket.start)}
                       </span>
-                      <Progress
-                        className="statistics-bar-track"
-                        size="sm"
-                        value={barWidth(bucket.amountMinor)}
-                        aria-hidden="true"
-                      />
-                      <span className={styles.amount}>
+                      {(!web ||
+                        (bucket.amountMinor !== null && bucket.amountMinor !== "0")) && (
+                        <Progress
+                          className={`statistics-bar-track ${styles.periodTrack}`}
+                          size="sm"
+                          value={barWidth(bucket.amountMinor)}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span
+                        className={styles.amount}
+                        data-period-amount=""
+                        data-muted={
+                          web && (bucket.amountMinor === null || bucket.amountMinor === "0")
+                        }
+                      >
                         {bucket.amountMinor === null
                           ? m("statFuture")
                           : money(bucket.amountMinor)}
                       </span>
                     </Button>
+                    {showInline && selectedBucketKey === bucket.key && bucketDetail}
                   </li>
                 ))}
               </ul>
             </div>
           )}
-          {selectedBucket !== null && (
-            <section
-              id="statistics-bucket-detail"
-              className="statistics-bucket-detail"
-              aria-labelledby="statistics-bucket-detail-title"
-            >
-              <h3 id="statistics-bucket-detail-title">
-                {m("statBucketDetails")}
-              </h3>
-              <p>
-                {m("statBucketHelp", {
-                  date: selectedBucketLabel,
-                  amount:
-                    selectedBucket.amountMinor === null
-                      ? m("statFuture")
-                      : money(selectedBucket.amountMinor),
-                })}
-              </p>
-              {bucketTransactions.length === 0 ? (
-                <p className="helper">{m("statNoTransactions")}</p>
-              ) : (
-                <ul className="statistics-bucket-transactions">
-                  {bucketTransactions.map((transaction) => (
-                    <li key={transaction.id}>
-                      <span>
-                        <strong>
-                          {transaction.merchant ||
-                            transaction.notes ||
-                            categoryNames(
-                              transaction.splits.map((split) => split.category),
-                            )}
-                        </strong>
-                        <span>{formatDate(locale, transaction.date)}</span>
-                      </span>
-                      <strong>
-                        {money(
-                          absoluteMinor(transaction.amountMinor).toString(),
-                        )}
-                      </strong>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
-          {!mobile && (
+          {!web && bucketDetail}
+          {!mobile && !web && (
             <p className="statistics-legend">
               {formatDate(locale, statistics.start)} –{" "}
               {formatDate(locale, statistics.end)}
@@ -981,6 +1055,7 @@ export function Statistics({
         </article>
         <article
           className="statistics-card"
+          hidden={emptyWebPeriod}
           aria-labelledby="statistics-categories-title"
         >
           <div className="statistics-card-heading">
@@ -1179,6 +1254,7 @@ export function Statistics({
       </div>
       <article
         className="statistics-card statistics-largest-card"
+        hidden={web && (type === "income" || statistics.largestExpenses.length === 0)}
         aria-labelledby="statistics-largest-title"
       >
         <div className="statistics-card-heading">

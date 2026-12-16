@@ -13,3 +13,13 @@
   min-height: 44px;
   align-items: center;
 }
+
+/* Web action text stays independent of the target height. */
+:global(html[data-client-surface="web"]) .button[data-size="lg"] {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+:global(html[data-client-surface="web"]) .control {
+  font-size: var(--mantine-font-size-md);
+}

@@ -1,4 +1,9 @@
-import { Accordion, Anchor, Button } from "@mantine/core";
+import { useRef, useState } from "react";
+import { useMediaQuery, useTimeout } from "@mantine/hooks";
+import { Badge, Anchor, Button, Tooltip } from "@mantine/core";
+import { useApp } from "../data/local";
+import { serverSyncStateMessage } from "../features/server-i18n";
+import { settingsCopy } from "../features/settings-copy";
 import { BrandMark } from "../components/brand-mark";
 import { getClientSurface } from "../client-surface";
 import type { MessageKey } from "../i18n";
@@ -22,6 +27,7 @@ export function WebSidebar({
   message,
   navigate,
   announcement,
+  demo,
   web,
 }: {
   active: string;
@@ -32,6 +38,7 @@ export function WebSidebar({
   ) => string;
   navigate: (to: string) => void;
   announcement: string;
+  demo: boolean;
   web: boolean;
 }) {
   return (
@@ -50,6 +57,11 @@ export function WebSidebar({
           <BrandMark />
           <span>{message("appTitle")}</span>
         </Anchor>
+        {demo && (
+          <Badge variant="light" tt="none">
+            {settingsCopy(locale).demo}
+          </Badge>
+        )}
       </div>
       <PrimaryNavigation
         active={active}
@@ -87,6 +99,21 @@ export function PrimaryNavigation({
   ) => string;
 }) {
   const mobile = getClientSurface() === "mobile";
+  const compact = useMediaQuery("(max-width: 767px)") && web;
+  const [hint, setHint] = useState<string | null>(null);
+  const pressed = useRef<string | null>(null);
+  const held = useRef<string | null>(null);
+  const reveal = useTimeout(() => {
+    held.current = pressed.current;
+    setHint(pressed.current);
+  }, 500);
+  const hide = useTimeout(() => setHint(null), 1200);
+  function dismiss() {
+    reveal.clear();
+    hide.clear();
+    pressed.current = null;
+    setHint(null);
+  }
   const items = [
     {
       key: "ledger",
@@ -123,39 +150,87 @@ export function PrimaryNavigation({
       aria-label={message("primaryNavigation")}
     >
       <div className="primary-navigation-links">
-        {items.map(({ key, path, label, icon: Icon }) => (
-          <Button
-            key={key}
-            variant={active === key ? "light" : "subtle"}
-            color={active === key ? "indigo" : "gray"}
-            px={web ? 8 : 0}
-            h="auto"
-            id={key === "settings" ? settingsControlId : undefined}
-            type="button"
-            className={`primary-navigation-link${active === key ? " is-active" : ""}`}
-            aria-current={active === key ? "page" : undefined}
-            aria-label={
-              key === "settings" && settingsControlId
-                ? message("settingsTitle")
-                : undefined
-            }
-            onClick={() => navigate(path)}
-          >
-            <span className={styles.destination}>
-              <Icon
-                className={
-                  key === "settings" && settingsControlId
-                    ? "settings-navigation-icon"
-                    : undefined
+        {items.map(({ key, path, label, icon: Icon }) => {
+          const button = (
+            <Button
+              key={key}
+              variant={active === key ? "light" : "subtle"}
+              color={active === key ? "indigo" : "gray"}
+              px={web ? 8 : 0}
+              h="auto"
+              id={key === "settings" ? settingsControlId : undefined}
+              type="button"
+              className={`primary-navigation-link${active === key ? " is-active" : ""}`}
+              aria-current={active === key ? "page" : undefined}
+              aria-label={label}
+              onPointerDown={(event) => {
+                held.current = null;
+                if (!compact || !event.isPrimary || event.button !== 0) return;
+                dismiss();
+                pressed.current = key;
+                reveal.start();
+              }}
+              onPointerUp={() => {
+                reveal.clear();
+                pressed.current = null;
+                if (held.current === key) hide.start();
+              }}
+              onPointerLeave={() => {
+                if (pressed.current === key) dismiss();
+              }}
+              onPointerCancel={dismiss}
+              onContextMenu={(event) => {
+                if (compact && pressed.current === key) event.preventDefault();
+              }}
+              onFocus={(event) => {
+                if (compact && event.currentTarget.matches(":focus-visible")) {
+                  hide.clear();
+                  setHint(key);
                 }
-                size={19}
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-              <span>{label}</span>
-            </span>
-          </Button>
-        ))}
+              }}
+              onBlur={() => {
+                if (hint === key) setHint(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") dismiss();
+              }}
+              onClick={(event) => {
+                // A touch release may dispatch a compatibility click after pointerup.
+                if (held.current === key && event.detail !== 0) {
+                  held.current = null;
+                  return;
+                }
+                dismiss();
+                navigate(path);
+              }}
+            >
+              <span className={styles.destination}>
+                <Icon
+                  className={
+                    key === "settings" && settingsControlId
+                      ? "settings-navigation-icon"
+                      : undefined
+                  }
+                  size={compact ? 23 : 19}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+                {!compact && <span>{label}</span>}
+              </span>
+            </Button>
+          );
+          return compact ? (
+            <Tooltip
+              key={key}
+              label={label}
+              opened={hint === key}
+              events={{ hover: false, focus: false, touch: false }}
+              withArrow
+            >
+              {button}
+            </Tooltip>
+          ) : button;
+        })}
       </div>
       {record && (
         <Button
@@ -190,6 +265,7 @@ export function SettingsNavigation({
   ) => string;
   web: boolean;
 }) {
+  const app = useApp();
   const items = settingsNavigationItems(web);
   if (getClientSurface() === "mobile")
     return (
@@ -234,17 +310,34 @@ export function SettingsNavigation({
     );
   const home = items[0];
   const groups = settingsAreaGroups(true);
+  const copy = settingsCopy(app.locale);
+  const syncState = app.serverStatus?.profile.syncState;
+  const context: Partial<
+    Record<(typeof items)[number]["key"], string | undefined>
+  > = {
+    ledgers: app.snapshot.workspace?.name,
+    sync:
+      syncState === "failed" || syncState === "pending"
+        ? serverSyncStateMessage(app.locale, syncState)
+        : undefined,
+    conflicts: app.snapshot.conflictCount
+      ? copy.pending(app.snapshot.conflictCount)
+      : undefined,
+  };
   const groupLinks = groups.map((group) => (
     <div className="settings-navigation-group" key={group.key}>
-      <span className="settings-navigation-group-label">
-        {message(group.labelKey)}
+      <span className={styles.groupTitle}>
+        {group.key === "workspace" ? copy.workspace : message(group.labelKey)}
       </span>
       <div className="settings-navigation-group-links">
         {group.areas.map((item) => (
           <Button
             key={item.key}
             variant={active === item.key ? "light" : "subtle"}
+            c={active === item.key ? "indigo.8" : "gray.8"}
             size="md"
+            justify="start"
+            fullWidth
             px={8}
             mih={44}
             h="auto"
@@ -253,7 +346,10 @@ export function SettingsNavigation({
             aria-current={active === item.key ? "page" : undefined}
             onClick={() => navigate(item.path)}
           >
-            {message(item.titleKey)}
+            <span className={styles.directoryText}>
+              {copy.areas[item.key] ?? message(item.titleKey)}
+              {context[item.key] && <small>{context[item.key]}</small>}
+            </span>
           </Button>
         ))}
       </div>
@@ -265,6 +361,7 @@ export function SettingsNavigation({
       size="md"
       mih={44}
       type="button"
+      leftSection={<ArrowLeft size={18} aria-hidden="true" />}
       onClick={() => navigate(home.path)}
     >
       {message(home.titleKey)}
@@ -273,29 +370,29 @@ export function SettingsNavigation({
   return (
     <>
       <nav
-        className="settings-navigation settings-navigation-desktop"
+        className={`settings-navigation-desktop ${styles.directory}`}
         aria-label={message("settingsTitle")}
       >
-        {homeButton}
+        {home && (
+          <Button
+            variant="subtle"
+            c="gray.9"
+            px={8}
+            size="md"
+            mih={44}
+            type="button"
+            onClick={() => navigate(home.path)}
+          >
+            {copy.overview}
+          </Button>
+        )}
         {groupLinks}
       </nav>
       <nav
-        className="settings-navigation-mobile"
+        className={`settings-navigation-mobile ${styles.back}`}
         aria-label={message("settingsTitle")}
       >
         {homeButton}
-        <div id="settings-section-switcher" className={styles.switcher}>
-          <Accordion key={active} variant="filled" transitionDuration={0}>
-            <Accordion.Item value="sections">
-              <Accordion.Control>
-                {message("switchSettingsSection")}
-              </Accordion.Control>
-              <Accordion.Panel>
-                <div className="settings-mobile-sections">{groupLinks}</div>
-              </Accordion.Panel>
-            </Accordion.Item>
-          </Accordion>
-        </div>
       </nav>
     </>
   );

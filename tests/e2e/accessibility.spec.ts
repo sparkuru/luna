@@ -20,10 +20,10 @@ test('reduced-motion mode preserves keyboard navigation and backup disclosure', 
   await page.goto('/settings');
   await page.getByRole('link', { name: /Encrypted backup/ }).click();
   await expect(page).toHaveURL(/\/settings\/backup$/);
-  await page.locator('#ledger-backup-details > button[aria-expanded]').focus();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#ledger-export-password')).not.toBeVisible();
-  await page.keyboard.press('Enter');
+  await page.getByRole('radio', { name: 'Export backup' }).press('ArrowRight');
+  await expect(page.locator('#ledger-export-password')).toBeHidden();
+  await expect(page.locator('#ledger-import-choose')).toBeVisible();
+  await page.getByRole('radio', { name: 'Merge backup' }).press('ArrowLeft');
   await expect(page.locator('#ledger-export-password')).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.locator('#ledger-export-password')).toBeFocused();

@@ -143,6 +143,7 @@ test('empty ledger makes the next record obvious and saves a focused expense', a
   await expect(page.locator('#transaction-list-region h3')).toHaveText('No transactions match these filters');
   await page.locator('#filter-form button[type="reset"]').click();
   await expect(savedRow).toBeVisible();
+  if (await page.locator('#close-filter').isVisible()) await page.locator('#close-filter').click();
 
   await page.locator('#next-month').click();
   const followingMonth = await page.locator('#month-picker').getAttribute('data-month');
@@ -290,7 +291,8 @@ test('secondary menu and subdued filters stay discoverable without taking over t
   await expect(page.locator('#filter-details-trigger')).toHaveAttribute('aria-expanded', 'false');
   await page.locator('#filter-details-trigger').click();
   await expect(page.locator('#filter-form')).toBeVisible();
-  await page.locator('#filter-details-trigger').click();
+  if (await page.locator('#close-filter').isVisible()) await page.locator('#close-filter').click();
+  else await page.locator('#filter-details-trigger').click();
 
   await expect(page.locator('#open-secondary-menu .settings-navigation-icon')).toHaveCount(1);
   await expect(page.locator('#open-secondary-menu .menu-icon')).toHaveCount(0);

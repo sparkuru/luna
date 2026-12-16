@@ -29,6 +29,8 @@ for (const locale of ['en', 'zh-CN'] as const) {
     const month = (await page.locator('#month-picker').getAttribute('data-month'))!;
     await page.locator('#filter-details-trigger').click();
     await expect(page.locator('#filter-query')).toBeVisible();
+    await expect(page.locator('#filter-form time')).toHaveAttribute('datetime', month);
+    await expect(page.locator('#filter-form button[type="reset"]')).toBeDisabled();
     await expect(page.locator('#filter-advanced-trigger')).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('#filter-date-from')).toBeHidden();
     await page.locator('#filter-query').fill('Market');
@@ -46,7 +48,8 @@ for (const locale of ['en', 'zh-CN'] as const) {
     await page.locator('#filter-advanced-trigger').click();
     await expect(page.locator('#filter-date-from')).toBeHidden();
     await expect(page.locator('#filter-chips button')).toHaveCount(chipCount);
-    await page.locator('#filter-details-trigger').click();
+    await page.locator('#apply-filters').click();
+    await expect(page.locator('#filter-details-trigger')).toBeFocused();
     await expect(page.locator('#filter-chips')).toBeVisible();
     await page.locator('#filter-chips button').last().click();
     await expect(page.locator('#filter-chips button')).toHaveCount(chipCount - 1);

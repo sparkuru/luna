@@ -1,3 +1,4 @@
+import { TransactionDate } from "./transaction-date";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
@@ -23,6 +24,8 @@ import {
   ActionIcon,
   Button,
   Checkbox,
+  Drawer,
+  Fieldset,
   Modal,
   NativeSelect,
   Paper,
@@ -227,6 +230,7 @@ export function LedgerMonthLoading({
           {web && (
             <Button
               id="primary-record"
+              fz="md"
               type="button"
               leftSection={<Plus size={21} aria-hidden="true" />}
               fullWidth
@@ -426,6 +430,15 @@ export function LedgerHome({
   const [error, setError] = useState("");
   const [transactionDetail, setTransactionDetail] =
     useState<TransactionDetailState | null>(null);
+  const dayLabel = web
+    ? new Intl.DateTimeFormat(locale, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      })
+    : null;
+  const narrow = useMediaQuery("(max-width: 767px)") && web && !mobile;
   const compactActions = useMediaQuery("(max-width: 520px)");
   const sideBySide = useMediaQuery("(min-width: 1280px)") && web;
   const { imageViewer, openImageViewer, closeImageViewer } = useLedgerImages();
@@ -497,7 +510,7 @@ export function LedgerHome({
     if (
       imageViewer === null &&
       transactionDetail === null &&
-      !(mobile && filterOpen)
+      !((mobile || narrow) && filterOpen)
     )
       return;
     const back = (event: Event) => {
@@ -510,7 +523,7 @@ export function LedgerHome({
     // The shell defers to visible feature dialogs; one layer consumes BACK.
     window.addEventListener("luna:navigate-back", back, true);
     return () => window.removeEventListener("luna:navigate-back", back, true);
-  }, [imageViewer, transactionDetail, filterOpen, mobile, entryOpen]);
+  }, [imageViewer, transactionDetail, filterOpen, mobile, narrow, entryOpen]);
   function editTransactionFromDetail(transaction: Transaction) {
     setTransactionDetail(null);
     queueMicrotask(() =>
@@ -544,7 +557,9 @@ export function LedgerHome({
           {m("closeMenu")}
         </Button>
       </header>
-      <dl className={sideBySide ? styles.detailList : "transaction-detail-grid"}>
+      <dl
+        className={sideBySide ? styles.detailList : "transaction-detail-grid"}
+      >
         <div>
           <dt>{m("amount")}</dt>
           <dd className={`transaction-detail-amount ${detailTransaction.type}`}>
@@ -643,12 +658,72 @@ export function LedgerHome({
   const filterForm = (
     <LedgerFilterForm
       fields={fields}
+      active={hasActiveQuery}
       type={type}
       setType={changeType}
       advanced={advanced}
       setAdvanced={setAdvanced}
       filterEvaluation={filterEvaluation}
     />
+  );
+  const filterFeedback = (
+    <>
+      {filterChips.length > 0 && (
+        <div
+          id="filter-chips"
+          className="filter-chips"
+          aria-label={m("filterTransactions")}
+        >
+          {filterChips.map((chip) => (
+            <Button
+              key={chip.id}
+              type="button"
+              className="filter-chip"
+              rightSection={<span aria-hidden="true">×</span>}
+              variant="light"
+              size="sm"
+              mih={44}
+              maw="100%"
+              onClick={chip.remove}
+              aria-label={`${m("clearFilters")}: ${chip.label}`}
+            >
+              <span>{chip.label}</span>
+            </Button>
+          ))}
+        </div>
+      )}
+      {filterEvaluation.status === "working" && (
+        <p id="filter-search-status" className="helper" role="status">
+          {m("filterWorking")} {m("filterResultsNotUpdated")}
+        </p>
+      )}
+      <p
+        id="filter-error"
+        className="form-alert"
+        role="alert"
+        hidden={!error && !filterEvaluation.error}
+      >
+        {error || filterEvaluation.error}
+      </p>
+      {filterEvaluation.status !== "ready" && filterEvaluation.error && (
+        <p className="helper filter-error-help">{m("filterErrorHelp")}</p>
+      )}
+      {hasActiveQuery &&
+        filterEvaluation.status === "ready" &&
+        filterEvaluation.result && (
+          <p id="filter-result-summary" className="filter-result-summary">
+            {m("shownCount", {
+              shown: filterEvaluation.result.count,
+              total: monthTransactionCount,
+            })}{" "}
+            {" · "}
+            {m("categoryTotals", {
+              spending: money(filterEvaluation.result.totalExpenseMinor),
+              income: money(filterEvaluation.result.totalIncomeMinor),
+            })}
+          </p>
+        )}
+    </>
   );
   const start = (type: "income" | "expense", id: string) =>
     openEntry({ type, returnFocus: id });
@@ -755,6 +830,7 @@ export function LedgerHome({
           {web && (
             <Button
               id="primary-record"
+              fz="md"
               type="button"
               leftSection={<Plus size={21} aria-hidden="true" />}
               fullWidth
@@ -826,9 +902,13 @@ export function LedgerHome({
           className="panel transactions-panel"
           aria-labelledby="transactions-title"
         >
-          <div className="section-heading">
+          <div className={mobile ? "section-heading" : styles.header}>
             <div>
-              <h2 id="transactions-title" tabIndex={-1}>
+              <h2
+                className={mobile ? undefined : styles.heading}
+                id="transactions-title"
+                tabIndex={-1}
+              >
                 {m(
                   getClientSurface() === "mobile"
                     ? "mobileLedgerTitle"
@@ -836,7 +916,52 @@ export function LedgerHome({
                 )}
               </h2>
             </div>
-            <p id="transaction-count" role="status">
+            {!mobile && (
+              <div
+                id="filter-details"
+                data-filter-state={hasActiveQuery ? "active" : "idle"}
+              >
+                <Button
+                  id="filter-details-trigger"
+                  type="button"
+                  variant={hasActiveQuery ? "light" : "subtle"}
+                  size="md"
+                  mih={44}
+                  px="xs"
+                  aria-expanded={filterOpen}
+                  aria-haspopup={narrow ? "dialog" : undefined}
+                  onClick={() => setFilterOpen(!filterOpen)}
+                  leftSection={
+                    <SlidersHorizontal size={17} aria-hidden="true" />
+                  }
+                >
+                  {m(narrow ? "filterShort" : "filterTransactions")}
+                  {hasActiveQuery && (
+                    <Text
+                      component="span"
+                      size="sm"
+                      ml="xs"
+                      className="filter-disclosure-meta"
+                    >
+                      <span aria-hidden="true">{activeFilterCount}</span>
+                      <span className="visually-hidden">
+                        {m(
+                          activeFilterCount === 1
+                            ? "filterActiveSingular"
+                            : "filterActiveCount",
+                          { count: activeFilterCount },
+                        )}
+                      </span>
+                    </Text>
+                  )}
+                </Button>
+              </div>
+            )}
+            <p
+              className={mobile ? undefined : "visually-hidden"}
+              id="transaction-count"
+              role="status"
+            >
               {filterEvaluation.status === "ready"
                 ? m("shownCount", {
                     shown: filtered.length,
@@ -852,14 +977,15 @@ export function LedgerHome({
                 type="button"
                 variant="outline"
                 className="mobile-filter-trigger"
+                justify="flex-start"
+                leftSection={<SlidersHorizontal size={18} aria-hidden="true" />}
+                rightSection={hasActiveQuery ? <span>{activeFilterCount}</span> : null}
                 aria-haspopup="dialog"
                 aria-expanded={filterOpen}
                 aria-controls="filter-dialog"
                 onClick={() => setFilterOpen(true)}
               >
-                <SlidersHorizontal size={18} aria-hidden="true" />
                 {m("filterTransactions")}
-                {hasActiveQuery && <span>{activeFilterCount}</span>}
               </Button>
               <Modal
                 opened={filterOpen}
@@ -892,96 +1018,40 @@ export function LedgerHome({
                 </Stack>
               </Modal>
             </>
-          ) : (
-            <div
-              id="filter-details"
-              data-filter-state={hasActiveQuery ? "active" : "idle"}
+          ) : narrow ? (
+            <Drawer
+              position="bottom"
+              size="85dvh"
+              opened={filterOpen}
+              onClose={() => setFilterOpen(false)}
+              title={m("filterTransactions")}
+              closeButtonProps={{
+                id: "close-filter",
+                "aria-label": m("closeMenu"),
+              }}
+              transitionProps={{ duration: 0 }}
             >
-              <Button
-                id="filter-details-trigger"
-                variant="light"
-                fullWidth
-                aria-expanded={filterOpen}
-                onClick={() => setFilterOpen(!filterOpen)}
-                leftSection={<SlidersHorizontal size={17} aria-hidden="true" />}
-              >
-                {m("filterTransactions")}
-                <Text
-                  component="span"
-                  size="sm"
-                  ml="sm"
-                  className="filter-disclosure-meta"
-                >
-                  {hasActiveQuery
-                    ? m(
-                        activeFilterCount === 1
-                          ? "filterActiveSingular"
-                          : "filterActiveCount",
-                        { count: activeFilterCount },
-                      )
-                    : m("filterHint")}
-                </Text>
-              </Button>
-              <Collapse in={filterOpen} transitionDuration={0}>
+              <div id="filter-dialog">
                 {filterForm}
-              </Collapse>
-            </div>
+                {filterFeedback}
+                <div className={styles.apply}>
+                  <Button
+                    id="apply-filters"
+                    fullWidth
+                    disabled={filterEvaluation.status !== "ready"}
+                    onClick={() => setFilterOpen(false)}
+                  >
+                    {m("showFilterResults", { count: filtered.length })}
+                  </Button>
+                </div>
+              </div>
+            </Drawer>
+          ) : (
+            <Collapse in={filterOpen} transitionDuration={0}>
+              {filterForm}
+            </Collapse>
           )}
-          {filterChips.length > 0 && (
-            <div
-              id="filter-chips"
-              className="filter-chips"
-              aria-label={m("filterTransactions")}
-            >
-              {filterChips.map((chip) => (
-                <Button
-                  key={chip.id}
-                  type="button"
-                  className="filter-chip"
-                  variant="light"
-                  size="sm"
-                  mih={44}
-                  maw="100%"
-                  onClick={chip.remove}
-                  aria-label={`${m("clearFilters")}: ${chip.label}`}
-                >
-                  <span>{chip.label}</span>
-                  <span aria-hidden="true">×</span>
-                </Button>
-              ))}
-            </div>
-          )}
-          {filterEvaluation.status === "working" && (
-            <p id="filter-search-status" className="helper" role="status">
-              {m("filterWorking")} {m("filterResultsNotUpdated")}
-            </p>
-          )}
-          <p
-            id="filter-error"
-            className="form-alert"
-            role="alert"
-            hidden={!error && !filterEvaluation.error}
-          >
-            {error || filterEvaluation.error}
-          </p>
-          {filterEvaluation.status !== "ready" && filterEvaluation.error && (
-            <p className="helper filter-error-help">{m("filterErrorHelp")}</p>
-          )}
-          {hasActiveQuery &&
-            filterEvaluation.status === "ready" &&
-            filterEvaluation.result && (
-              <p id="filter-result-summary" className="filter-result-summary">
-                {m("shownCount", {
-                  shown: filterEvaluation.result.count,
-                  total: monthTransactionCount,
-                })}{" "}
-                {" · "}
-                {m("categoryTotals", {
-                  spending: money(filterEvaluation.result.totalExpenseMinor),
-                  income: money(filterEvaluation.result.totalIncomeMinor),
-                })}
-              </p>
-            )}
+          {!(narrow && filterOpen) && filterFeedback}
           <div
             id="transaction-list-region"
             data-filter-evaluation={filterEvaluation.status}
@@ -1007,18 +1077,37 @@ export function LedgerHome({
                 {transactionGroups.map((group) => (
                   <li className="transaction-day-group" key={group.date}>
                     <div className="transaction-day-heading">
-                      <h3>{formatDate(locale, group.date)}</h3>
+                      <h3 aria-label={formatDate(locale, group.date)}>
+                        <time dateTime={group.date}>
+                          {dayLabel
+                            ? dayLabel.format(new Date(group.date))
+                            : formatDate(locale, group.date)}
+                        </time>
+                      </h3>
                       <span>
                         {m("dayRecordCount", {
                           count: group.transactions.length,
                         })}
                       </span>
                     </div>
-                    <ul className="transaction-day-list">
+                    <ul className={`transaction-day-list ${styles.rows}`}>
                       {group.transactions.map((tx) => {
                         const title = transactionTitle(tx, snapshot.categories);
+                        const categories = labelCategories(
+                          snapshot.categories,
+                          tx.splits.map((s) => s.category),
+                        );
+                        const category = categories === title ? "" : categories;
+                        const secondary = [
+                          ...new Set(
+                            [tx.paymentMethod, tx.notes].filter(
+                              (value) =>
+                                value && value !== title && value !== category,
+                            ),
+                          ),
+                        ].join(" · ");
                         return (
-                          <li className="transaction-item" key={tx.id}>
+                          <li className={`transaction-item ${styles.row}`} key={tx.id}>
                             <Button
                               id={`transaction-details-${tx.id}`}
                               type="button"
@@ -1038,7 +1127,7 @@ export function LedgerHome({
                                 <span className="transaction-topline">
                                   <strong>{title}</strong>
                                   <span
-                                    className="transaction-inline-meta"
+                                    className={`transaction-inline-meta ${styles.inlineMeta}`}
                                     aria-hidden="true"
                                   >
                                     <span className={`tag ${tx.type}`}>
@@ -1055,28 +1144,18 @@ export function LedgerHome({
                                     </span>
                                   </span>
                                 </span>
-                                <span className="transaction-bottomline">
-                                  <span>
-                                    {labelCategories(
-                                      snapshot.categories,
-                                      tx.splits.map((s) => s.category),
-                                    )}
+                                {(category || secondary) && (
+                                  <span className="transaction-bottomline">
+                                    {category && <span>{category}</span>}
+                                    <span className="transaction-secondary-text">
+                                      {secondary}
+                                    </span>
                                   </span>
-                                  <span className="transaction-secondary-text">
-                                    {[
-                                      tx.paymentMethod,
-                                      mobile && tx.notes === title
-                                        ? ""
-                                        : tx.notes,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(" · ")}
-                                  </span>
-                                </span>
+                                )}
                               </span>
                             </Button>
-                            <div className="transaction-actions">
-                              <div className="transaction-meta">
+                            <div className={`transaction-actions ${styles.actions}`}>
+                              <div className={`transaction-meta ${styles.meta}`}>
                                 <span className={`tag ${tx.type}`}>
                                   {m(
                                     tx.type === "income"
@@ -1294,6 +1373,7 @@ function transactionTitle(
 }
 
 function LedgerFilterForm({
+  active,
   fields,
   type,
   setType,
@@ -1301,6 +1381,7 @@ function LedgerFilterForm({
   setAdvanced,
   filterEvaluation,
 }: {
+  active: boolean;
   fields: ReturnType<typeof useLedgerFilters>["fields"];
   type: LedgerHomeProps["type"];
   setType: LedgerHomeProps["changeType"];
@@ -1308,7 +1389,8 @@ function LedgerFilterForm({
   setAdvanced(value: boolean): void;
   filterEvaluation: ReturnType<typeof useLedgerFilters>["filterEvaluation"];
 }) {
-  const { message: m } = useApp();
+  const { message: m, month, locale } = useApp();
+  const web = getClientSurface() === "web";
   const mobile = getClientSurface() === "mobile";
   const {
     query,
@@ -1355,7 +1437,14 @@ function LedgerFilterForm({
         setQueryMode("text");
       }}
     >
+      {web && (
+        <Text size="sm" c="dimmed">
+          <time dateTime={month}>{formatMonth(locale, month)}</time>
+        </Text>
+      )}
       <TextInput
+        size="md"
+        classNames={{ input: styles.input! }}
         label={m("searchLabel")}
         className="filter-search-field"
         id="filter-query"
@@ -1371,6 +1460,7 @@ function LedgerFilterForm({
         rightSection={
           <ActionIcon
             id="filter-regex"
+            size={44}
             type="button"
             variant={queryMode === "regex" ? "filled" : "subtle"}
             aria-label={m(
@@ -1391,7 +1481,8 @@ function LedgerFilterForm({
         }
       />
       <NativeSelect
-        size="lg"
+        size="md"
+        classNames={{ input: styles.input! }}
         label={m("type")}
         className="filter-type-field"
         id="filter-type"
@@ -1404,9 +1495,12 @@ function LedgerFilterForm({
         <option value="expense">{m("spending")}</option>
       </NativeSelect>
       {categoryOptions.length > 0 ? (
-        <fieldset className="filter-category-options full">
-          <legend>{m("categoryMultiSelect")}</legend>
-          <div id="filter-category-options" className="filter-category-groups">
+        <Fieldset
+          variant="unstyled"
+          legend={m("categoryMultiSelect")}
+          className="filter-category-options full"
+        >
+          <div id="filter-category-options" className={styles.groups}>
             {(["expense", "income", "other"] as const).map((group) => {
               const options = categoryOptions.filter(
                 (option) => option.group === group,
@@ -1423,7 +1517,7 @@ function LedgerFilterForm({
                   <h3 id={headingId} className="filter-category-group-title">
                     {filterCategoryGroupLabel(group, m)}
                   </h3>
-                  <div className="filter-category-list">
+                  <div className={styles.options}>
                     {options.map((option) => (
                       <Checkbox
                         key={option.id}
@@ -1431,7 +1525,7 @@ function LedgerFilterForm({
                         className="filter-category-option"
                         maw="100%"
                         size="md"
-                        py="sm"
+                        mih={44}
                         value={option.id}
                         checked={selectedCategories.includes(option.id)}
                         onChange={(event) => {
@@ -1449,7 +1543,7 @@ function LedgerFilterForm({
               );
             })}
           </div>
-        </fieldset>
+        </Fieldset>
       ) : (
         <p id="filter-category-empty" className="helper filter-category-empty">
           {m("filterCategoryEmpty")}
@@ -1457,7 +1551,9 @@ function LedgerFilterForm({
       )}
       <div id="filter-advanced">
         <Button
-          variant="light"
+          variant="default"
+          size="md"
+          mih={44}
           fullWidth
           id="filter-advanced-trigger"
           aria-expanded={advanced}
@@ -1468,31 +1564,27 @@ function LedgerFilterForm({
         </Button>
         <div id="filter-advanced-fields" hidden={!advanced}>
           <div className={styles.bounds}>
-            <Field
+            <TransactionDate
               id="filter-date-from"
               label={m("startDate")}
               name="dateFrom"
-              type="date"
               min={selectedMonthStart}
               max={selectedMonthEnd}
-              attributes={errorAssociation}
+              feedback={errorAssociation.input["aria-describedby"]}
               error={queryInputState.field === "date"}
               value={dateFrom}
-              data-empty={dateFrom.length === 0}
-              onChange={(e) => setDateFrom(e.target.value)}
+              onChange={setDateFrom}
             />
-            <Field
+            <TransactionDate
               id="filter-date-to"
               label={m("endDate")}
               name="dateTo"
-              type="date"
               min={selectedMonthStart}
               max={selectedMonthEnd}
-              attributes={errorAssociation}
+              feedback={errorAssociation.input["aria-describedby"]}
               error={queryInputState.field === "date"}
               value={dateTo}
-              data-empty={dateTo.length === 0}
-              onChange={(e) => setDateTo(e.target.value)}
+              onChange={setDateTo}
             />
             <Field
               id="filter-minimum"
@@ -1517,7 +1609,13 @@ function LedgerFilterForm({
           </div>
         </div>
       </div>
-      <Button type="reset" variant="outline">
+      <Button
+        type="reset"
+        size="md"
+        mih={44}
+        variant="subtle"
+        disabled={web && !active && queryMode === "text" && !query && !minimum && !maximum}
+      >
         {m("clearFilters")}
       </Button>
     </form>
@@ -1569,7 +1667,8 @@ function LedgerActions({
           size={48}
           ref={trigger}
           onClick={() => setOpened(!opened)}
-          className="transaction-actions-trigger"
+          className={`transaction-actions-trigger ${styles.more}`}
+          color={getClientSurface() === "web" ? "gray" : "indigo"}
           variant="subtle"
           aria-label={m("openMenu")}
         >

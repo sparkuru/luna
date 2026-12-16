@@ -40,22 +40,14 @@ for (const locale of ['en', 'zh-CN'] as const) {
     await expect(page).toHaveURL(/\/settings\/preferences$/);
     await fullyInViewport(page.locator('#settings-language'), 375, 800);
     await fullyInViewport(page.locator('label[for="hide-default"]'), 375, 800);
-    const switcher = page.locator('#settings-section-switcher');
-    await expect(switcher.locator('button[aria-expanded]')).toHaveAttribute('aria-expanded', 'false');
     await expect(page.locator('.settings-navigation-desktop')).toBeHidden();
-    const summary = switcher.locator('button[aria-expanded]');
-    await summary.focus();
-    await page.keyboard.press('Enter');
-    await expect(summary).toHaveAttribute('aria-expanded', 'true');
-    await expect(switcher.locator('[aria-current="page"]')).toHaveCount(1);
-    await summary.focus();
-    await page.keyboard.press('Enter');
-    await expect(switcher.locator('button[aria-expanded]')).toHaveAttribute('aria-expanded', 'false');
-    await summary.press('Enter');
-    await switcher.getByRole('button', { name: locale === 'en' ? 'Encrypted backup' : '加密备份', exact: true }).click();
+    await page.locator('.settings-navigation-mobile > button').press('Enter');
+    await expect(page.locator('[data-settings-area="preferences"]')).toBeFocused();
+    await page.locator('[data-settings-area="backup"]').press('Enter');
     await expect(page).toHaveURL(/\/settings\/backup$/);
-    await expect(switcher.locator('button[aria-expanded]')).toHaveAttribute('aria-expanded', 'false');
     await page.goBack();
+    await expect(page.locator('[data-settings-area="backup"]')).toBeFocused();
+    await page.locator('[data-settings-area="preferences"]').press('Enter');
     await expect(page).toHaveURL(/\/settings\/preferences$/);
     await page.setViewportSize({ width: 320, height: 568 });
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -164,6 +156,18 @@ for (const locale of ['en', 'zh-CN'] as const) {
     await createLedger(page);
     await page.locator('.primary-navigation-link').nth(1).click();
     await page.locator('#statistics-period-month').click();
+    await expect(page.locator('.statistics-grid[data-empty="true"]')).toBeVisible();
+    await expect(page.locator('.statistics-chart')).toHaveCount(0);
+    await page.evaluate(async () => {
+      const today = new Date();
+      const date = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
+        .map((v) => String(v).padStart(2, '0')).join('-');
+      await window.lunaLedger.createTransaction({
+        type: 'expense', date, amountMinor: '500', merchant: 'Coffee',
+        splits: [{ category: 'expense:0', amountMinor: '500' }],
+      });
+    });
+    await page.reload();
     const select = page.locator('#statistics-bucket-select');
     await expect(select).toBeVisible();
     const days = await select.locator('option').evaluateAll(options => options.map(option => (option as HTMLOptionElement).value).filter(Boolean));
@@ -246,3 +250,28 @@ for (const locale of ['en', 'zh-CN'] as const) {
     }
   });
 }
+
+test('narrow Web navigation previews a destination on hold and opens it on tap', async ({ page, context }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await welcome(page, 'zh-CN');
+  await createLedger(page);
+  const stats = page.getByRole('button', { name: '分类统计', exact: true });
+  await expect(stats).toBeVisible();
+  await expect(stats).toHaveText('');
+  const box = (await stats.boundingBox())!;
+  const session = await context.newCDPSession(page);
+  const touch = [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }];
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touch });
+  await expect(page.getByRole('tooltip')).toHaveText('分类统计');
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  await expect(page).toHaveURL(/\/luna(?:\?|$)/);
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touch });
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(page).toHaveURL(/\/statistics(?:\?|$)/);
+  await stats.focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('tooltip')).toHaveText('设置');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toBeHidden();
+});

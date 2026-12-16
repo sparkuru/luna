@@ -32,6 +32,8 @@
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
 }
 .rowText {
+  font-size: var(--mantine-font-size-md);
+  font-weight: 400;
   display: block;
   min-width: 0;
   width: 100%;
@@ -56,4 +58,71 @@
 .detailList dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.heading {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.groups {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  margin-top: 8px;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  align-items: center;
+  gap: 0 12px;
+  overflow-wrap: anywhere;
+}
+.apply {
+  margin-top: 12px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.input {
+  min-height: 44px;
+}
+
+:global(html[data-client-surface="web"]) .more {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  display: inline-flex;
+}
+:global(html[data-client-surface="web"]) .inlineMeta,
+:global(html[data-client-surface="web"]) .meta {
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+/* Share the amount edge even when only some rows have attachment actions. */
+@supports (grid-template-columns: subgrid) {
+  @media (min-width: 1024px) {
+    :global(html[data-client-surface="web"]) .rows {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    :global(html[data-client-surface="web"]) .row {
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+    :global(html[data-client-surface="web"]) .actions {
+      display: grid;
+      grid-column: 2 / -1;
+      grid-template-columns: subgrid;
+      justify-items: end;
+    }
+  }
 }

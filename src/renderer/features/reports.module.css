@@ -4,6 +4,9 @@
   min-width: 0;
   gap: 2px;
 }
+:global(html[data-client-surface="web"]) .choices {
+  gap: 6px;
+}
 .choiceText {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -44,4 +47,50 @@
   .category {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Size each period by its own available space, including in the split view. */
+:global(html[data-client-surface="web"]) .periods {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  container: periods / inline-size;
+}
+:global(html[data-client-surface="web"]) .periods .bucket {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 6px;
+  font-weight: 500;
+}
+:global(html[data-client-surface="web"]) .periods .periodTrack {
+  flex: 1 0 3rem;
+  min-width: 0;
+}
+:global(html[data-client-surface="web"]) .periods .amount {
+  margin-inline-start: auto;
+}
+@container periods (max-width: 24rem) {
+  .periods .periodTrack {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+.periods .amount[data-muted="true"] {
+  color: var(--color-muted);
+}
+.periods :global(.statistics-bucket-detail) {
+  margin-block: 4px 12px;
+  padding: 8px;
+  border-top: 0;
+  overflow-wrap: anywhere;
+}
+.periods :global(.statistics-bucket-transactions li) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.periods :global(.statistics-bucket-transactions li > strong) {
+  max-width: 100%;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
 }

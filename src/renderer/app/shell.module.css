@@ -18,7 +18,70 @@
   }
 }
 
-.switcher {
-  flex: 1;
-  min-width: 0;
+.directory {
+  display: none;
+}
+
+.back {
+  margin-bottom: var(--mantine-spacing-xs);
+}
+
+@media (min-width: 70em) {
+  :global(#main-content):has(> .directory) {
+    display: grid;
+    align-items: start;
+    grid-template-columns: clamp(14rem, 18vw, 15rem) minmax(0, 1fr);
+    gap: var(--mantine-spacing-xl);
+  }
+
+  .directory {
+    display: grid;
+    align-items: start;
+    justify-items: start;
+    gap: var(--mantine-spacing-md);
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    padding: 4px;
+    border-inline-end: 1px solid var(--color-border);
+  }
+
+  .directory > div {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .directory button {
+    white-space: normal;
+    text-align: start;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+    padding-block: 6px;
+  }
+
+  .directoryText {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .directoryText small {
+    color: var(--color-muted);
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 400;
+  }
+
+  .groupTitle {
+    display: block;
+    padding: 0 8px 4px;
+    font-size: var(--mantine-font-size-sm);
+    color: var(--color-muted);
+  }
+
+  .back {
+    display: none;
+  }
 }

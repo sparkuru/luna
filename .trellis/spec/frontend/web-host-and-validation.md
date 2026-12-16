@@ -461,3 +461,19 @@ const id = secureRandomUuid();
 The fallback must set UUID version and variant bits after filling the byte
 array. If cryptographic randomness is unavailable, the helpers must throw
 `LUNA_ERROR:secure-random-unavailable`.
+
+## Web trial builds
+
+The standard Web build keeps the setup flow. For an explicitly requested trial,
+use `./hako npm run web:build:trial` and `./hako npm run web:preview`. Both
+build modes target the same Web output directory. Use `./hako npm run test:web:trial`
+for isolated trial validation in .devhome. Publishing requires a separate request.
+
+Only a clean root visit without a query or hash can initialize a demo. The
+browser host must have no catalog or active selection, and both stored state
+and binding must be absent on the original profile at write time. Generate
+validated, editable local transactions and budgets in the browser language.
+Never repopulate a cleared ledger or a new local copy. Keep recovery links,
+native clients and existing ledgers outside initialization. Switching to a
+standard build preserves local data. The Web ledger directory offers a
+separate blank ledger without deleting the sample.

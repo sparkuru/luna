@@ -1,7 +1,4 @@
-import {
-  BrowserStateStore,
-  type StateStore,
-} from "./browser-state-store";
+import { BrowserStateStore, type StateStore } from "./browser-state-store";
 import { SqliteWasmStateStore } from "./sqlite-wasm-store";
 import { hasSahDatabase } from "./opfs-sah-exists";
 import { WebLedgerApi, decodeStoredState } from "./web-api";
@@ -29,6 +26,8 @@ import {
   mergeLedgerDocuments,
 } from "../shared/ledger-sync";
 
+type TrialFactory = typeof import("./trial-ledger").createTrialLedger;
+
 const CATALOG = "luna-profiles";
 export class BrowserProfiles implements ProfileRepository {
   private readonly instances = new Map<string, Promise<LocalProfile>>();
@@ -36,9 +35,12 @@ export class BrowserProfiles implements ProfileRepository {
   constructor(
     private readonly database?: IDBFactory | null,
     private readonly storage: Storage | null = safeStorage(),
+    private readonly trial?: TrialFactory,
   ) {}
   private get storageKind(): LocalLedgerStorageKind {
-    return this.database === undefined ? "sqlite-wasm-opfs" : "indexeddb-compat";
+    return this.database === undefined
+      ? "sqlite-wasm-opfs"
+      : "indexeddb-compat";
   }
   async open(value: string, createIfMissing = false): Promise<LocalProfile> {
     const id = decodeProfileId(value);
@@ -59,7 +61,29 @@ export class BrowserProfiles implements ProfileRepository {
   private async create(id: string): Promise<LocalProfile> {
     const store = this.createStore(id, id === "legacy-local");
     const api = new WebLedgerApi(store);
-    await api.getLedgerDocument();
+    // Never populate a new profile created by the user or an existing catalog.
+    // Compare both raw state and binding again on every SQLite CAS retry so two
+    // first-visit tabs, or a simultaneous import, cannot duplicate or merge data.
+    try {
+      const seed = this.trial;
+      if (
+        seed &&
+        id === "legacy-local" &&
+        (await this.getCatalogStore().read()) === null &&
+        (await this.getCatalogStore().metadata()) === null
+      ) {
+        await store.updateWithMetadata((raw, binding) => {
+          if (raw !== null || binding !== null) return { result: undefined };
+          const initial = decodeStoredState(null);
+          initial.ledger = seed(initial.settings.portable.locale.value);
+          return { result: undefined, value: JSON.stringify(initial) };
+        });
+      }
+      await api.getLedgerDocument();
+    } catch (error) {
+      await store.close?.();
+      throw error;
+    }
     const profile: LocalProfile = {
       id,
       api,
@@ -346,9 +370,10 @@ export function createWebProfileHost(
   database?: IDBFactory | null,
   storage: Storage | null = safeStorage(),
   fetcher: typeof fetch = globalThis.fetch,
+  trial?: TrialFactory,
 ) {
   const host = new ServerHost(
-    new BrowserProfiles(database, storage),
+    new BrowserProfiles(database, storage, trial),
     fetcher,
     createWebSessionVault(),
   );

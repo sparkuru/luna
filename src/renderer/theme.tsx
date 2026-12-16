@@ -43,7 +43,7 @@ export const lunaTheme = createTheme({
     Checkbox: Checkbox.extend({ classNames: { body: classes.checkbox! } }),
     ActionIcon: ActionIcon.extend({ defaultProps: { size: "xl" } }),
     CloseButton: CloseButton.extend({ defaultProps: { size: "xl" } }),
-    Input: Input.extend({ defaultProps: { size: "lg" } }),
+    Input: Input.extend({ defaultProps: { size: "lg" }, classNames: { input: classes.control! } }),
     InputBase: InputBase.extend({ defaultProps: { size: "lg" } }),
     SegmentedControl: SegmentedControl.extend({ defaultProps: { size: "xl" } }),
     TextInput: TextInput.extend({ defaultProps: { size: "lg" } }),

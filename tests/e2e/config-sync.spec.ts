@@ -23,7 +23,7 @@ async function configureUI(page: Page, endpoint: string, passphrase = PASSWORD) 
   if (await page.locator('#transaction-dialog').isVisible()) await page.locator('#close-transaction').click();
   if (!new URL(page.url()).pathname.endsWith('/settings/sync/advanced')) {
     await page.locator('#open-secondary-menu').click();
-    await page.getByRole('link', { name: /Advanced sync settings|高级同步设置/ }).click();
+    await page.getByRole('link', { name: /Advanced sync|高级同步/ }).click();
   }
   await openConfigDetails(page);
   await page.locator('#sync-endpoint').fill(endpoint);
@@ -41,12 +41,8 @@ async function configureUI(page: Page, endpoint: string, passphrase = PASSWORD) 
 async function openSettingsSection(page: Page, name: RegExp) {
   const mobile = page.locator('.settings-navigation-mobile');
   if (await mobile.isVisible()) {
-    const switcher = mobile.locator('#settings-section-switcher');
-    const control = switcher.locator('button[aria-expanded]');
-    if (await control.getAttribute('aria-expanded') === 'false') {
-      await control.click();
-    }
-    await switcher.getByRole('button', { name, exact: true }).click();
+    await mobile.getByRole('button').click();
+    await page.getByRole('link', { name }).click();
   } else {
     await page.locator('.settings-navigation-desktop').getByRole('button', { name, exact: true }).click();
   }
@@ -86,7 +82,7 @@ test('actual browser v1 settings sync interoperates with Node and preserves fina
     await expect(page.locator('#hide-default')).not.toBeChecked();
     await expect(page.locator('#transaction-amount')).toHaveValue('25.60');
     await page.locator('#hide-default').check();
-    await openSettingsSection(page, /Advanced sync settings|高级同步设置/);
+    await openSettingsSection(page, /Advanced sync|高级同步/);
     remote.state.conflictOnce = true;
     await syncUI(page);
     expect(remote.state.conflicts).toBe(1);
@@ -159,7 +155,7 @@ test('settings wrong-password and permission errors preserve local settings, cip
     await expect(page.locator('#settings-language')).toHaveValue('en');
     expect(remote.state.body).toBe(original); expect(remote.state.puts).toBe(0);
     remote.state.denyReads = true;
-    await openSettingsSection(page, /Advanced sync settings|高级同步设置/);
+    await openSettingsSection(page, /Advanced sync|高级同步/);
     await openConfigDetails(page);
     await page.locator('#test-sync-connection').click();
     await expect.poll(async () => (await page.evaluate(() => window.lunaLedger.getSettings())).lastSync.code).toBe('permission');

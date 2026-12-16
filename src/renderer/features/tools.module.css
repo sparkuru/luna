@@ -54,3 +54,36 @@
 .data dd {
   margin: 0 0 8px;
 }
+
+.mode {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  height: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--color-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+
+.context strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+@media (min-width: 70em) {
+  .panel[data-web-backup="true"] {
+    width: 100%;
+    max-width: 37.5rem;
+  }
+
+  .panel[data-web-backup="true"] .submit {
+    justify-self: start;
+  }
+}

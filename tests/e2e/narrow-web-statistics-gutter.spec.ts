@@ -42,7 +42,8 @@ async function expectViewportGutters(page: Page): Promise<void> {
       ".statistics-page > .statistics-grid",
       ".statistics-grid > .statistics-card",
     ];
-    const viewportWidth = document.documentElement.clientWidth;
+    // Exclude the reserved scrollbar gutter even when the page fits without scrolling.
+    const viewportWidth = document.documentElement.getBoundingClientRect().width;
     return selectors.map((selector) => {
       const node = document.querySelector<HTMLElement>(selector);
       if (node === null) throw new Error(`Missing statistics region: ${selector}`);

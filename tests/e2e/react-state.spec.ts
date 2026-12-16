@@ -175,17 +175,26 @@ test("Web statistics uses a month-only picker for monthly periods", async ({
     type: "all",
   });
 
-  for (const period of ["week", "year"] as const) {
-    await page.goto(
-      `/statistics?month=${month}&anchor=${month}-01&period=${period}&type=all`,
-    );
-    await expect(page.locator("#statistics-anchor")).toHaveAttribute(
-      "type",
-      "date",
-    );
-    await expect(page.locator("#statistics-anchor")).toHaveValue(`${month}-01`);
-    await expect(page.locator("#month-picker")).toHaveCount(0);
-  }
+  const anchor = page.locator("#statistics-anchor");
+  await page.goto("/statistics?month=2024-02&anchor=2024-02-29&period=week&type=all");
+  await expect(anchor).toContainText(/Feb.*26.*Mar.*3.*2024/);
+  await expect(page.locator("#month-picker")).toHaveCount(0);
+  await page.locator("#statistics-next-period").click();
+  await expect(page).toHaveURL(/anchor=2024-03-07/);
+  await page.locator("#statistics-previous-period").click();
+  await expect(page).toHaveURL(/anchor=2024-02-29/);
+  await anchor.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.locator("#statistics-period-year").click();
+  await expect(anchor).toHaveText("2024");
+  await anchor.click();
+  await page.getByRole("dialog").getByText("2025", { exact: true }).click();
+  await expect(anchor).toHaveText("2025");
+  await expect(page).toHaveURL(/anchor=2025-02-28/);
+  await page.locator("#statistics-next-period").click();
+  await expect(anchor).toHaveText("2026");
 });
 
 test("old ledger URLs are not rendered as compatibility routes", async ({ page }) => {
@@ -500,55 +509,23 @@ test("ledger filter controls can be operated with a keyboard and keep visible fo
   await expect(page.locator("#transaction-list-region")).toHaveAttribute("data-filter-evaluation", "ready");
 });
 
-test("filter date fields use showPicker without losing the native fallback", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    const state = window as unknown as { filterDatePickerCalls: string[] };
-    state.filterDatePickerCalls = [];
-    Object.defineProperty(HTMLInputElement.prototype, "showPicker", {
-      configurable: true,
-      value(this: HTMLInputElement) {
-        if (this.id === "filter-date-from" || this.id === "filter-date-to") {
-          state.filterDatePickerCalls.push(this.id);
-        }
-      },
-    });
-  });
+test("filter date fields open the themed calendar and retain keyboard input", async ({ page }) => {
   await ready(page);
   await page.locator("#filter-details-trigger").click();
   await page.locator("#filter-advanced-trigger").click();
   await expect(page.locator("#filter-date-from")).toHaveAttribute("data-empty", "true");
   await expect(page.locator("#filter-date-to")).toHaveAttribute("data-empty", "true");
-  const emptyDatePresentation = await page.locator("#filter-date-from").evaluate((input) => ({
-    textColor: getComputedStyle(input, "::-webkit-datetime-edit").color,
-    calendarDisplay: getComputedStyle(input, "::-webkit-calendar-picker-indicator").display,
-  }));
-  expect(emptyDatePresentation.textColor).toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
-  expect(emptyDatePresentation.calendarDisplay).not.toBe("none");
-
-  await page.locator("#filter-date-from").click();
-  await page.locator("#filter-date-to").click();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => (window as unknown as { filterDatePickerCalls: string[] }).filterDatePickerCalls,
-      ),
-    )
-    .toEqual(["filter-date-from", "filter-date-to"]);
-
+  for (const field of ["#filter-date-from", "#filter-date-to"]) {
+    const input = page.locator(field);
+    await input.click();
+    await expect(page.locator("[data-dates-dropdown]")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-dates-dropdown]")).toBeHidden();
+    await expect(input).toBeFocused();
+  }
   await page.locator("#filter-date-from").fill("2026-01-02");
   await expect(page.locator("#filter-date-from")).toHaveValue("2026-01-02");
   await expect(page.locator("#filter-date-from")).toHaveAttribute("data-empty", "false");
-
-  await page.evaluate(() => {
-    Object.defineProperty(HTMLInputElement.prototype, "showPicker", {
-      configurable: true,
-      value: undefined,
-    });
-  });
-  await page.locator("#filter-date-from").click();
-  await expect(page.locator("#filter-date-from")).toBeFocused();
 });
 
 test("filter categories remain readable and contained with a full catalog fixture", async ({

@@ -1,0 +1,4 @@
+.input {
+  min-height: 44px;
+  font-size: var(--mantine-font-size-md);
+}

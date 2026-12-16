@@ -1,5 +1,6 @@
 import type { LunaLedgerApi } from "../shared/api";
 import { safeIndexedDB } from "./browser-state-store";
+import { createTrialLedger } from "./trial-ledger";
 import { createWebProfileHost } from "./profile-host";
 import { t, type MessageKey } from "../renderer/i18n";
 import { Capacitor } from "@capacitor/core";
@@ -21,7 +22,18 @@ const nativeIndexedDbFallback =
     ? safeIndexedDB()
     : undefined;
 setClientSurface(Capacitor.isNativePlatform() ? "mobile" : "web");
-const profileHost = createWebProfileHost(nativeIndexedDbFallback);
+const trial =
+  import.meta.env.VITE_LUNA_TRIAL === "true" &&
+  !Capacitor.isNativePlatform() &&
+  location.pathname === "/" &&
+  !location.search &&
+  !location.hash;
+const profileHost = createWebProfileHost(
+  nativeIndexedDbFallback,
+  undefined,
+  undefined,
+  trial ? createTrialLedger : undefined,
+);
 window.lunaLedger = profileHost.api;
 const refreshRemote = (): void => {
   if (document.visibilityState !== "visible") return;

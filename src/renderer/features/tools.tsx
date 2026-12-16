@@ -1,3 +1,4 @@
+import { settingsCopy } from "./settings-copy";
 import { useDisclosure } from "@mantine/hooks";
 import { serverMessage } from "./server-i18n";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -26,7 +27,13 @@ import {
   formChecked,
   errorCode,
 } from "../data/local";
-import { Button, Checkbox, FileButton, TextInput } from "@mantine/core";
+import {
+  Button,
+  Checkbox,
+  FileButton,
+  SegmentedControl,
+  TextInput,
+} from "@mantine/core";
 import styles from "./tools.module.css";
 import { getClientSurface } from "../client-surface";
 export type ToolsPage = "all" | "sync" | "backup" | "conflicts";
@@ -53,6 +60,9 @@ export function LedgerTools({
 }) {
   const app = useApp();
   const mobile = getClientSurface() === "mobile";
+  const webBackup = getClientSurface() === "web" && page === "backup";
+  const splitBackup = mobile || webBackup;
+  const copy = settingsCopy(app.locale);
   const Title = getClientSurface() === "web" ? "h1" : "h2";
   const [connectionOpen, connection] = useDisclosure(page === "sync");
   const [backupOpen, backup] = useDisclosure(page === "backup");
@@ -100,10 +110,10 @@ export function LedgerTools({
     message: string;
   } | null>(null);
   const [backupAction, setBackupAction] = useState<"save" | "import" | null>(
-    app.snapshot.workspace ? null : "import",
+    app.snapshot.workspace ? (webBackup ? "save" : null) : "import",
   );
   const setBackupDirty = (action: "save" | "import", dirty: boolean) =>
-    app.setDirty(mobile ? `tools-${action}` : "tools", dirty);
+    app.setDirty(splitBackup ? `tools-${action}` : "tools", dirty);
   const checkPassword = (form: HTMLFormElement, field: string): boolean => {
     const password = formString(form, "password");
     try {
@@ -574,6 +584,7 @@ export function LedgerTools({
   return (
     <section
       className={styles.panel}
+      data-web-backup={webBackup}
       aria-labelledby="ledger-tools-title"
       aria-busy={busy}
     >
@@ -732,7 +743,7 @@ export function LedgerTools({
       )}
       {visible("backup") && (
         <div id="ledger-backup-details" className={styles.stack}>
-          {!mobile && (
+          {!splitBackup && (
             <Button
               type="button"
               variant="subtle"
@@ -745,9 +756,36 @@ export function LedgerTools({
           )}
           <div
             id="ledger-backup-details-content"
-            hidden={!mobile && !backupOpen}
+            hidden={!splitBackup && !backupOpen}
             className={styles.stack}
           >
+            {webBackup && workspace && (
+              <>
+                <SegmentedControl
+                  aria-label={m("backupTitle")}
+                  size="md"
+                  fullWidth
+                  classNames={{ label: styles.mode! }}
+                  value={backupAction ?? "save"}
+                  disabled={busy}
+                  onChange={(action) => {
+                    if (action !== "save" && action !== "import") return;
+                    setPasswordError(null);
+                    setError(undefined);
+                    setAnnouncement(null);
+                    setBackupAction(action);
+                  }}
+                  data={[
+                    { value: "save", label: copy.export },
+                    { value: "import", label: copy.merge },
+                  ]}
+                />
+                <p className={styles.context}>
+                  {backupAction === "import" ? copy.target : copy.current}
+                  <strong>{workspace.name}</strong>
+                </p>
+              </>
+            )}
             {mobile && (
               <div
                 className={styles.actions}
@@ -778,7 +816,7 @@ export function LedgerTools({
                 </Button>
               </div>
             )}
-            {(!mobile || backupAction === "import") && (
+            {(!splitBackup || backupAction === "import") && (
               <p className={styles.help}>
                 {m(workspace ? "mergeHelp" : "restoreHelp")}
               </p>
@@ -787,7 +825,7 @@ export function LedgerTools({
               <form
                 ref={exportRef}
                 id="ledger-export-form"
-                hidden={mobile && backupAction !== "save"}
+                hidden={splitBackup && backupAction !== "save"}
                 className={styles.stack}
                 aria-describedby="ledger-tools-alert"
                 onChange={() => setBackupDirty("save", true)}
@@ -826,6 +864,7 @@ export function LedgerTools({
                   {m("passwordHelp")}
                 </p>
                 <Button
+                  className={styles.submit!}
                   id="ledger-export-submit"
                   type="submit"
                   disabled={busy || !workspace}
@@ -837,7 +876,7 @@ export function LedgerTools({
             <form
               onReset={() => setFileName("")}
               id="ledger-import-form"
-              hidden={mobile && backupAction !== "import"}
+              hidden={splitBackup && backupAction !== "import"}
               className={styles.stack}
               aria-describedby="ledger-tools-alert"
               onChange={() => setBackupDirty("import", true)}
@@ -881,12 +920,23 @@ export function LedgerTools({
                     variant="outline"
                     disabled={busy}
                     id="ledger-import-choose"
-                    aria-describedby="ledger-import-name"
+                    aria-describedby={
+                      webBackup
+                        ? "ledger-import-name ledger-file-help"
+                        : "ledger-import-name"
+                    }
                   >
-                    {m(mobile ? "importFileCompact" : "importFile")}
+                    {webBackup
+                      ? copy.choose
+                      : m(mobile ? "importFileCompact" : "importFile")}
                   </Button>
                 )}
               </FileButton>
+              {webBackup && (
+                <p id="ledger-file-help" className={styles.help}>
+                  {m("importFile")}
+                </p>
+              )}
               <span id="ledger-import-name" role="status">
                 {fileName}
               </span>
@@ -919,7 +969,12 @@ export function LedgerTools({
                 required
                 disabled={busy}
               />
-              <Button id="ledger-import-submit" type="submit" disabled={busy}>
+              <Button
+                className={styles.submit!}
+                id="ledger-import-submit"
+                type="submit"
+                disabled={busy}
+              >
                 {m(workspace ? "importBackup" : "restoreBackup")}
               </Button>
             </form>

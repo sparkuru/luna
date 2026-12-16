@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentProps } from "react";
+import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   nextMonth,
@@ -75,20 +75,26 @@ export function WebMonthPicker({
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  function setPickerOpen(next: boolean) {
-    setOpen(next);
-    if (!next) {
-      // Wait for the popover focus trap to release the selected month.
-      requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+  // Escape may arrive before the popover trap has moved focus off the trigger.
+  useLayoutEffect(() => {
+    if (!open) return;
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      trigger.current?.focus({ preventScroll: true });
     }
-  }
+    document.addEventListener("keydown", dismiss, true);
+    return () => document.removeEventListener("keydown", dismiss, true);
+  }, [open]);
   return (
     <div className="month-controls month-navigator" aria-label={m("monthNavigation")}>
       <ActionIcon id="previous-month" variant="subtle" aria-label={m("previousMonth")}
         onClick={() => changeMonth(previousMonth(month))}>
         <ChevronLeft aria-hidden="true" />
       </ActionIcon>
-      <Popover withRoles={false} opened={open} onChange={setPickerOpen} trapFocus shadow="md"
+      <Popover withRoles={false} opened={open} onChange={setOpen} trapFocus shadow="md"
         position="bottom" transitionProps={{ duration: 0 }}>
         <Popover.Target>
           <Button ref={trigger} id="month-picker" type="button" variant="subtle" color="dark"
@@ -118,7 +124,8 @@ export function WebMonthPicker({
             })}
             onMonthSelect={(date) => {
               changeMonth(date.slice(0, 7));
-              setPickerOpen(false);
+              setOpen(false);
+              trigger.current?.focus({ preventScroll: true });
             }}
           />
         </Popover.Dropdown>

@@ -144,17 +144,7 @@ test("calculator uses the requested keypad order and prominent equals action", a
   expect(buttonMetrics.operatorBackground).not.toBe(buttonMetrics.normalBackground);
 });
 
-test("date field opens the native picker from the whole surface and preserves saved ISO values", async ({ page }) => {
-  await page.addInitScript(() => {
-    const state = window as unknown as { datePickerCalls: number };
-    state.datePickerCalls = 0;
-    Object.defineProperty(HTMLInputElement.prototype, "showPicker", {
-      configurable: true,
-      value(this: HTMLInputElement) {
-        if (this.id === "transaction-date") state.datePickerCalls += 1;
-      },
-    });
-  });
+test("date field opens the themed calendar from the whole surface and preserves saved ISO values", async ({ page }) => {
   await setup(page);
   await page.locator("#primary-record").click();
 
@@ -166,10 +156,11 @@ test("date field opens the native picker from the whole surface and preserves sa
       (box?.x ?? 0) + (box?.width ?? 0) * fraction,
       (box?.y ?? 0) + (box?.height ?? 0) / 2,
     );
+    await expect(page.locator("[data-dates-dropdown]")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-dates-dropdown]")).toBeHidden();
+    await expect(date).toBeFocused();
   }
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { datePickerCalls: number }).datePickerCalls))
-    .toBe(3);
 
   const selectedDate = await page.evaluate(() => {
     const date = new Date();
@@ -181,6 +172,14 @@ test("date field opens the native picker from the whole surface and preserves sa
   await expect(date).toHaveValue(selectedDate);
   await page.locator("#transaction-amount").fill("12.34");
   await chooseCategory(page, "Food");
+  await date.fill("2026-02-30");
+  await date.blur();
+  await expect(date).toHaveValue("2026-02-30");
+  await page.locator("#save-transaction").click();
+  await expect(page.locator("#transaction-alert")).not.toBeEmpty();
+  await expect(date).toBeVisible();
+  await date.fill(selectedDate);
+  await date.blur();
   await page.locator("#save-transaction").click();
   await expect(page.locator("#transaction-list-region")).toContainText("12.34");
   await expect

@@ -92,6 +92,23 @@ function ServerFeedback() {
   );
 }
 
+function CreateLocalLedger() {
+  const app = useApp();
+  const server = window.lunaLedger.server;
+  if (!server) return null;
+  return (
+    <Button
+      id="create-local-ledger"
+      type="button"
+      variant="outline"
+      disabled={app.serverBusy}
+      onClick={() => void app.runServer(() => server.createLocalProfile(), true)}
+    >
+      {serverMessage(app.locale, "createLocalLedger")}
+    </Button>
+  );
+}
+
 /** Focused settings view for profile and local-ledger management. */
 export function LedgerDirectoryPanel() {
   const app = useApp();
@@ -133,6 +150,12 @@ export function LedgerDirectoryPanel() {
         </div>
       </div>
       {!mobile && <p className={styles.help}>{m("removeLocalCopyWarning")}</p>}
+      {getClientSurface() === "web" && (
+        <>
+          <CreateLocalLedger />
+          <ServerFeedback />
+        </>
+      )}
       {profiles.isLoading && <p role="status">{m("working")}</p>}
       {profiles.error && <p role="alert">{app.errorMessage(profiles.error)}</p>}
       <ul className={styles.stack}>
@@ -555,17 +578,7 @@ export function AccountPanel({
               {m("removeLocalCopyWarning")}
             </p>
             <div className={styles.actions}>
-              <Button
-                id="create-local-ledger"
-                type="button"
-                variant="outline"
-                disabled={app.serverBusy}
-                onClick={() =>
-                  void app.runServer(() => server.createLocalProfile(), true)
-                }
-              >
-                {m("createLocalLedger")}
-              </Button>
+              <CreateLocalLedger />
               <Button
                 id="import-backup-into-new-ledger"
                 type="button"

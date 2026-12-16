@@ -27,7 +27,8 @@ import {
 } from "@mantine/core";
 import { useEntryDraft } from "./entry-draft";
 import styles from "./entry.module.css";
-import { DateField, Field } from "../components/form";
+import { TransactionDate } from "./transaction-date";
+import { Field } from "../components/form";
 import {
   closeAndroidSelectedImages,
   isAndroidImageInputAvailable,
@@ -928,21 +929,15 @@ export function TransactionDialog({
                         : m("categoryPickerHelp")}
                   </span>
                 </div>
-                <DateField
+                <TransactionDate
                   id="transaction-date"
                   name="date"
                   label={m("date")}
-                  type="date"
                   required
                   value={draft.date}
-                  mobileDisplayValue={
-                    isMobileSurface || isWebSurface
-                      ? draft.date.split("-").join("/")
-                      : undefined
-                  }
                   error={errorField === "date"}
-                  aria-errormessage={errorField === "date" ? "transaction-alert" : undefined}
-                  onChange={(e) => change("date", e.target.value)}
+                  feedback="transaction-alert"
+                  onChange={(value) => change("date", value)}
                 />
               </div>
               {isWebSurface && (

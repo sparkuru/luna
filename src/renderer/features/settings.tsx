@@ -1,4 +1,5 @@
-import { serverMessage } from "./server-i18n";
+import { settingsCopy } from "./settings-copy";
+import { serverMessage, serverSyncStateMessage } from "./server-i18n";
 import { useEffect, useRef, useState } from "react";
 import type {
   AppLocale,
@@ -18,7 +19,19 @@ import {
 } from "@mantine/core";
 import styles from "./management.module.css";
 import { Field } from "../components/form";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronRight,
+  BookOpen,
+  Tags,
+  SlidersHorizontal,
+  CircleUserRound,
+  RefreshCw,
+  CloudCog,
+  Archive,
+  GitMerge,
+  Wallet,
+} from "lucide-react";
 import { getClientSurface } from "../client-surface";
 import {
   settingsAreaDefinitions,
@@ -456,6 +469,18 @@ export function Settings({
   );
 }
 
+const areaIcons = {
+  ledgers: BookOpen,
+  categories: Tags,
+  preferences: SlidersHorizontal,
+  account: CircleUserRound,
+  sync: RefreshCw,
+  advanced: CloudCog,
+  backup: Archive,
+  conflicts: GitMerge,
+  budget: Wallet,
+};
+
 export function SettingsOverview({
   navigate,
   web = false,
@@ -466,77 +491,131 @@ export function SettingsOverview({
   const app = useApp();
   const m = app.message;
   const mobile = getClientSurface() === "mobile";
+  const copy = settingsCopy(app.locale);
   const sections = settingsAreaDefinitions(web);
   const groups = mobile ? mobileSettingsAreaGroups() : settingsAreaGroups(web);
-  const renderCard = (item: SettingsAreaDefinition) => (
-    <NavLink
-      mih={48}
-      className="settings-overview-card"
-      data-settings-area={item.key}
-      href={item.path}
-      key={item.path}
-      onClick={(event) => {
-        if (
-          !navigate ||
-          event.defaultPrevented ||
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        )
-          return;
-        event.preventDefault();
-        navigate(item.path);
-      }}
-      label={
-        <strong>
-          {m(
-            mobile && item.key === "sync" ? "mobileLedgerSync" : item.titleKey,
-          )}
-        </strong>
-      }
-      description={
-        (!mobile || item.key === "ledgers" || item.key === "conflicts") &&
-        (item.key === "conflicts"
-          ? app.snapshot.conflictCount
-            ? m("ledgerConflictNotice", { count: app.snapshot.conflictCount })
-            : m("conflictsClear")
-          : mobile
-            ? app.snapshot.workspace?.name
-            : m(item.helpKey))
-      }
-      rightSection={
-        mobile ? (
-          <ChevronRight aria-hidden="true" />
-        ) : (
-          <ArrowRight aria-hidden="true" />
-        )
-      }
-    />
-  );
+  const status: Partial<
+    Record<SettingsAreaDefinition["key"], string | undefined>
+  > = {
+    ledgers: app.snapshot.workspace?.name,
+    preferences: m(app.locale === "zh-CN" ? "languageZh" : "languageEn"),
+    account: app.serverStatus
+      ? (app.serverStatus.account?.username ?? copy.signedOut)
+      : undefined,
+    sync: app.serverStatus
+      ? serverSyncStateMessage(app.locale, app.serverStatus.profile.syncState)
+      : undefined,
+    conflicts:
+      app.snapshot.conflictCount === undefined
+        ? undefined
+        : copy.pending(app.snapshot.conflictCount),
+  };
+  const renderCard = (item: SettingsAreaDefinition) => {
+    const Icon = areaIcons[item.key];
+    return (
+      <NavLink
+        mih={48}
+        className="settings-overview-card"
+        classNames={
+          web
+            ? { root: styles.entry!, body: styles.body!, label: styles.label! }
+            : {}
+        }
+        leftSection={
+          web && <Icon size={20} strokeWidth={1.7} aria-hidden="true" />
+        }
+        data-settings-area={item.key}
+        href={item.path}
+        key={item.path}
+        onClick={(event) => {
+          if (
+            !navigate ||
+            event.defaultPrevented ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          )
+            return;
+          event.preventDefault();
+          navigate(item.path);
+        }}
+        label={
+          web ? (
+            <>
+              <span>{copy.areas[item.key] ?? m(item.titleKey)}</span>
+              {status[item.key] && (
+                <span
+                  className={styles.status}
+                  data-attention={
+                    (item.key === "conflicts" &&
+                      !!app.snapshot.conflictCount) ||
+                    (item.key === "sync" &&
+                      app.serverStatus?.profile.syncState === "failed")
+                  }
+                >
+                  {status[item.key]}
+                </span>
+              )}
+            </>
+          ) : (
+            <strong>
+              {m(
+                mobile && item.key === "sync"
+                  ? "mobileLedgerSync"
+                  : item.titleKey,
+              )}
+            </strong>
+          )
+        }
+        description={
+          !web &&
+          (!mobile || item.key === "ledgers" || item.key === "conflicts") &&
+          (item.key === "conflicts"
+            ? app.snapshot.conflictCount
+              ? m("ledgerConflictNotice", { count: app.snapshot.conflictCount })
+              : m("conflictsClear")
+            : mobile
+              ? app.snapshot.workspace?.name
+              : m(item.helpKey))
+        }
+        rightSection={
+          mobile || web ? (
+            <ChevronRight size={web ? 18 : 24} aria-hidden="true" />
+          ) : (
+            <ArrowRight aria-hidden="true" />
+          )
+        }
+      />
+    );
+  };
   return (
     <section
       className={`settings-overview ${styles.page}`}
       aria-labelledby="settings-title"
     >
-      <div>
+      <div className={web ? "compact-page-title" : undefined}>
         <div>
           {!mobile && !web && <span>{m("settingsTitle")}</span>}
           <h1 id="settings-title">{m("settingsTitle")}</h1>
-          {!mobile && <p>{m("settingsOverviewHelp")}</p>}
+          {!mobile && !web && <p>{m("settingsOverviewHelp")}</p>}
         </div>
       </div>
       {web || mobile ? (
-        <div className={styles.page}>
+        <div className={web ? styles.directory : styles.page}>
           {groups.map((group) => (
             <section
               className={styles.group}
               key={group.key}
               aria-labelledby={`settings-group-${group.key}`}
             >
-              <h2 id={`settings-group-${group.key}`}>{m(group.labelKey)}</h2>
-              <div className={mobile ? styles.page : styles.grid}>
+              <h2 id={`settings-group-${group.key}`}>
+                {web && group.key === "workspace"
+                  ? copy.workspace
+                  : m(group.labelKey)}
+              </h2>
+              <div className={web ? styles.entries : styles.page}>
                 {group.areas.map(renderCard)}
               </div>
             </section>
