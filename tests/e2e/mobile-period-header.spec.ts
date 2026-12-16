@@ -29,7 +29,7 @@ async function checkPeriod(page: Page, id: string, locale: Locale) {
   expect(await input.evaluate(element => {
     const input = element as HTMLInputElement;
     const box = input.getBoundingClientRect();
-    const wrapper = input.parentElement!;
+    const wrapper = input.closest(".native-period-input")!;
     const painted = wrapper.querySelector(".native-period-value")!;
     const range = document.createRange();
     range.selectNodeContents(painted);
@@ -47,7 +47,7 @@ async function checkPeriod(page: Page, id: string, locale: Locale) {
   expect(box.height).toBeGreaterThanOrEqual(48);
   expect(Math.abs(box.x + box.width / 2 - (page.viewportSize()!.width / 2))).toBeLessThan(2);
   const textCenter = await input.evaluate(element => {
-    const span = element.parentElement!.querySelector(".native-period-value")!;
+    const span = element.closest(".native-period-input")!.querySelector(".native-period-value")!;
     const range = document.createRange(); range.selectNodeContents(span);
     const text = range.getBoundingClientRect();
     const input = element.getBoundingClientRect();
@@ -56,7 +56,7 @@ async function checkPeriod(page: Page, id: string, locale: Locale) {
   expect(textCenter).toBeLessThan(2);
   await input.focus();
   await expect(input).toBeFocused();
-  expect(await input.evaluate(element => getComputedStyle(element.parentElement!).outlineStyle)).toBe("solid");
+  expect(await input.evaluate(element => getComputedStyle(element.closest(".native-period-input")!).outlineStyle)).toBe("solid");
   return box.y;
 }
 

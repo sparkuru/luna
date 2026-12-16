@@ -9,6 +9,7 @@ import {
   InputBase,
   MantineProvider,
   Modal,
+  ModalRoot,
   SegmentedControl,
   TextInput,
   Select,
@@ -44,6 +45,7 @@ export const lunaTheme = createTheme({
     DatePickerInput: DatePickerInput.extend({ defaultProps: { size: "lg" } }),
     MonthPickerInput: MonthPickerInput.extend({ defaultProps: { size: "lg" } }),
     Modal: Modal.extend({ defaultProps: overlayDefaults }),
+    ModalRoot: ModalRoot.extend({ defaultProps: overlayDefaults }),
     Drawer: Drawer.extend({ defaultProps: overlayDefaults }),
   },
 });

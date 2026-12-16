@@ -41,7 +41,7 @@ test("committed transaction is never replayed when its refresh fails", async ({
   await page.locator("#primary-record").click();
   await page.locator("#transaction-amount").fill("12.34");
   await chooseCategory(page);
-  await page.locator("#transaction-advanced-details summary").click();
+  await page.locator("#transaction-advanced-toggle").click();
   await page.locator("#transaction-merchant").fill("Saved once");
   await page.locator("#save-transaction").click();
   await expect(page.locator("#live-status")).toContainText(
@@ -56,7 +56,7 @@ test("committed transaction is never replayed when its refresh fails", async ({
     "Saved once",
   );
 });
-test("Radix dialogs retain keyboard focus without inline stylesheet CSP exceptions", async ({
+test("Mantine dialogs retain keyboard focus without inline stylesheet CSP exceptions", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -105,14 +105,14 @@ test("validated month and type deep links leave free text filters out of history
   await page.keyboard.press("Escape");
   await expect(page.locator("#month-picker-panel")).not.toBeVisible();
   await expect(page.locator("#month-picker")).toBeFocused();
-  await page.locator("#filter-details > summary").click();
+  await page.locator("#filter-details-trigger").click();
   await expect(page.locator("#filter-type")).toHaveValue("income");
   await page.locator("#filter-query").fill("private search sentinel");
   await expect(page.locator("#filter-category")).toHaveCount(0);
   expect(page.url()).not.toContain("sentinel");
   await page.goto("/luna?month=invalid&type=invalid");
   await expect(page.locator("#month-picker")).not.toHaveAttribute("data-month", "invalid");
-  await page.locator("#filter-details > summary").click();
+  await page.locator("#filter-details-trigger").click();
   await expect(page.locator("#filter-type")).toHaveValue("all");
   await page.goto("/settings/preferences");
   await expect(page).toHaveURL(/\/settings\/preferences$/);
@@ -230,7 +230,7 @@ test("ledger filters use labeled categories, combine criteria, and expose invali
   await page.reload();
   await expect(page.locator("#transaction-list-region .transaction-item")).toHaveCount(3);
 
-  await page.locator("#filter-details > summary").click();
+  await page.locator("#filter-details-trigger").click();
   await expect(page.locator("#filter-category")).toHaveCount(0);
   const filterFieldWidths = await page.evaluate(() => {
     const typeField = document.querySelector(".filter-type-field");
@@ -265,7 +265,7 @@ test("ledger filters use labeled categories, combine criteria, and expose invali
   const scrollBeforeTypeChange = await page.evaluate(() => window.scrollY);
   await page.locator("#filter-type").selectOption("income");
   await expect(page.locator("#transaction-list-region .transaction-item")).toHaveCount(0);
-  await expect(page.locator("#filter-details")).toHaveAttribute("open", "");
+  await expect(page.locator("#filter-details-trigger")).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#filter-type")).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollBeforeTypeChange);
   await expect(page.locator(".filter-category-group-title")).toHaveText([
@@ -285,7 +285,7 @@ test("ledger filters use labeled categories, combine criteria, and expose invali
   await expect(page.locator("#transaction-list-region .transaction-item")).toHaveCount(1);
 
   await page.locator("#filter-query").fill("Market");
-  await page.locator("#filter-advanced > summary").click();
+  await page.locator("#filter-advanced-trigger").click();
   await page.locator("#filter-minimum").fill("25.00");
   await page.locator("#filter-maximum").fill("25.00");
   await page.locator("#filter-date-from").fill(`${month}-06`);
@@ -368,7 +368,7 @@ test("ledger filters retain results and recover when the regex Worker is unavail
     });
   }, `${month}-05`);
   await page.reload();
-  await page.locator("#filter-details > summary").click();
+  await page.locator("#filter-details-trigger").click();
   await page.locator("#filter-query").fill("Worker fixture");
   await expect(page.locator("#filter-result-summary")).toContainText("1 shown");
   await page.locator("#filter-regex").click();
@@ -410,7 +410,7 @@ test("ledger filters retain results and recover after regex Worker timeout", asy
     });
   }, `${month}-05`);
   await page.reload();
-  await page.locator("#filter-details > summary").click();
+  await page.locator("#filter-details-trigger").click();
   await page.locator("#filter-query").fill("Timeout fixture");
   await expect(page.locator("#filter-result-summary")).toContainText("1 shown");
   await page.locator("#filter-regex").click();
@@ -438,10 +438,10 @@ test("ledger filter controls can be operated with a keyboard and keep visible fo
   }, `${month}-05`);
   await page.reload();
 
-  const disclosure = page.locator("#filter-details > summary");
+  const disclosure = page.locator("#filter-details-trigger");
   await disclosure.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#filter-details")).toHaveAttribute("open", "");
+  await expect(page.locator("#filter-details-trigger")).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Tab");
   await expect(page.locator("#filter-query")).toBeFocused();
   await page.keyboard.type("Keyboard fixture");
@@ -465,10 +465,10 @@ test("ledger filter controls can be operated with a keyboard and keep visible fo
   await expect(food).toBeChecked();
   await expect(page.locator("#filter-chips")).toContainText("Category: Food");
 
-  const advanced = page.locator("#filter-advanced > summary");
+  const advanced = page.locator("#filter-advanced-trigger");
   await advanced.focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#filter-advanced")).toHaveAttribute("open", "");
+  await expect(page.locator("#filter-advanced-trigger")).toHaveAttribute("aria-expanded", "true");
   await page.locator("#filter-minimum").focus();
   await page.keyboard.type("12");
   await expect(page.locator("#filter-minimum")).toHaveValue("12");
@@ -516,8 +516,8 @@ test("filter date fields use showPicker without losing the native fallback", asy
     });
   });
   await ready(page);
-  await page.locator("#filter-details > summary").click();
-  await page.locator("#filter-advanced > summary").click();
+  await page.locator("#filter-details-trigger").click();
+  await page.locator("#filter-advanced-trigger").click();
   await expect(page.locator("#filter-date-from")).toHaveAttribute("data-empty", "true");
   await expect(page.locator("#filter-date-to")).toHaveAttribute("data-empty", "true");
   const emptyDatePresentation = await page.locator("#filter-date-from").evaluate((input) => ({
@@ -572,7 +572,7 @@ test("filter categories remain readable and contained with a full catalog fixtur
     }
   }, { categoryIds, month });
   await page.reload();
-  await page.locator("#filter-details > summary").click();
+  await page.locator("#filter-details-trigger").click();
   await expect(page.locator(".filter-category-option")).toHaveCount(categoryIds.length);
   await expect(page.locator(".filter-category-group-title")).toHaveText([
     "Spending categories",
@@ -865,7 +865,7 @@ test("empty regex mode keeps the unfiltered ledger visible", async ({ page }) =>
   });
   await page.reload();
   await expect(page.locator('#transaction-list-region .transaction-item')).toHaveCount(2);
-  await page.locator('#filter-details > summary').click();
+  await page.locator('#filter-details-trigger').click();
   await page.locator('#filter-regex').click();
   await expect(page.locator('#transaction-list-region .transaction-item')).toHaveCount(2);
   await expect(page.locator('[role="alert"]')).toHaveText('');
@@ -981,4 +981,29 @@ test("an older settings query cannot overwrite a confirmed locale update", async
   await page.waitForTimeout(50);
   await expect(page.locator("#settings-language")).toHaveValue("zh-CN");
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
+});
+
+test("a rejected local write retains the draft and retries exactly once", async ({ page }) => {
+  await ready(page);
+  await page.evaluate(() => {
+    const api = window.lunaLedger;
+    const create = api.createTransaction.bind(api);
+    api.createTransaction = async () => {
+      api.createTransaction = create;
+      throw new Error("LUNA_ERROR:web-storage-unavailable");
+    };
+  });
+  await page.locator("#primary-record").click();
+  await page.locator("#transaction-amount").fill("12");
+  await chooseCategory(page);
+  await page.locator("#save-transaction").click();
+  await expect(page.locator("#transaction-alert")).not.toBeEmpty();
+  await expect(page.locator("#transaction-amount")).toHaveValue("12");
+  await expect(page.locator("#transaction-category")).toHaveValue("Food");
+  await expect(page.locator(".transaction-item")).toHaveCount(0);
+  await page.locator("#save-transaction").click();
+  await expect(page.locator("#primary-record")).toBeFocused();
+  await page.reload();
+  await expect(page.locator(".transaction-item")).toHaveCount(1);
+  await expect(page.locator(".transaction-item")).toContainText("12.00");
 });

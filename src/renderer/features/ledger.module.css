@@ -1,0 +1,59 @@
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.workspace[data-split="true"] {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 32%);
+}
+.detail {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.detailHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.form,
+.bounds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-block: 12px;
+}
+.bounds {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+.rowText {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.detailList {
+  display: grid;
+  gap: 12px;
+  margin-block: 16px;
+}
+.detailList > div {
+  display: grid;
+  gap: 4px;
+}
+.detailList dt {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+.detailList dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

@@ -1,3 +1,4 @@
+import { externalCssModules } from './src/renderer/external-css-modules';
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
@@ -35,7 +36,7 @@ function androidDebugLanCspPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [tailwindcss(), webOfflinePlugin(), androidDebugLanCspPlugin()],
+  plugins: [externalCssModules(), tailwindcss(), webOfflinePlugin(), androidDebugLanCspPlugin()],
   root: path.join(__dirname, 'src/web'),
   server: {
     host: '0.0.0.0',

@@ -89,7 +89,7 @@ test('empty ledger makes the next record obvious and saves a focused expense', a
     ).padStart(2, '0')}`;
   });
   await openEntry(page, 'expense');
-  await expect(page.locator('#transaction-advanced-details')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#transaction-advanced-toggle')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#transaction-date')).toBeVisible();
   await expect(page.locator('#transaction-date')).toHaveValue(today);
   await expect(page.locator('#transaction-type')).toHaveValue('expense');
@@ -111,13 +111,14 @@ test('empty ledger makes the next record obvious and saves a focused expense', a
   await page.locator('#transaction-amount').fill('18.50');
   await chooseCategory(page, 'Food');
   await expect(page.locator('#transaction-category')).toHaveValue('Food');
-  await page.locator('#transaction-advanced-details summary').click();
+  await page.locator('#transaction-advanced-toggle').click();
   await page.locator('#transaction-merchant').fill('Corner cafe');
   await page.getByRole('button', { name: 'Save transaction' }).click();
 
   await expect(page.locator('#transaction-list-region')).toContainText('Corner cafe');
   await expect(page.locator('#transaction-list-region')).toContainText('18.50');
   await expect(page.locator('#live-status')).toHaveText('Transaction saved locally.');
+  await expect(page.locator('#primary-record')).toBeFocused();
 
   const savedRow = page.locator('.transaction-item').filter({ hasText: 'Corner cafe' });
   if (await page.evaluate(() => window.innerWidth <= 520)) {
@@ -131,13 +132,13 @@ test('empty ledger makes the next record obvious and saves a focused expense', a
         return box.y + box.height / 2;
       };
       const meta = row.querySelector('.transaction-meta');
-      const controls = Array.from(row.querySelectorAll('.transaction-actions-menu button'));
+      const controls = Array.from(row.querySelectorAll('.ledger-actions-menu button'));
       return [meta, ...controls].filter((element): element is Element => element !== null).map(center);
     });
     expect(Math.max(...rightColumnCenters) - Math.min(...rightColumnCenters)).toBeLessThanOrEqual(1);
   }
 
-  await page.locator('#filter-details > summary').click();
+  await page.locator('#filter-details-trigger').click();
   await page.locator('#filter-type').selectOption('income');
   await expect(page.locator('#transaction-list-region h3')).toHaveText('No transactions match these filters');
   await page.locator('#filter-form button[type="reset"]').click();
@@ -218,8 +219,8 @@ test('income entry and advanced fields are keyboard reachable', async ({ page })
   await page.locator('#transaction-amount').fill('2400.00');
   await chooseCategory(page, 'Salary');
 
-  const details = page.locator('#transaction-advanced-details');
-  await details.locator('summary').focus();
+  const details = page.locator('#transaction-advanced-toggle');
+  await details.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#transaction-merchant')).toBeVisible();
   await page.locator('#transaction-merchant').fill('Employer');
@@ -286,10 +287,10 @@ test('image attachments stage, save, reload, and preview through the Web host', 
 test('secondary menu and subdued filters stay discoverable without taking over the home', async ({ page }) => {
   await setupWorkspace(page, 'Discoverable household');
 
-  await expect(page.locator('#filter-details')).not.toHaveAttribute('open', '');
-  await page.locator('#filter-details > summary').click();
+  await expect(page.locator('#filter-details-trigger')).toHaveAttribute('aria-expanded', 'false');
+  await page.locator('#filter-details-trigger').click();
   await expect(page.locator('#filter-form')).toBeVisible();
-  await page.locator('#filter-details > summary').click();
+  await page.locator('#filter-details-trigger').click();
 
   await expect(page.locator('#open-secondary-menu .settings-navigation-icon')).toHaveCount(1);
   await expect(page.locator('#open-secondary-menu .menu-icon')).toHaveCount(0);
@@ -381,7 +382,7 @@ test('375px home viewport keeps the month, summary, two records, and central ent
   await expect(page.locator('.transaction-item')).toHaveCount(3);
   await expect(page.locator('#month-picker')).toBeVisible();
   await expect(page.locator('#summary-grid .summary-card')).toHaveCount(3);
-  await expect(page.locator('.primary-record-button')).toBeVisible();
+  await expect(page.locator('#primary-record')).toBeVisible();
 
   const geometry = await page.evaluate(() => {
     const readBox = (element: Element | null) => {
@@ -411,7 +412,7 @@ test('375px home viewport keeps the month, summary, two records, and central ent
     );
   }
   await page.locator('.transaction-actions-trigger').first().click();
-  await expect(page.locator('.transaction-actions-menu').first()).toBeVisible();
+  await expect(page.locator('.ledger-actions-menu').first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^Edit / }).first()).toBeVisible();
 
   const detailedRecord = page.getByRole('button', { name: /Transaction details: Lunch/ });

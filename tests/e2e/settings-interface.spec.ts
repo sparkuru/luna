@@ -44,7 +44,7 @@ test("settings overview owns the Web entry cards and subpages own secondary navi
   await expect(page).toHaveURL(/\/settings\/preferences$/);
   const settingsNavigation = page.getByRole("navigation", { name: "Settings" });
   await expect(settingsNavigation).toBeVisible();
-  await page.locator("#settings-section-switcher summary").click();
+  await page.locator("#settings-section-switcher button[aria-expanded]").click();
   await expect(
     settingsNavigation.getByRole("button", { name: "Preferences", exact: true }),
   ).toHaveAttribute("aria-current", "page");

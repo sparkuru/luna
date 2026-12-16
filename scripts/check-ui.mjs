@@ -6,14 +6,14 @@ import ts from 'typescript';
 const inventory = new URL('./check-ui-legacy.json', import.meta.url);
 const native = new Set(['button', 'input', 'select', 'textarea', 'dialog', 'progress', 'meter', 'details', 'summary']);
 const allowed = new Set([
-  'node:crypto', '@noble/hashes/scrypt.js', '@noble/hashes/sha2.js',
+  'vite', 'node:crypto', '@noble/hashes/scrypt.js', '@noble/hashes/sha2.js',
   'react', 'react-dom', 'react-dom/client', 'lucide-react', '@capacitor/core',
   '@tanstack/react-router', '@tanstack/react-query', 'clsx', 'tailwind-merge',
   '@mantine/core', '@mantine/hooks', '@mantine/dates', 'dayjs',
 ]);
 
 function allowedImport(name) {
-  if (name.startsWith('.')) return !/(^|\/)ui(\/|$)|\/(form|month-picker)(\.[jt]sx?)?$/.test(name);
+  if (name.startsWith('.')) return !/(^|\/)ui(\/|$)/.test(name);
   return allowed.has(name) || name.startsWith('@shared/') ||
     /^@mantine\/(core|dates)\/styles(\.layer)?\.css$/.test(name) ||
     name.startsWith('dayjs/locale/');

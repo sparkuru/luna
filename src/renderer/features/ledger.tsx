@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -12,99 +12,49 @@ import {
   Trash2,
 } from "lucide-react";
 import {
-  decimalToMinorUnits,
-  isLocalDate,
   nextMonth,
-  parseMinorUnits,
   previousMonth,
   type Transaction,
 } from "../../shared/domain";
-import type { CategoryDefinition } from "../../shared/category-catalog";
 import type { AppLocale } from "../../shared/settings";
+import { formatDate, formatMoney, formatMonth, type MessageKey } from "../i18n";
+import { useApp, useLocalWrite } from "../data/local";
 import {
-  MAX_LEDGER_QUERY_LENGTH,
-  queryLedger,
-  type LedgerQueryInput,
-  type LedgerQueryMode,
-  type LedgerQueryRecord,
-  type LedgerQueryResult,
-} from "../../shared/ledger-query";
-import {
-  formatDate,
-  formatMoney,
-  formatMonth,
-  t,
-  type MessageKey,
-} from "../i18n";
-import { scopedRead, useApp, useLocalWrite } from "../data/local";
-import { Button } from "../components/ui/button";
+  ActionIcon,
+  Button,
+  Checkbox,
+  Modal,
+  NativeSelect,
+  Paper,
+  Stack,
+  TextInput,
+  Group,
+  Text,
+  Collapse,
+  Popover,
+  Title,
+} from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { Field } from "../components/form";
-import { Input } from "../components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "../components/ui/dialog";
+import { useLedgerImages } from "./ledger-images";
+import { useLedgerFilters, filterCategoryGroupLabel } from "./ledger-filters";
+import styles from "./ledger.module.css";
 import { getClientSurface } from "../client-surface";
 import { labelCategories, labelCategory } from "../category-display";
 import { NativePeriodInput, WebMonthPicker } from "../components/month-picker";
 import type { Entry } from "./entry";
-
-type ImageViewerState = {
-  transactionId: string;
-  attachmentId: string;
-  title: string;
-  returnFocus: string;
-  attachments: readonly NonNullable<Transaction["attachments"]>[number][];
-  index: number;
-  metadata: NonNullable<Transaction["attachments"]>[number];
-  url?: string;
-  loading: boolean;
-  error?: string;
-};
 
 type TransactionDetailState = {
   transaction: Transaction;
   returnFocus: string;
 };
 
-type RegexSearchState = {
-  key: string;
-  result: LedgerQueryResult | null;
-  error: string;
-  status: FilterEvaluationStatus;
-};
-
-type FilterEvaluationStatus = "ready" | "working" | "invalid" | "failed";
-
-type FilterEvaluation = {
-  status: FilterEvaluationStatus;
-  result: LedgerQueryResult | null;
-  error: string;
-};
-
-type QueryInputState = {
-  input: LedgerQueryInput | null;
-  error: string;
-  field?: "date" | "amount" | "query";
-};
-
-type FilterCategoryGroup = "expense" | "income" | "other";
-
-type FilterCategoryOption = {
-  id: string;
-  label: string;
-  group: FilterCategoryGroup;
-  position: number;
-};
-
 type Message = (
   key: MessageKey,
   params?: Readonly<Record<string, string | number>>,
 ) => string;
-
 type LedgerHomeProps = {
+  entryOpen?: boolean;
   openEntry(entry: Entry): void;
   changeMonth(month: string): void;
   type: "all" | "income" | "expense";
@@ -132,86 +82,6 @@ type LedgerRouteProps = LedgerHomeProps & {
   loading: boolean;
 };
 
-type SearchWorkerResponse = {
-  id: number;
-  result?: LedgerQueryResult;
-  error?: { code: string };
-};
-
-function errorCode(error: unknown): string {
-  if (error && typeof error === "object" && "code" in error) {
-    const code = (error as { code: unknown }).code;
-    if (typeof code === "string") return code;
-  }
-  return error instanceof Error
-    ? /LUNA_ERROR:([a-z-]+)/.exec(error.message)?.[1] ?? ""
-    : "";
-}
-
-function filterErrorMessage(
-  cause: unknown,
-  message: Message,
-  fallback: (error: unknown) => string,
-): string {
-  switch (errorCode(cause)) {
-    case "invalid-date":
-      return message("filterDateInvalid");
-    case "ledger-query-date-range":
-      return message("filterDateRangeInvalid");
-    case "invalid-amount":
-      return message("filterAmountInvalid");
-    case "ledger-query-amount-range":
-      return message("filterAmountRangeInvalid");
-    case "ledger-query-invalid":
-      return message("filterInvalid");
-    case "ledger-query-regex-invalid":
-      return message("regexInvalid");
-    case "ledger-query-timeout":
-      return message("regexTimeout");
-    case "ledger-query-worker-unavailable":
-      return message("regexUnavailable");
-    default:
-      return fallback(cause);
-  }
-}
-
-function filterCategoryLabel(
-  categories: readonly CategoryDefinition[] | undefined,
-  id: string,
-): string {
-  const definition = categories?.find((category) => category.id === id);
-  return definition?.deletedAt === null ? labelCategory(categories, id) : id;
-}
-
-function filterCategoryGroup(
-  category: CategoryDefinition | undefined,
-): FilterCategoryGroup {
-  if (category?.deletedAt === null && category.type === "expense") return "expense";
-  if (category?.deletedAt === null && category.type === "income") return "income";
-  return "other";
-}
-
-function filterCategoryGroupLabel(
-  group: FilterCategoryGroup,
-  message: Message,
-): string {
-  switch (group) {
-    case "expense":
-      return message("filterCategoryExpense");
-    case "income":
-      return message("filterCategoryIncome");
-    case "other":
-      return message("filterCategoryOther");
-  }
-}
-
-function filterDateLabel(
-  locale: AppLocale,
-  value: string,
-): string {
-  return isLocalDate(value) ? formatDate(locale, value) : value;
-}
-
 function MonthControls({
   month,
   locale,
@@ -238,7 +108,10 @@ function MonthControls({
       />
     );
   return (
-    <div className="month-controls month-navigator" aria-label={m("monthNavigation")}>
+    <div
+      className="month-controls month-navigator"
+      aria-label={m("monthNavigation")}
+    >
       <Button
         id="previous-month"
         type="button"
@@ -252,24 +125,30 @@ function MonthControls({
       <label className="visually-hidden" htmlFor="month-picker">
         {m("selectedMonth")}
       </label>
-      {getClientSurface() === "mobile" ? <NativePeriodInput
-        id="month-picker"
-        type="month"
-        aria-label={m("selectedMonth")}
-        value={month}
-        displayValue={formatMonth(locale, month)}
-        onChange={(event) => {
-          if (event.currentTarget.value) changeMonth(event.currentTarget.value);
-        }}
-      /> : <Input
-        id="month-picker"
-        type="month"
-        aria-label={m("selectedMonth")}
-        value={month}
-        onChange={(event) => {
-          if (event.currentTarget.value) changeMonth(event.currentTarget.value);
-        }}
-      />}
+      {getClientSurface() === "mobile" ? (
+        <NativePeriodInput
+          id="month-picker"
+          type="month"
+          aria-label={m("selectedMonth")}
+          value={month}
+          displayValue={formatMonth(locale, month)}
+          onChange={(event) => {
+            if (event.currentTarget.value)
+              changeMonth(event.currentTarget.value);
+          }}
+        />
+      ) : (
+        <TextInput
+          id="month-picker"
+          type="month"
+          aria-label={m("selectedMonth")}
+          value={month}
+          onChange={(event) => {
+            if (event.currentTarget.value)
+              changeMonth(event.currentTarget.value);
+          }}
+        />
+      )}
       <Button
         id="next-month"
         type="button"
@@ -346,18 +225,16 @@ export function LedgerMonthLoading({
             web={web}
           />
           {web && (
-            <button
+            <Button
               id="primary-record"
               type="button"
-              className="primary-record-button"
+              leftSection={<Plus size={21} aria-hidden="true" />}
+              fullWidth
               disabled
               aria-describedby="month-loading-status"
             >
-              <span className="primary-record-icon">
-                <Plus size={21} strokeWidth={2.3} aria-hidden="true" />
-              </span>
               <span>{m("addTransaction")}</span>
-            </button>
+            </Button>
           )}
         </div>
       </section>
@@ -396,7 +273,11 @@ export function LedgerMonthLoading({
         <div className="section-heading">
           <div>
             <h2 id="transactions-title" tabIndex={-1}>
-              {m(getClientSurface() === "mobile" ? "mobileLedgerTitle" : "recentLedger")}
+              {m(
+                getClientSurface() === "mobile"
+                  ? "mobileLedgerTitle"
+                  : "recentLedger",
+              )}
             </h2>
           </div>
           <p id="transaction-count" className="month-loading-count">
@@ -420,7 +301,11 @@ export function LedgerMonthLoading({
           </div>
         </div>
         {error ? (
-          <div id="month-loading-error" className="month-loading-error" role="alert">
+          <div
+            id="month-loading-error"
+            className="month-loading-error"
+            role="alert"
+          >
             <p>{error}</p>
             <Button type="button" variant="outline" onClick={onRetry}>
               <RefreshCw size={17} aria-hidden="true" />
@@ -428,7 +313,11 @@ export function LedgerMonthLoading({
             </Button>
           </div>
         ) : (
-          <div id="transaction-list-region" className="month-loading-list" aria-hidden="true">
+          <div
+            id="transaction-list-region"
+            className="month-loading-list"
+            aria-hidden="true"
+          >
             <ul className="transaction-list">
               <li className="transaction-day-group">
                 <div className="transaction-day-heading">
@@ -441,7 +330,10 @@ export function LedgerMonthLoading({
                       <div className="transaction-main-button">
                         <div className="transaction-topline">
                           <span className="month-loading-placeholder month-loading-title" />
-                          <span className="transaction-inline-meta" aria-hidden="true">
+                          <span
+                            className="transaction-inline-meta"
+                            aria-hidden="true"
+                          >
                             <span className="month-loading-placeholder month-loading-tag" />
                             <span className="month-loading-placeholder month-loading-amount" />
                           </span>
@@ -483,18 +375,22 @@ export function LedgerRoute({
   useEffect(() => {
     const rememberFocus = (event: FocusEvent) => {
       const target = event.target;
-      monthFocusTarget.current = target instanceof HTMLElement && target.closest(".dashboard-hero .month-controls")
-        ? target.id || "month-picker"
-        : null;
+      monthFocusTarget.current =
+        target instanceof HTMLElement &&
+        target.closest(".dashboard-hero .month-controls")
+          ? target.id || "month-picker"
+          : null;
     };
     document.addEventListener("focusin", rememberFocus);
     return () => document.removeEventListener("focusin", rememberFocus);
   }, []);
   useLayoutEffect(() => {
     // Loading swaps the home subtree; return focus only if its removal lost it.
-    if (document.activeElement !== document.body || !monthFocusTarget.current) return;
+    if (document.activeElement !== document.body || !monthFocusTarget.current)
+      return;
     const target = document.getElementById(monthFocusTarget.current);
-    if (target?.closest(".dashboard-hero .month-controls")) target.focus({ preventScroll: true });
+    if (target?.closest(".dashboard-hero .month-controls"))
+      target.focus({ preventScroll: true });
   }, [loading, month]);
 
   if (loading)
@@ -512,6 +408,7 @@ export function LedgerRoute({
 }
 
 export function LedgerHome({
+  entryOpen = false,
   openEntry,
   changeMonth,
   type,
@@ -521,534 +418,69 @@ export function LedgerHome({
   toggle,
 }: LedgerHomeProps) {
   const app = useApp();
-  const {
-    snapshot,
-    month,
-    locale,
-    message: m,
-    announce,
-    errorMessage,
-  } = app;
+  const { snapshot, month, locale, message: m, announce, errorMessage } = app;
   const mobile = getClientSurface() === "mobile";
   const [filterOpen, setFilterOpen] = useState(false);
   const workspace = snapshot.workspace!;
   const summary = snapshot.summary!;
-  const setType = changeType;
-  const [query, setQuery] = useState("");
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [minimum, setMinimum] = useState("");
-  const [maximum, setMaximum] = useState("");
-  const [queryMode, setQueryMode] = useState<LedgerQueryMode>("text");
   const [error, setError] = useState("");
-  const [imageViewer, setImageViewer] = useState<ImageViewerState | null>(null);
   const [transactionDetail, setTransactionDetail] =
     useState<TransactionDetailState | null>(null);
-  const [compactActions, setCompactActions] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(max-width: 520px)").matches,
-  );
-  const [regexSearch, setRegexSearch] = useState<RegexSearchState>({
-    key: "",
-    result: null,
-    error: "",
-    status: "ready",
-  });
-  const imageRequest = useRef(0);
+  const compactActions = useMediaQuery("(max-width: 520px)");
+  const sideBySide = useMediaQuery("(min-width: 1280px)") && web;
+  const { imageViewer, openImageViewer, closeImageViewer } = useLedgerImages();
+  const {
+    filterEvaluation,
+    filtered,
+    transactionGroups,
+    monthTransactionCount,
+    expenseCount,
+    filterChips,
+    activeFilterCount,
+    hasActiveQuery,
+    showEmptyMonth,
+    fields,
+  } = useLedgerFilters(type, changeType);
+  const [advanced, setAdvanced] = useState(false);
+  const [focusDetailImages, setFocusDetailImages] = useState(false);
   const detailCloseFocus = useRef<string | null>(null);
-  const imageUrl = useRef<string | null>(null);
-  const searchWorker = useRef<Worker | null>(null);
-  const searchRequest = useRef(0);
-  const lastReadyMonth = useRef(month);
-  const lastReadyResult = useRef<LedgerQueryResult | null>(null);
   const mutation = useLocalWrite();
   const money = (v: string) =>
     formatMoney(locale, v, workspace.currency, workspace.precision);
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 520px)");
-    const update = () => setCompactActions(media.matches);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  const selectedMonthStart = `${month}-01`;
-  const selectedMonthEnd = monthEnd(month);
-  const monthResult = useMemo(
-    () =>
-      queryLedger(snapshot.transactions, {
-        dateFrom: selectedMonthStart,
-        dateTo: selectedMonthEnd,
-        type: "all",
-        categories: [],
-        query: "",
-        mode: "text",
-      }),
-    [selectedMonthEnd, selectedMonthStart, snapshot.transactions],
-  );
-  const stableResult =
-    lastReadyMonth.current === month && lastReadyResult.current !== null
-      ? lastReadyResult.current
-      : monthResult;
-  const categoryOptions = useMemo<FilterCategoryOption[]>(() => {
-    const monthTransactionIds = new Set(monthResult.transactionIds);
-    const ids = new Set(
-      snapshot.transactions
-        .filter(
-          (transaction) =>
-            transaction.deletedAt === null && monthTransactionIds.has(transaction.id),
-        )
-        .flatMap((transaction) =>
-          transaction.splits.map((split) => split.category),
-        ),
-    );
-    for (const id of selectedCategories) ids.add(id);
-    const definitions = new Map(
-      (snapshot.categories ?? []).map((categoryDefinition) => [
-        categoryDefinition.id,
-        categoryDefinition,
-      ]),
-    );
-    const groupOrder: Record<FilterCategoryGroup, number> = {
-      expense: 0,
-      income: 1,
-      other: 2,
-    };
-    return [...ids]
-      .filter((id) => id.length > 0)
-      .map((id) => {
-        const definition = definitions.get(id);
-        return {
-          id,
-          label: filterCategoryLabel(snapshot.categories, id),
-          group: filterCategoryGroup(definition),
-          position: definition?.position ?? Number.MAX_SAFE_INTEGER,
-        };
-      })
-      .filter(
-        (option) =>
-          type === "all" ||
-          option.group === type ||
-          (option.group === "other" && selectedCategories.includes(option.id)),
-      )
-      .sort(
-        (left, right) =>
-          groupOrder[left.group] - groupOrder[right.group] ||
-          left.position - right.position ||
-          left.label.localeCompare(right.label, locale) ||
-          left.id.localeCompare(right.id),
-      );
-  }, [locale, monthResult, selectedCategories, snapshot.categories, snapshot.transactions, type]);
-  const queryInputState = useMemo((): QueryInputState => {
-    const dateError = (value: string): QueryInputState | null => {
-      if (!isLocalDate(value)) {
-        return {
-          input: null,
-          error: t(locale, "filterDateInvalid"),
-          field: "date",
-        };
-      }
-      if (value < selectedMonthStart || value > selectedMonthEnd) {
-        return {
-          input: null,
-          error: t(locale, "filterDateOutsideMonth", {
-            month: formatMonth(locale, month),
-          }),
-          field: "date",
-        };
-      }
-      return null;
-    };
-    if (dateFrom) {
-      const errorState = dateError(dateFrom);
-      if (errorState !== null) return errorState;
-    }
-    if (dateTo) {
-      const errorState = dateError(dateTo);
-      if (errorState !== null) return errorState;
-    }
-    if (dateFrom && dateTo && dateFrom > dateTo) {
-      return {
-        input: null,
-        error: t(locale, "filterDateRangeInvalid"),
-        field: "date",
-      };
-    }
-    if (query.length > MAX_LEDGER_QUERY_LENGTH) {
-      return {
-        input: null,
-        error: t(locale, "filterInvalid"),
-        field: "query",
-      };
-    }
-    try {
-      const minimumMinor = minimum.trim()
-        ? decimalToMinorUnits(minimum, workspace.precision)
-        : "";
-      const maximumMinor = maximum.trim()
-        ? decimalToMinorUnits(maximum, workspace.precision)
-        : "";
-      if (
-        minimumMinor &&
-        maximumMinor &&
-        parseMinorUnits(minimumMinor) > parseMinorUnits(maximumMinor)
-      ) {
-        return {
-          input: null,
-          error: t(locale, "filterAmountRangeInvalid"),
-          field: "amount",
-        };
-      }
-      return {
-        input: {
-          dateFrom: dateFrom || selectedMonthStart,
-          dateTo: dateTo || selectedMonthEnd,
-          type,
-          categories: selectedCategories,
-          minimumMinor,
-          maximumMinor,
-          query,
-          mode: queryMode,
-        },
-        error: "",
-      };
-    } catch (cause) {
-      return {
-        input: null,
-        error: filterErrorMessage(
-          cause,
-          (key, params) => t(locale, key, params),
-          errorMessage,
-        ),
-        field: "amount",
-      };
-    }
-  }, [dateFrom, dateTo, errorMessage, locale, maximum, minimum, month, query, queryMode, selectedCategories, selectedMonthEnd, selectedMonthStart, type, workspace.precision]);
-  const queryKey = useMemo(
-    () =>
-      queryInputState.input === null
-        ? ""
-        : JSON.stringify(queryInputState.input),
-    [queryInputState.input],
-  );
-  const regexQueryActive = queryMode === "regex" && query.trim().length > 0;
-  const localQueryState = useMemo<FilterEvaluation>(() => {
-    if (queryInputState.input === null) {
-      return {
-        status: "invalid",
-        result: null,
-        error: queryInputState.error,
-      };
-    }
-    if (regexQueryActive) {
-      return { status: "working", result: null, error: "" };
-    }
-    try {
-      return {
-        status: "ready",
-        result: queryLedger(snapshot.transactions, queryInputState.input),
-        error: "",
-      };
-    } catch (cause) {
-      return {
-        status: "invalid",
-        result: null,
-        error: filterErrorMessage(
-          cause,
-          (key, params) => t(locale, key, params),
-          errorMessage,
-        ),
-      };
-    }
-  }, [errorMessage, locale, queryInputState.error, queryInputState.input, regexQueryActive, snapshot.transactions]);
-  useEffect(() => {
-    searchWorker.current?.terminate();
-    searchWorker.current = null;
-    const requestId = ++searchRequest.current;
-    const input = queryInputState.input;
-    const shouldUseWorker = regexQueryActive && input !== null;
-    if (!shouldUseWorker || input === null) {
-      setRegexSearch({
-        key: queryKey,
-        result: null,
-        error: queryInputState.error,
-        status: input === null ? "invalid" : "ready",
-      });
-      return;
-    }
-    setRegexSearch({ key: queryKey, result: null, error: "", status: "working" });
-    let worker: Worker | null = null;
-    let timeoutId: number | undefined;
-    const timer = window.setTimeout(() => {
-      try {
-        worker = new Worker(new URL("../search.worker.ts", import.meta.url), {
-          type: "module",
-        });
-      } catch {
-        setRegexSearch({
-          key: queryKey,
-          result: null,
-          error: filterErrorMessage(
-            new Error("LUNA_ERROR:ledger-query-worker-unavailable"),
-            (key, params) => t(locale, key, params),
-            errorMessage,
-          ),
-          status: "failed",
-        });
-        return;
-      }
-      searchWorker.current = worker;
-      const safeTransactions: LedgerQueryRecord[] = snapshot.transactions.map(
-        ({ id, type, amountMinor, date, splits, merchant, paymentMethod, notes, deletedAt }) => ({
-          id,
-          type,
-          amountMinor,
-          date,
-          splits,
-          merchant,
-          paymentMethod,
-          notes,
-          deletedAt,
-        }),
-      );
-      const finish = (next: RegexSearchState) => {
-        if (requestId !== searchRequest.current) return;
-        worker?.terminate();
-        if (searchWorker.current === worker) searchWorker.current = null;
-        setRegexSearch(next);
-      };
-      timeoutId = window.setTimeout(() => {
-        finish({
-          key: queryKey,
-          result: null,
-          error: filterErrorMessage(
-            new Error("LUNA_ERROR:ledger-query-timeout"),
-            (key, params) => t(locale, key, params),
-            errorMessage,
-          ),
-          status: "failed",
-        });
-      }, 5000);
-      worker.onmessage = (event: MessageEvent<SearchWorkerResponse>) => {
-        if (event.data.id !== requestId) return;
-        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-        if (event.data.error) {
-          const cause = new Error(`LUNA_ERROR:${event.data.error.code}`);
-          finish({
-            key: queryKey,
-            result: null,
-            error: filterErrorMessage(
-              cause,
-              (key, params) => t(locale, key, params),
-              errorMessage,
-            ),
-            status:
-              event.data.error.code === "ledger-query-regex-invalid"
-                ? "invalid"
-                : "failed",
-          });
-        } else {
-          finish({
-            key: queryKey,
-            result: event.data.result ?? null,
-            error: "",
-            status: "ready",
-          });
-        }
-      };
-      worker.onerror = () => {
-        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-        finish({
-          key: queryKey,
-          result: null,
-          error: filterErrorMessage(
-            new Error("LUNA_ERROR:ledger-query-worker-unavailable"),
-            (key, params) => t(locale, key, params),
-            errorMessage,
-          ),
-          status: "failed",
-        });
-      };
-      worker.postMessage({ id: requestId, transactions: safeTransactions, input });
-    }, 150);
-    return () => {
-      window.clearTimeout(timer);
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-      worker?.terminate();
-      if (searchWorker.current === worker) searchWorker.current = null;
-    };
-  }, [errorMessage, locale, queryInputState.error, queryInputState.input, queryKey, regexQueryActive, snapshot.transactions]);
-  const filterEvaluation = useMemo<FilterEvaluation>(() => {
-    if (queryInputState.input === null) {
-      return {
-        status: "invalid",
-        result: stableResult,
-        error: queryInputState.error,
-      };
-    }
-    if (!regexQueryActive) {
-      if (localQueryState.status === "ready" && localQueryState.result !== null) {
-        return localQueryState;
-      }
-      return {
-        status: localQueryState.status,
-        result: stableResult,
-        error: localQueryState.error,
-      };
-    }
-    if (regexSearch.key !== queryKey || regexSearch.status === "working") {
-      return { status: "working", result: stableResult, error: "" };
-    }
-    if (regexSearch.result !== null && regexSearch.status === "ready") {
-      return {
-        status: "ready",
-        result: regexSearch.result,
-        error: "",
-      };
-    }
-    return {
-      status: regexSearch.status,
-      result: stableResult,
-      error: regexSearch.error,
-    };
-  }, [localQueryState, queryInputState.error, queryInputState.input, queryKey, regexQueryActive, regexSearch, stableResult]);
-  useEffect(() => {
-    if (lastReadyMonth.current !== month) {
-      lastReadyMonth.current = month;
-      lastReadyResult.current =
-        filterEvaluation.status === "ready" && filterEvaluation.result !== null
-          ? filterEvaluation.result
-          : monthResult;
-      return;
-    }
-    if (filterEvaluation.status === "ready" && filterEvaluation.result !== null) {
-      lastReadyResult.current = filterEvaluation.result;
-    }
-  }, [filterEvaluation, month, monthResult]);
-  const filtered = useMemo(() => {
-    const ids = new Set(filterEvaluation.result?.transactionIds ?? []);
-    return snapshot.transactions.filter((transaction) => ids.has(transaction.id));
-  }, [filterEvaluation.result, snapshot.transactions]);
-  const transactionGroups = useMemo(() => {
-    const groups: { date: string; transactions: Transaction[] }[] = [];
-    const byDate = new Map<string, { date: string; transactions: Transaction[] }>();
-    const ordered = [...filtered].sort(
-      (left, right) =>
-        right.date.localeCompare(left.date) || left.id.localeCompare(right.id),
-    );
-    for (const transaction of ordered) {
-      let group = byDate.get(transaction.date);
-      if (group === undefined) {
-        group = { date: transaction.date, transactions: [] };
-        byDate.set(transaction.date, group);
-        groups.push(group);
-      }
-      group.transactions.push(transaction);
-    }
-    return groups;
-  }, [filtered]);
   const detailTransaction =
     transactionDetail === null
       ? null
-      : snapshot.transactions.find(
+      : (snapshot.transactions.find(
           (transaction) => transaction.id === transactionDetail.transaction.id,
-        ) ?? transactionDetail.transaction;
-  const monthTransactionCount = monthResult.count;
-  const expenseCount = queryLedger(snapshot.transactions, {
-    dateFrom: selectedMonthStart,
-    dateTo: selectedMonthEnd,
-    type: "expense",
-    categories: [],
-    query: "",
-    mode: "text",
-  }).count;
-  const filterChips: { id: string; label: string; remove(): void }[] = [
-    ...(type === "all"
-      ? []
-      : [
-          {
-            id: "type",
-            label: `${m("type")}: ${m(type === "income" ? "income" : "spending")}`,
-            remove: () => setType("all"),
-          },
-        ]),
-    ...selectedCategories.map((value) => ({
-      id: `category-${value}`,
-      label: `${m("category")}: ${filterCategoryLabel(snapshot.categories, value)}`,
-      remove: () =>
-        setSelectedCategories((current) =>
-          current.filter((item) => item !== value),
-        ),
-    })),
-    ...(query.trim()
-      ? [{ id: "query", label: `${m("searchLabel")}: ${query.trim()}`, remove: () => setQuery("") }]
-      : []),
-    ...(dateFrom
-      ? [
-          {
-            id: "date-from",
-            label: `${m("startDate")}: ${filterDateLabel(locale, dateFrom)}`,
-            remove: () => setDateFrom(""),
-          },
-        ]
-      : []),
-    ...(dateTo
-      ? [
-          {
-            id: "date-to",
-            label: `${m("endDate")}: ${filterDateLabel(locale, dateTo)}`,
-            remove: () => setDateTo(""),
-          },
-        ]
-      : []),
-    ...(minimum.trim()
-      ? [
-          {
-            id: "minimum",
-            label: `${m("minimumAmount")}: ≥ ${minimum.trim()}`,
-            remove: () => setMinimum(""),
-          },
-        ]
-      : []),
-    ...(maximum.trim()
-      ? [
-          {
-            id: "maximum",
-            label: `${m("maximumAmount")}: ≤ ${maximum.trim()}`,
-            remove: () => setMaximum(""),
-          },
-        ]
-      : []),
-  ];
-  const activeFilterCount = [
-    type !== "all",
-    selectedCategories.length > 0,
-    query.trim().length > 0,
-    dateFrom.length > 0,
-    dateTo.length > 0,
-    minimum.trim().length > 0,
-    maximum.trim().length > 0,
-  ].filter(Boolean).length;
-  const hasActiveQuery = activeFilterCount > 0;
-  const showEmptyMonth = monthTransactionCount === 0 && !hasActiveQuery;
-  const revokeImageUrl = () => {
-    if (imageUrl.current !== null) URL.revokeObjectURL(imageUrl.current);
-    imageUrl.current = null;
-  };
-  useEffect(
-    () => () => {
-      imageRequest.current += 1;
-      revokeImageUrl();
-    },
-    [],
-  );
-  function closeImageViewer() {
-    const returnFocus = imageViewer?.returnFocus;
-    imageRequest.current += 1;
-    revokeImageUrl();
-    setImageViewer(null);
-    if (returnFocus !== undefined)
-      queueMicrotask(() => document.getElementById(returnFocus)?.focus());
-  }
+        ) ?? transactionDetail.transaction);
+
+  useLayoutEffect(() => {
+    if (transactionDetail) {
+      if (sideBySide)
+        document
+          .getElementById("close-transaction-detail")
+          ?.focus({ preventScroll: true });
+      return;
+    }
+    const id = detailCloseFocus.current;
+    detailCloseFocus.current = null;
+    if (id)
+      (
+        document.getElementById(id) ??
+        document.getElementById("transactions-title")
+      )?.focus({ preventScroll: true });
+  }, [transactionDetail, sideBySide]);
+  useEffect(() => {
+    if (!sideBySide || !transactionDetail || imageViewer || entryOpen) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented)
+        closeTransactionDetail();
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [sideBySide, transactionDetail, imageViewer, entryOpen]);
   function openTransactionDetail(transaction: Transaction) {
+    setFocusDetailImages(false);
     detailCloseFocus.current = null;
     setTransactionDetail({
       transaction,
@@ -1061,7 +493,13 @@ export function LedgerHome({
     setTransactionDetail(null);
   }
   useEffect(() => {
-    if (imageViewer === null && transactionDetail === null && !filterOpen) return;
+    if (entryOpen) return;
+    if (
+      imageViewer === null &&
+      transactionDetail === null &&
+      !(mobile && filterOpen)
+    )
+      return;
     const back = (event: Event) => {
       if (event.defaultPrevented) return;
       event.preventDefault();
@@ -1072,52 +510,146 @@ export function LedgerHome({
     // The shell defers to visible feature dialogs; one layer consumes BACK.
     window.addEventListener("luna:navigate-back", back, true);
     return () => window.removeEventListener("luna:navigate-back", back, true);
-  }, [imageViewer, transactionDetail, filterOpen]);
+  }, [imageViewer, transactionDetail, filterOpen, mobile, entryOpen]);
   function editTransactionFromDetail(transaction: Transaction) {
     setTransactionDetail(null);
     queueMicrotask(() =>
       openEntry({
         type: transaction.type,
         transaction,
-        returnFocus: `edit-transaction-${transaction.id}`,
+        returnFocus: `transaction-details-${transaction.id}`,
       }),
     );
   }
-  async function openImageViewer(
-    transactionId: string,
-    title: string,
-    attachments: readonly NonNullable<Transaction["attachments"]>[number][],
-    index: number,
-    returnFocus: string,
-  ) {
-    const metadata = attachments[index];
-    if (metadata === undefined) return;
-    const request = ++imageRequest.current;
-    revokeImageUrl();
-    setImageViewer({ transactionId, attachmentId: metadata.id, title, returnFocus, attachments, index, metadata, loading: true });
-    try {
-      const result = await scopedRead(app.scope, () =>
-        window.lunaLedger.readTransactionImage(transactionId, metadata.id),
-      );
-      if (request !== imageRequest.current) {
-        result.bytes.fill(0);
-        return;
-      }
-      const url = URL.createObjectURL(new Blob([Uint8Array.from(result.bytes)], { type: result.mime }));
-      result.bytes.fill(0);
-      imageUrl.current = url;
-      setImageViewer((current) =>
-        current === null || request !== imageRequest.current
-          ? current
-          : { ...current, url, loading: false },
-      );
-    } catch (cause) {
-      if (request === imageRequest.current)
-        setImageViewer((current) =>
-          current === null ? current : { ...current, loading: false, error: app.errorMessage(cause) },
-        );
-    }
-  }
+  const detail = detailTransaction && (
+    <Stack id="transaction-detail-dialog">
+      <header className={styles.detailHeader}>
+        <div>
+          {!mobile && <span className="kicker">{m("recentLedger")}</span>}
+          {sideBySide && (
+            <Title order={3} id="transaction-detail-title">
+              {m("transactionDetails")}
+            </Title>
+          )}
+          <Text id="transaction-detail-description">
+            {transactionTitle(detailTransaction, snapshot.categories)}
+          </Text>
+        </div>
+        <Button
+          id="close-transaction-detail"
+          type="button"
+          variant="outline"
+          onClick={() => closeTransactionDetail()}
+        >
+          {m("closeMenu")}
+        </Button>
+      </header>
+      <dl className={sideBySide ? styles.detailList : "transaction-detail-grid"}>
+        <div>
+          <dt>{m("amount")}</dt>
+          <dd className={`transaction-detail-amount ${detailTransaction.type}`}>
+            {money(detailTransaction.amountMinor)}
+          </dd>
+        </div>
+        <div>
+          <dt>{m("date")}</dt>
+          <dd>{formatDate(locale, detailTransaction.date)}</dd>
+        </div>
+        <div className="full">
+          <dt>{m("category")}</dt>
+          <dd>
+            {detailTransaction.splits
+              .map(
+                (split) =>
+                  `${labelCategory(snapshot.categories, split.category)} · ${money(split.amountMinor)}`,
+              )
+              .join(" / ")}
+          </dd>
+        </div>
+        {detailTransaction.merchant && (
+          <div>
+            <dt>{m("merchant")}</dt>
+            <dd>{detailTransaction.merchant}</dd>
+          </div>
+        )}
+        {detailTransaction.paymentMethod && (
+          <div>
+            <dt>{m("paymentMethod")}</dt>
+            <dd>{detailTransaction.paymentMethod}</dd>
+          </div>
+        )}
+        {(!mobile || detailTransaction.notes) && (
+          <div id="transaction-detail-notes" className="full">
+            <dt>{m("notes")}</dt>
+            <dd className="transaction-detail-notes">
+              {detailTransaction.notes || m("emptyValue")}
+            </dd>
+          </div>
+        )}
+      </dl>
+      {detailTransaction.attachments &&
+        detailTransaction.attachments.length > 0 && (
+          <div className="transaction-detail-attachments">
+            <Button
+              id="transaction-detail-images"
+              data-autofocus={focusDetailImages || undefined}
+              type="button"
+              variant="outline"
+              aria-label={m("viewImages", {
+                count: detailTransaction.attachments.length,
+              })}
+              onClick={() => {
+                // The parent Mantine trap reactivates after the image modal closes.
+                setFocusDetailImages(true);
+                void openImageViewer(
+                  detailTransaction.id,
+                  transactionTitle(detailTransaction, snapshot.categories),
+                  [...detailTransaction.attachments!],
+                  0,
+                  "transaction-detail-images",
+                );
+              }}
+            >
+              <Images size={18} aria-hidden="true" />
+              {m("viewImages", { count: detailTransaction.attachments.length })}
+            </Button>
+          </div>
+        )}
+      <div className="transaction-detail-actions">
+        <Button
+          id="transaction-detail-edit"
+          type="button"
+          variant="outline"
+          onClick={() => editTransactionFromDetail(detailTransaction)}
+        >
+          <Pencil size={18} aria-hidden="true" />
+          {m("edit")}
+        </Button>
+        <Button
+          id="transaction-detail-delete"
+          type="button"
+          variant="subtle"
+          color="red"
+          px="xs"
+          disabled={mutation.isPending}
+          onClick={() => void remove(detailTransaction)}
+        >
+          <Trash2 size={18} aria-hidden="true" />
+          {m("delete")}
+        </Button>
+      </div>
+    </Stack>
+  );
+  const filterForm = (
+    <LedgerFilterForm
+      fields={fields}
+      type={type}
+      setType={changeType}
+      advanced={advanced}
+      setAdvanced={setAdvanced}
+      filterEvaluation={filterEvaluation}
+    />
+  );
   const start = (type: "income" | "expense", id: string) =>
     openEntry({ type, returnFocus: id });
   const summaries: {
@@ -1163,199 +695,23 @@ export function LedgerHome({
       className: "net",
     },
   ];
-  async function remove(tx: Transaction): Promise<boolean> {
-    if (!window.confirm(m("deleteConfirm"))) return false;
+  async function remove(tx: Transaction) {
+    if (!window.confirm(m("deleteConfirm"))) return;
     setError("");
     try {
       const fresh = await mutation.mutateAsync({
         write: () => window.lunaLedger.deleteTransaction(tx.id, tx.revision),
         saved: () => {},
       });
-      if (fresh) announce(m("transactionDeleted"));
-      return true;
+      if (fresh) {
+        announce(m("transactionDeleted"));
+        if (transactionDetail?.transaction.id === tx.id)
+          closeTransactionDetail();
+      }
     } catch (e) {
       setError(errorMessage(e));
-      return false;
     }
   }
-  const filterForm = (
-    <form
-      id="filter-form"
-      className="filter-grid"
-      aria-label={m("filterTransactions")}
-      onSubmit={(e) => e.preventDefault()}
-      onReset={() => {
-        setType("all");
-        setQuery("");
-        setSelectedCategories([]);
-        setDateFrom("");
-        setDateTo("");
-        setMinimum("");
-        setMaximum("");
-        setQueryMode("text");
-      }}
-    >
-      <div className="field filter-search-field">
-        <label htmlFor="filter-query">{m("searchLabel")}</label>
-        <div className="filter-search-control">
-          <Input
-            id="filter-query"
-            name="query"
-            aria-describedby={mobile ? "mobile-filter-error" : "filter-error"}
-            aria-invalid={
-              queryInputState.field === "query" ||
-              (regexQueryActive && filterEvaluation.status === "invalid")
-            }
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <Button
-            id="filter-regex"
-            type="button"
-            variant="ghost"
-            className="filter-regex-toggle"
-            aria-label={m(
-              queryMode === "regex" ? "disableRegexSearch" : "enableRegexSearch",
-            )}
-            aria-pressed={queryMode === "regex"}
-            onClick={() =>
-              setQueryMode((mode) => (mode === "regex" ? "text" : "regex"))
-            }
-          >
-            <span aria-hidden="true" className="filter-regex-mark">
-              .*
-            </span>
-            <span className="visually-hidden">{m("searchModeRegex")}</span>
-          </Button>
-        </div>
-      </div>
-      <div className="field filter-type-field">
-        <label htmlFor="filter-type">{m("type")}</label>
-        <select
-          id="filter-type"
-          name="type"
-          value={type}
-          onChange={(e) => setType(e.target.value as typeof type)}
-        >
-          <option value="all">{m("allTransactions")}</option>
-          <option value="income">{m("income")}</option>
-          <option value="expense">{m("spending")}</option>
-        </select>
-      </div>
-      {categoryOptions.length > 0 ? (
-        <fieldset className="filter-category-options full">
-          <legend>{m("categoryMultiSelect")}</legend>
-          <div
-            id="filter-category-options"
-            className="filter-category-groups"
-          >
-            {(["expense", "income", "other"] as const).map((group) => {
-              const options = categoryOptions.filter(
-                (option) => option.group === group,
-              );
-              if (options.length === 0) return null;
-              const headingId = `filter-category-group-${group}`;
-              return (
-                <div
-                  key={group}
-                  className="filter-category-group"
-                  role="group"
-                  aria-labelledby={headingId}
-                >
-                  <h3 id={headingId} className="filter-category-group-title">
-                    {filterCategoryGroupLabel(group, m)}
-                  </h3>
-                  <div className="filter-category-list">
-                    {options.map((option) => (
-                      <label
-                        key={option.id}
-                        className="filter-category-option"
-                      >
-                        <input
-                          type="checkbox"
-                          value={option.id}
-                          checked={selectedCategories.includes(option.id)}
-                          onChange={(event) => {
-                            const checked = event.currentTarget.checked;
-                            setSelectedCategories((current) =>
-                              checked
-                                ? [...current, option.id]
-                                : current.filter(
-                                    (item) => item !== option.id,
-                                  ),
-                            );
-                          }}
-                        />
-                        <span>{option.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </fieldset>
-      ) : (
-        <p id="filter-category-empty" className="helper filter-category-empty">
-          {m("filterCategoryEmpty")}
-        </p>
-      )}
-      <details id="filter-advanced" className="filter-advanced full">
-        <summary>{m("filterAdvanced")}</summary>
-        <div className="filter-advanced-grid">
-          <Field
-            id="filter-date-from"
-            label={m("startDate")}
-            name="dateFrom"
-            type="date"
-            min={selectedMonthStart}
-            max={selectedMonthEnd}
-            aria-describedby={mobile ? "mobile-filter-error" : "filter-error"}
-            aria-invalid={queryInputState.field === "date"}
-            value={dateFrom}
-            data-empty={dateFrom.length === 0}
-            onChange={(e) => setDateFrom(e.target.value)}
-          />
-          <Field
-            id="filter-date-to"
-            label={m("endDate")}
-            name="dateTo"
-            type="date"
-            min={selectedMonthStart}
-            max={selectedMonthEnd}
-            aria-describedby={mobile ? "mobile-filter-error" : "filter-error"}
-            aria-invalid={queryInputState.field === "date"}
-            value={dateTo}
-            data-empty={dateTo.length === 0}
-            onChange={(e) => setDateTo(e.target.value)}
-          />
-          <Field
-            id="filter-minimum"
-            label={m("minimumAmount")}
-            name="minimum"
-            inputMode="decimal"
-            aria-describedby={mobile ? "mobile-filter-error" : "filter-error"}
-            aria-invalid={queryInputState.field === "amount"}
-            value={minimum}
-            onChange={(e) => setMinimum(e.target.value)}
-          />
-          <Field
-            id="filter-maximum"
-            label={m("maximumAmount")}
-            name="maximum"
-            inputMode="decimal"
-            aria-describedby={mobile ? "mobile-filter-error" : "filter-error"}
-            aria-invalid={queryInputState.field === "amount"}
-            value={maximum}
-            onChange={(e) => setMaximum(e.target.value)}
-          />
-        </div>
-      </details>
-      <Button type="reset" variant="outline">
-        {m("clearFilters")}
-      </Button>
-    </form>
-  );
   return (
     <>
       <section
@@ -1397,19 +753,17 @@ export function LedgerHome({
             web={web}
           />
           {web && (
-            <button
+            <Button
               id="primary-record"
               type="button"
-              className="primary-record-button"
+              leftSection={<Plus size={21} aria-hidden="true" />}
+              fullWidth
               onClick={() =>
                 openEntry({ type: "expense", returnFocus: "primary-record" })
               }
             >
-              <span className="primary-record-icon">
-                <Plus size={21} strokeWidth={2.3} aria-hidden="true" />
-              </span>
               <span>{m("addTransaction")}</span>
-            </button>
+            </Button>
           )}
         </div>
       </section>
@@ -1438,17 +792,18 @@ export function LedgerHome({
           >
             <div className="summary-card-heading">
               <span className="eyebrow">{m(s.label)}</span>
-              <Button
+              <ActionIcon
+                size={48}
                 id={`toggle-${s.id}-amounts`}
-                variant="ghost"
+                variant="subtle"
                 className="summary-visibility-toggle"
                 data-summary-visibility-toggle={s.key}
                 aria-label={m(visibility[i] ? s.hide : s.show)}
                 aria-pressed={!!visibility[i]}
                 onClick={() => toggle(i)}
               >
-                <Eye className="eye-icon" aria-hidden="true" />
-              </Button>
+                <Eye className="eye-icon" size={19} aria-hidden="true" />
+              </ActionIcon>
             </div>
             <strong
               id={`${s.id}-total`}
@@ -1466,232 +821,312 @@ export function LedgerHome({
           </article>
         ))}
       </section>
-      <section
-        className="panel transactions-panel"
-        aria-labelledby="transactions-title"
-      >
-        <div className="section-heading">
-          <div>
-            <h2 id="transactions-title" tabIndex={-1}>
-              {m(getClientSurface() === "mobile" ? "mobileLedgerTitle" : "recentLedger")}
-            </h2>
-          </div>
-          <p id="transaction-count" role="status">
-            {filterEvaluation.status === "ready"
-              ? m("shownCount", {
-                  shown: filtered.length,
-                  total: monthTransactionCount,
-                })
-              : m("filterResultsNotUpdated")}
-          </p>
-        </div>
-        {mobile ? (
-          <>
-            <Button id="filter-details" type="button" variant="outline"
-              className="mobile-filter-trigger" aria-haspopup="dialog"
-              aria-expanded={filterOpen} aria-controls="filter-dialog"
-              onClick={() => setFilterOpen(true)}>
-              <SlidersHorizontal size={18} aria-hidden="true" />
-              {m("filterTransactions")}
-              {hasActiveQuery && <span>{activeFilterCount}</span>}
-            </Button>
-            <Dialog open={filterOpen} onOpenChange={setFilterOpen}>
-              <DialogContent active={filterOpen} id="filter-dialog" className="luna-dialog mobile-filter-panel"
-                aria-labelledby="filter-dialog-title" aria-describedby={undefined}
-                onOpenAutoFocus={(event) => {
-                  event.preventDefault();
-                  document.getElementById("close-filter")?.focus({ preventScroll: true });
-                }}
-                onCloseAutoFocus={(event) => {
-                  event.preventDefault();
-                  queueMicrotask(() => document.getElementById("filter-details")?.focus({ preventScroll: true }));
-                }}>
-                <header className="dialog-header">
-                  <DialogTitle id="filter-dialog-title">{m("filterTransactions")}</DialogTitle>
-                  <Button id="close-filter" variant="outline" onClick={() => setFilterOpen(false)}>{m("closeMenu")}</Button>
-                </header>
-                {filterForm}
-                <p id="mobile-filter-error" className="form-alert" role="alert">{error || filterEvaluation.error}</p>
-                <div className="mobile-filter-footer">
-                  <Button type="button" disabled={filterEvaluation.status !== "ready"}
-                    onClick={() => setFilterOpen(false)}>{m("showFilterResults", { count: filtered.length })}</Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </>
-        ) : (
-        <details
-          id="filter-details"
-          className="filter-disclosure"
-          data-filter-state={hasActiveQuery ? "active" : "idle"}
+      <div className={styles.workspace} data-split={!!(sideBySide && detail)}>
+        <section
+          className="panel transactions-panel"
+          aria-labelledby="transactions-title"
         >
-          <summary className="filter-disclosure-trigger">
-            <span className="filter-disclosure-icon" aria-hidden="true">
-              <SlidersHorizontal size={17} strokeWidth={2} />
-            </span>
-            <span className="filter-disclosure-label">{m("filterTransactions")}</span>
-            <span className="filter-disclosure-meta">
-              {hasActiveQuery
-                ? m(
-                    activeFilterCount === 1
-                      ? "filterActiveSingular"
-                      : "filterActiveCount",
-                    { count: activeFilterCount },
-                  )
-                : m("filterHint")}
-            </span>
-          </summary>
-          {filterForm}
-        </details>
-        )}
-        {filterChips.length > 0 && (
-          <div id="filter-chips" className="filter-chips" aria-label={m("filterTransactions")}>
-            {filterChips.map((chip) => (
-              <button
-                key={chip.id}
+          <div className="section-heading">
+            <div>
+              <h2 id="transactions-title" tabIndex={-1}>
+                {m(
+                  getClientSurface() === "mobile"
+                    ? "mobileLedgerTitle"
+                    : "recentLedger",
+                )}
+              </h2>
+            </div>
+            <p id="transaction-count" role="status">
+              {filterEvaluation.status === "ready"
+                ? m("shownCount", {
+                    shown: filtered.length,
+                    total: monthTransactionCount,
+                  })
+                : m("filterResultsNotUpdated")}
+            </p>
+          </div>
+          {mobile ? (
+            <>
+              <Button
+                id="filter-details"
                 type="button"
-                className="filter-chip"
-                onClick={chip.remove}
-                aria-label={`${m("clearFilters")}: ${chip.label}`}
+                variant="outline"
+                className="mobile-filter-trigger"
+                aria-haspopup="dialog"
+                aria-expanded={filterOpen}
+                aria-controls="filter-dialog"
+                onClick={() => setFilterOpen(true)}
               >
-                <span>{chip.label}</span>
-                <span aria-hidden="true">×</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {filterEvaluation.status === "working" && (
-          <p id="filter-search-status" className="helper" role="status">
-            {m("filterWorking")} {m("filterResultsNotUpdated")}
-          </p>
-        )}
-        <p
-          id="filter-error"
-          className="form-alert"
-          role="alert"
-          hidden={!error && !filterEvaluation.error}
-        >
-          {error || filterEvaluation.error}
-        </p>
-        {filterEvaluation.status !== "ready" && filterEvaluation.error && (
-          <p className="helper filter-error-help">{m("filterErrorHelp")}</p>
-        )}
-        {hasActiveQuery &&
-          filterEvaluation.status === "ready" &&
-          filterEvaluation.result && (
-          <p id="filter-result-summary" className="filter-result-summary">
-            {m("shownCount", {
-              shown: filterEvaluation.result.count,
-              total: monthTransactionCount,
-            })} {" · "}
-            {m("categoryTotals", {
-              spending: money(filterEvaluation.result.totalExpenseMinor),
-              income: money(filterEvaluation.result.totalIncomeMinor),
-            })}
-          </p>
-        )}
-        <div
-          id="transaction-list-region"
-          data-filter-evaluation={filterEvaluation.status}
-        >
-          {filterEvaluation.status !== "ready" && filtered.length === 0 ? (
-            <div className="empty-state filter-stable-state">
-              <h3>{m("filterResultsNotUpdated")}</h3>
-              <p>{m("filterErrorHelp")}</p>
-            </div>
-          ) : filtered.length === 0 && showEmptyMonth ? (
-            <div className="empty-state">
-              <h3 id="empty-month-state">
-                {m("emptyMonth", { month: formatMonth(locale, month) })}
-              </h3>
-            </div>
-          ) : filtered.length === 0 ? (
-            <div className="empty-state">
-              <h3>{m("noFilterMatches")}</h3>
-              <p>{m("noFilterMatchesHelp")}</p>
-            </div>
-          ) : (
-            <ul className="transaction-list">
-              {transactionGroups.map((group) => (
-                <li className="transaction-day-group" key={group.date}>
-                  <div className="transaction-day-heading">
-                    <h3>{formatDate(locale, group.date)}</h3>
-                    <span>{m("dayRecordCount", { count: group.transactions.length })}</span>
+                <SlidersHorizontal size={18} aria-hidden="true" />
+                {m("filterTransactions")}
+                {hasActiveQuery && <span>{activeFilterCount}</span>}
+              </Button>
+              <Modal
+                opened={filterOpen}
+                onClose={() => setFilterOpen(false)}
+                title={m("filterTransactions")}
+                closeButtonProps={{
+                  id: "close-filter",
+                  "aria-label": m("closeMenu"),
+                }}
+                transitionProps={{ duration: 0 }}
+              >
+                <Stack id="filter-dialog">
+                  {filterForm}
+                  <p
+                    id="mobile-filter-error"
+                    className="form-alert"
+                    role="alert"
+                  >
+                    {error || filterEvaluation.error}
+                  </p>
+                  <div className="mobile-filter-footer">
+                    <Button
+                      type="button"
+                      disabled={filterEvaluation.status !== "ready"}
+                      onClick={() => setFilterOpen(false)}
+                    >
+                      {m("showFilterResults", { count: filtered.length })}
+                    </Button>
                   </div>
-                  <ul className="transaction-day-list">
-                    {group.transactions.map((tx) => {
-                      const title = transactionTitle(tx, snapshot.categories);
-                      return (
-                        <li className="transaction-item" key={tx.id}>
-                          <button
-                            id={`transaction-details-${tx.id}`}
-                            type="button"
-                            className="transaction-main-button"
-                            aria-label={`${m("transactionDetails")}: ${title} · ${money(tx.amountMinor)} · ${formatDate(locale, tx.date)}`}
-                            onClick={() => openTransactionDetail(tx)}
-                          >
-                            <div className="transaction-topline">
-                              <strong>{title}</strong>
-                              <span className="transaction-inline-meta" aria-hidden="true">
-                                <span className={`tag ${tx.type}`}>
-                                  {m(tx.type === "income" ? "income" : "spending")}
+                </Stack>
+              </Modal>
+            </>
+          ) : (
+            <div
+              id="filter-details"
+              data-filter-state={hasActiveQuery ? "active" : "idle"}
+            >
+              <Button
+                id="filter-details-trigger"
+                variant="light"
+                fullWidth
+                aria-expanded={filterOpen}
+                onClick={() => setFilterOpen(!filterOpen)}
+                leftSection={<SlidersHorizontal size={17} aria-hidden="true" />}
+              >
+                {m("filterTransactions")}
+                <Text
+                  component="span"
+                  size="sm"
+                  ml="sm"
+                  className="filter-disclosure-meta"
+                >
+                  {hasActiveQuery
+                    ? m(
+                        activeFilterCount === 1
+                          ? "filterActiveSingular"
+                          : "filterActiveCount",
+                        { count: activeFilterCount },
+                      )
+                    : m("filterHint")}
+                </Text>
+              </Button>
+              <Collapse in={filterOpen} transitionDuration={0}>
+                {filterForm}
+              </Collapse>
+            </div>
+          )}
+          {filterChips.length > 0 && (
+            <div
+              id="filter-chips"
+              className="filter-chips"
+              aria-label={m("filterTransactions")}
+            >
+              {filterChips.map((chip) => (
+                <Button
+                  key={chip.id}
+                  type="button"
+                  className="filter-chip"
+                  variant="light"
+                  size="sm"
+                  mih={44}
+                  maw="100%"
+                  onClick={chip.remove}
+                  aria-label={`${m("clearFilters")}: ${chip.label}`}
+                >
+                  <span>{chip.label}</span>
+                  <span aria-hidden="true">×</span>
+                </Button>
+              ))}
+            </div>
+          )}
+          {filterEvaluation.status === "working" && (
+            <p id="filter-search-status" className="helper" role="status">
+              {m("filterWorking")} {m("filterResultsNotUpdated")}
+            </p>
+          )}
+          <p
+            id="filter-error"
+            className="form-alert"
+            role="alert"
+            hidden={!error && !filterEvaluation.error}
+          >
+            {error || filterEvaluation.error}
+          </p>
+          {filterEvaluation.status !== "ready" && filterEvaluation.error && (
+            <p className="helper filter-error-help">{m("filterErrorHelp")}</p>
+          )}
+          {hasActiveQuery &&
+            filterEvaluation.status === "ready" &&
+            filterEvaluation.result && (
+              <p id="filter-result-summary" className="filter-result-summary">
+                {m("shownCount", {
+                  shown: filterEvaluation.result.count,
+                  total: monthTransactionCount,
+                })}{" "}
+                {" · "}
+                {m("categoryTotals", {
+                  spending: money(filterEvaluation.result.totalExpenseMinor),
+                  income: money(filterEvaluation.result.totalIncomeMinor),
+                })}
+              </p>
+            )}
+          <div
+            id="transaction-list-region"
+            data-filter-evaluation={filterEvaluation.status}
+          >
+            {filterEvaluation.status !== "ready" && filtered.length === 0 ? (
+              <div className="empty-state filter-stable-state">
+                <h3>{m("filterResultsNotUpdated")}</h3>
+                <p>{m("filterErrorHelp")}</p>
+              </div>
+            ) : filtered.length === 0 && showEmptyMonth ? (
+              <div className="empty-state">
+                <h3 id="empty-month-state">
+                  {m("emptyMonth", { month: formatMonth(locale, month) })}
+                </h3>
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="empty-state">
+                <h3>{m("noFilterMatches")}</h3>
+                <p>{m("noFilterMatchesHelp")}</p>
+              </div>
+            ) : (
+              <ul className="transaction-list">
+                {transactionGroups.map((group) => (
+                  <li className="transaction-day-group" key={group.date}>
+                    <div className="transaction-day-heading">
+                      <h3>{formatDate(locale, group.date)}</h3>
+                      <span>
+                        {m("dayRecordCount", {
+                          count: group.transactions.length,
+                        })}
+                      </span>
+                    </div>
+                    <ul className="transaction-day-list">
+                      {group.transactions.map((tx) => {
+                        const title = transactionTitle(tx, snapshot.categories);
+                        return (
+                          <li className="transaction-item" key={tx.id}>
+                            <Button
+                              id={`transaction-details-${tx.id}`}
+                              type="button"
+                              variant="transparent"
+                              color="dark"
+                              fullWidth
+                              h="auto"
+                              px={0}
+                              justify="start"
+                              styles={{ label: { width: "100%" } }}
+                              mih={56}
+                              className="transaction-main-button"
+                              aria-label={`${m("transactionDetails")}: ${title} · ${money(tx.amountMinor)} · ${formatDate(locale, tx.date)}`}
+                              onClick={() => openTransactionDetail(tx)}
+                            >
+                              <span className={styles.rowText}>
+                                <span className="transaction-topline">
+                                  <strong>{title}</strong>
+                                  <span
+                                    className="transaction-inline-meta"
+                                    aria-hidden="true"
+                                  >
+                                    <span className={`tag ${tx.type}`}>
+                                      {m(
+                                        tx.type === "income"
+                                          ? "income"
+                                          : "spending",
+                                      )}
+                                    </span>
+                                    <span
+                                      className={`transaction-amount ${tx.type}`}
+                                    >
+                                      {money(tx.amountMinor)}
+                                    </span>
+                                  </span>
                                 </span>
-                                <span className={`transaction-amount ${tx.type}`}>
+                                <span className="transaction-bottomline">
+                                  <span>
+                                    {labelCategories(
+                                      snapshot.categories,
+                                      tx.splits.map((s) => s.category),
+                                    )}
+                                  </span>
+                                  <span className="transaction-secondary-text">
+                                    {[
+                                      tx.paymentMethod,
+                                      mobile && tx.notes === title
+                                        ? ""
+                                        : tx.notes,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                  </span>
+                                </span>
+                              </span>
+                            </Button>
+                            <div className="transaction-actions">
+                              <div className="transaction-meta">
+                                <span className={`tag ${tx.type}`}>
+                                  {m(
+                                    tx.type === "income"
+                                      ? "income"
+                                      : "spending",
+                                  )}
+                                </span>
+                                <span
+                                  className={`transaction-amount ${tx.type}`}
+                                >
                                   {money(tx.amountMinor)}
                                 </span>
-                              </span>
-                            </div>
-                            <div className="transaction-bottomline">
-                              <span>{labelCategories(snapshot.categories, tx.splits.map((s) => s.category))}</span>
-                              <span className="transaction-secondary-text">
-                                {[tx.paymentMethod, mobile && tx.notes === title ? "" : tx.notes]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </span>
-                            </div>
-                          </button>
-                          <div className="transaction-actions">
-                            <div className="transaction-meta">
-                              <span className={`tag ${tx.type}`}>
-                                {m(tx.type === "income" ? "income" : "spending")}
-                              </span>
-                              <span className={`transaction-amount ${tx.type}`}>
-                                {money(tx.amountMinor)}
-                              </span>
-                            </div>
-                            <details className="transaction-actions-disclosure" open={!compactActions}>
-                              <summary className="transaction-actions-trigger" aria-label={m("openMenu")}>
-                                <MoreHorizontal size={20} aria-hidden="true" />
-                              </summary>
-                              <div className="transaction-actions-menu">
-                                {tx.attachments && tx.attachments.length > 0 && (
-                                  <Button
-                                    id={`view-images-${tx.id}`}
-                                    type="button"
-                                    variant="ghost"
-                                    className="transaction-image-button"
-                                    aria-label={m("viewImages", { count: tx.attachments.length })}
-                                    onClick={() => {
-                                      const first = tx.attachments?.[0];
-                                      if (first !== undefined)
-                                        void openImageViewer(
-                                          tx.id,
-                                          title,
-                                          [...(tx.attachments ?? [])],
-                                          0,
-                                          `view-images-${tx.id}`,
-                                        );
-                                    }}
-                                  >
-                                    <Images size={18} aria-hidden="true" />
-                                    <span>{tx.attachments.length}</span>
-                                  </Button>
-                                )}
+                              </div>
+                              <LedgerActions
+                                compact={!!compactActions}
+                                suspended={entryOpen || !!imageViewer}
+                              >
+                                {tx.attachments &&
+                                  tx.attachments.length > 0 && (
+                                    <Button
+                                      id={`view-images-${tx.id}`}
+                                      type="button"
+                                      variant="subtle"
+                                      px="xs"
+                                      aria-label={m("viewImages", {
+                                        count: tx.attachments.length,
+                                      })}
+                                      onClick={() => {
+                                        const first = tx.attachments?.[0];
+                                        if (first !== undefined)
+                                          void openImageViewer(
+                                            tx.id,
+                                            title,
+                                            [...(tx.attachments ?? [])],
+                                            0,
+                                            `view-images-${tx.id}`,
+                                          );
+                                      }}
+                                    >
+                                      <Images size={18} aria-hidden="true" />
+                                      <span>{tx.attachments.length}</span>
+                                    </Button>
+                                  )}
                                 <Button
                                   id={`edit-transaction-${tx.id}`}
-                                  variant="ghost"
-                                  className="text-button"
-                                  aria-label={m("editRecordLabel", { name: title })}
+                                  variant="subtle"
+                                  px="xs"
+                                  aria-label={m("editRecordLabel", {
+                                    name: title,
+                                  })}
                                   onClick={() =>
                                     openEntry({
                                       type: tx.type,
@@ -1701,272 +1136,146 @@ export function LedgerHome({
                                   }
                                 >
                                   <Pencil size={18} aria-hidden="true" />
-                                  <span className="transaction-action-label">{m("edit")}</span>
+                                  <span className="transaction-action-label">
+                                    {m("edit")}
+                                  </span>
                                 </Button>
                                 <Button
-                                  variant="ghost"
-                                  className="danger-button"
+                                  variant="subtle"
+                                  color="red"
+                                  px="xs"
                                   disabled={mutation.isPending}
-                                  aria-label={m("deleteRecordLabel", { name: title })}
+                                  aria-label={m("deleteRecordLabel", {
+                                    name: title,
+                                  })}
                                   onClick={() => void remove(tx)}
                                 >
                                   <Trash2 size={18} aria-hidden="true" />
-                                  <span className="transaction-action-label">{m("delete")}</span>
+                                  <span className="transaction-action-label">
+                                    {m("delete")}
+                                  </span>
                                 </Button>
-                              </div>
-                            </details>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-      <Dialog
-        open={transactionDetail !== null}
-        onOpenChange={(open) => {
-          if (!open) closeTransactionDetail();
-        }}
+                              </LedgerActions>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+        {sideBySide ? (
+          detail && (
+            <Paper
+              component="aside"
+              withBorder
+              p="md"
+              className={styles.detail!}
+            >
+              {detail}
+            </Paper>
+          )
+        ) : (
+          <Modal
+            opened={!!transactionDetail}
+            onClose={() => closeTransactionDetail()}
+            returnFocus={false}
+            withCloseButton={false}
+            title={m("transactionDetails")}
+            transitionProps={{ duration: 0 }}
+            trapFocus={!imageViewer}
+            closeOnClickOutside={!imageViewer}
+            closeOnEscape={!imageViewer}
+          >
+            {detail}
+          </Modal>
+        )}
+      </div>
+      <Modal
+        opened={!!imageViewer}
+        onClose={closeImageViewer}
+        title={m("transactionImagesTitle")}
+        closeButtonProps={{ "aria-label": m("closeImage") }}
+        size="xl"
+        transitionProps={{ duration: 0 }}
+        returnFocus={false}
       >
-        <DialogContent
-          active={transactionDetail !== null}
-          id="transaction-detail-dialog"
-          aria-labelledby="transaction-detail-title"
-          aria-describedby="transaction-detail-description"
-          className="luna-dialog transaction-detail-dialog"
-          onEscapeKeyDown={(event) => {
-            event.preventDefault();
-            closeTransactionDetail();
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            const returnFocus = detailCloseFocus.current;
-            detailCloseFocus.current = null;
-            if (returnFocus === null) return;
-            // Radix removes its FocusScope after this callback; restore afterward.
-            queueMicrotask(() => {
-              (
-                document.getElementById(returnFocus) ??
-                document.getElementById("transactions-title")
-              )?.focus({ preventScroll: true });
-            });
-          }}
-        >
-          {detailTransaction && (
-            <>
-              <header className="dialog-header">
-                <div>
-                  {!mobile && <span className="kicker">{m("recentLedger")}</span>}
-                  <DialogTitle id="transaction-detail-title">
-                    {m("transactionDetails")}
-                  </DialogTitle>
-                  <DialogDescription id="transaction-detail-description">
-                    {transactionTitle(detailTransaction, snapshot.categories)}
-                  </DialogDescription>
-                </div>
-                <Button
-                  id="close-transaction-detail"
-                  type="button"
-                  variant="outline"
-                  onClick={() => closeTransactionDetail()}
-                >
-                  {m("closeMenu")}
-                </Button>
-              </header>
-              <dl className="transaction-detail-grid">
-                <div>
-                  <dt>{m("amount")}</dt>
-                  <dd className={`transaction-detail-amount ${detailTransaction.type}`}>
-                    {money(detailTransaction.amountMinor)}
-                  </dd>
-                </div>
-                <div>
-                  <dt>{m("date")}</dt>
-                  <dd>{formatDate(locale, detailTransaction.date)}</dd>
-                </div>
-                <div className="full">
-                  <dt>{m("category")}</dt>
-                  <dd>
-                    {detailTransaction.splits
-                      .map((split) => `${labelCategory(snapshot.categories, split.category)} · ${money(split.amountMinor)}`)
-                      .join(" / ")}
-                  </dd>
-                </div>
-                {detailTransaction.merchant && (
-                  <div>
-                    <dt>{m("merchant")}</dt>
-                    <dd>{detailTransaction.merchant}</dd>
-                  </div>
-                )}
-                {detailTransaction.paymentMethod && (
-                  <div>
-                    <dt>{m("paymentMethod")}</dt>
-                    <dd>{detailTransaction.paymentMethod}</dd>
-                  </div>
-                )}
-                {(!mobile || detailTransaction.notes) && <div id="transaction-detail-notes" className="full">
-                  <dt>{m("notes")}</dt>
-                  <dd className="transaction-detail-notes">
-                    {detailTransaction.notes || m("emptyValue")}
-                  </dd>
-                </div>}
-              </dl>
-              {detailTransaction.attachments && detailTransaction.attachments.length > 0 && (
-                <div className="transaction-detail-attachments">
+        {imageViewer && (
+          <Stack id="transaction-image-dialog">
+            <Text>{imageViewer.title}</Text>
+            <div className="transaction-image-viewer" aria-live="polite">
+              {imageViewer.loading ? (
+                <p className="helper">{m("imageLoading")}</p>
+              ) : imageViewer.error ? (
+                <div className="empty-state">
+                  <p>{m("imageUnavailable")}</p>
+                  <p className="form-alert" role="alert">
+                    {imageViewer.error}
+                  </p>
                   <Button
-                    id="transaction-detail-images"
                     type="button"
                     variant="outline"
-                    aria-label={m("viewImages", { count: detailTransaction.attachments.length })}
                     onClick={() =>
                       void openImageViewer(
-                        detailTransaction.id,
-                        transactionTitle(detailTransaction, snapshot.categories),
-                        [...detailTransaction.attachments!],
-                        0,
-                        "transaction-detail-images",
+                        imageViewer.transactionId,
+                        imageViewer.title,
+                        imageViewer.attachments,
+                        imageViewer.index,
+                        imageViewer.returnFocus,
                       )
                     }
                   >
-                    <Images size={18} aria-hidden="true" />
-                    {m("viewImages", { count: detailTransaction.attachments.length })}
+                    <RefreshCw size={17} aria-hidden="true" />
+                    {m("retryImage")}
                   </Button>
                 </div>
-              )}
-              <div className="transaction-detail-actions">
-                <Button
-                  id="transaction-detail-edit"
-                  type="button"
-                  variant="outline"
-                  onClick={() => editTransactionFromDetail(detailTransaction)}
-                >
-                  <Pencil size={18} aria-hidden="true" />
-                  {m("edit")}
-                </Button>
-                <Button
-                  id="transaction-detail-delete"
-                  type="button"
-                  variant="ghost"
-                  className="danger-button"
-                  disabled={mutation.isPending}
-                  onClick={() =>
-                    void remove(detailTransaction).then((removed) => {
-                      if (removed) closeTransactionDetail("transactions-title");
-                    })
-                  }
-                >
-                  <Trash2 size={18} aria-hidden="true" />
-                  {m("delete")}
-                </Button>
+              ) : imageViewer.url ? (
+                <img
+                  src={imageViewer.url}
+                  alt={`${imageViewer.title} · ${m("attachments")}`}
+                  width={imageViewer.metadata.width}
+                  height={imageViewer.metadata.height}
+                />
+              ) : null}
+            </div>
+            {imageViewer.attachments.length > 1 && (
+              <div
+                className="transaction-image-tabs"
+                role="group"
+                aria-label={m("attachments")}
+              >
+                {imageViewer.attachments.map((attachment, index) => (
+                  <Button
+                    key={attachment.id}
+                    type="button"
+                    variant={index === imageViewer.index ? "filled" : "outline"}
+                    aria-current={
+                      index === imageViewer.index ? "true" : undefined
+                    }
+                    aria-label={`${m("attachments")} ${index + 1}`}
+                    onClick={() =>
+                      void openImageViewer(
+                        imageViewer.transactionId,
+                        imageViewer.title,
+                        imageViewer.attachments,
+                        index,
+                        imageViewer.returnFocus,
+                      )
+                    }
+                  >
+                    {index + 1}
+                  </Button>
+                ))}
               </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={imageViewer !== null}
-        onOpenChange={(open) => {
-          if (!open) closeImageViewer();
-        }}
-      >
-        <DialogContent
-          active={imageViewer !== null}
-          id="transaction-image-dialog"
-          aria-labelledby="transaction-image-dialog-title"
-          className="luna-dialog transaction-image-dialog"
-          onEscapeKeyDown={(event) => {
-            event.preventDefault();
-            closeImageViewer();
-          }}
-        >
-          {imageViewer && (
-            <>
-              <header className="dialog-header">
-                <div>
-                  <DialogTitle id="transaction-image-dialog-title">
-                    {m("transactionImagesTitle")}
-                  </DialogTitle>
-                  <DialogDescription>{imageViewer.title}</DialogDescription>
-                </div>
-                <Button type="button" variant="outline" onClick={closeImageViewer}>
-                  {m("closeImage")}
-                </Button>
-              </header>
-              <div className="transaction-image-viewer" aria-live="polite">
-                {imageViewer.loading ? (
-                  <p className="helper">{m("imageLoading")}</p>
-                ) : imageViewer.error ? (
-                  <div className="empty-state">
-                    <p>{m("imageUnavailable")}</p>
-                    <p className="form-alert" role="alert">{imageViewer.error}</p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() =>
-                        void openImageViewer(
-                          imageViewer.transactionId,
-                          imageViewer.title,
-                          imageViewer.attachments,
-                          imageViewer.index,
-                          imageViewer.returnFocus,
-                        )
-                      }
-                    >
-                      <RefreshCw size={17} aria-hidden="true" />
-                      {m("retryImage")}
-                    </Button>
-                  </div>
-                ) : imageViewer.url ? (
-                  <img
-                    src={imageViewer.url}
-                    alt={`${imageViewer.title} · ${m("attachments")}`}
-                    width={imageViewer.metadata.width}
-                    height={imageViewer.metadata.height}
-                  />
-                ) : null}
-              </div>
-              {imageViewer.attachments.length > 1 && (
-                <div className="transaction-image-tabs" role="group" aria-label={m("attachments")}>
-                  {imageViewer.attachments.map((attachment, index) => (
-                    <Button
-                      key={attachment.id}
-                      type="button"
-                      variant={index === imageViewer.index ? "secondary" : "outline"}
-                      aria-current={index === imageViewer.index ? "true" : undefined}
-                      aria-label={`${m("attachments")} ${index + 1}`}
-                      onClick={() =>
-                        void openImageViewer(
-                          imageViewer.transactionId,
-                          imageViewer.title,
-                          imageViewer.attachments,
-                          index,
-                          imageViewer.returnFocus,
-                        )
-                      }
-                    >
-                      {index + 1}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+            )}
+          </Stack>
+        )}
+      </Modal>
     </>
   );
-}
-
-function monthEnd(month: string): string {
-  const [yearText, monthText] = month.split("-");
-  const year = Number(yearText);
-  const monthNumber = Number(monthText);
-  const day = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  return `${month}-${day.toString().padStart(2, "0")}`;
 }
 
 function transactionTitle(
@@ -1976,6 +1285,298 @@ function transactionTitle(
   return (
     transaction.merchant.trim() ||
     transaction.notes.trim() ||
-    labelCategories(categories, transaction.splits.map((split) => split.category), ", ")
+    labelCategories(
+      categories,
+      transaction.splits.map((split) => split.category),
+      ", ",
+    )
+  );
+}
+
+function LedgerFilterForm({
+  fields,
+  type,
+  setType,
+  advanced,
+  setAdvanced,
+  filterEvaluation,
+}: {
+  fields: ReturnType<typeof useLedgerFilters>["fields"];
+  type: LedgerHomeProps["type"];
+  setType: LedgerHomeProps["changeType"];
+  advanced: boolean;
+  setAdvanced(value: boolean): void;
+  filterEvaluation: ReturnType<typeof useLedgerFilters>["filterEvaluation"];
+}) {
+  const { message: m } = useApp();
+  const mobile = getClientSurface() === "mobile";
+  const {
+    query,
+    setQuery,
+    selectedCategories,
+    setSelectedCategories,
+    dateFrom,
+    setDateFrom,
+    dateTo,
+    setDateTo,
+    minimum,
+    setMinimum,
+    maximum,
+    setMaximum,
+    queryMode,
+    setQueryMode,
+    queryInputState,
+    regexQueryActive,
+    selectedMonthStart,
+    selectedMonthEnd,
+    categoryOptions,
+  } = fields;
+  // Mantine derives aria-invalid from error and applies the input slot last.
+  const errorAssociation = {
+    input: {
+      "aria-describedby": mobile ? "mobile-filter-error" : "filter-error",
+    },
+  };
+  return (
+    <form
+      id="filter-form"
+      className={styles.form}
+      aria-label={m("filterTransactions")}
+      onSubmit={(e) => e.preventDefault()}
+      onReset={(event) => {
+        event.preventDefault();
+        setType("all");
+        setQuery("");
+        setSelectedCategories([]);
+        setDateFrom("");
+        setDateTo("");
+        setMinimum("");
+        setMaximum("");
+        setQueryMode("text");
+      }}
+    >
+      <TextInput
+        label={m("searchLabel")}
+        className="filter-search-field"
+        id="filter-query"
+        name="query"
+        attributes={errorAssociation}
+        error={
+          queryInputState.field === "query" ||
+          (regexQueryActive && filterEvaluation.status === "invalid")
+        }
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        rightSectionWidth={52}
+        rightSection={
+          <ActionIcon
+            id="filter-regex"
+            type="button"
+            variant={queryMode === "regex" ? "filled" : "subtle"}
+            aria-label={m(
+              queryMode === "regex"
+                ? "disableRegexSearch"
+                : "enableRegexSearch",
+            )}
+            aria-pressed={queryMode === "regex"}
+            onClick={() =>
+              setQueryMode((mode) => (mode === "regex" ? "text" : "regex"))
+            }
+          >
+            <span aria-hidden="true" className="filter-regex-mark">
+              .*
+            </span>
+            <span className="visually-hidden">{m("searchModeRegex")}</span>
+          </ActionIcon>
+        }
+      />
+      <NativeSelect
+        size="lg"
+        label={m("type")}
+        className="filter-type-field"
+        id="filter-type"
+        name="type"
+        value={type}
+        onChange={(e) => setType(e.target.value as typeof type)}
+      >
+        <option value="all">{m("allTransactions")}</option>
+        <option value="income">{m("income")}</option>
+        <option value="expense">{m("spending")}</option>
+      </NativeSelect>
+      {categoryOptions.length > 0 ? (
+        <fieldset className="filter-category-options full">
+          <legend>{m("categoryMultiSelect")}</legend>
+          <div id="filter-category-options" className="filter-category-groups">
+            {(["expense", "income", "other"] as const).map((group) => {
+              const options = categoryOptions.filter(
+                (option) => option.group === group,
+              );
+              if (options.length === 0) return null;
+              const headingId = `filter-category-group-${group}`;
+              return (
+                <div
+                  key={group}
+                  className="filter-category-group"
+                  role="group"
+                  aria-labelledby={headingId}
+                >
+                  <h3 id={headingId} className="filter-category-group-title">
+                    {filterCategoryGroupLabel(group, m)}
+                  </h3>
+                  <div className="filter-category-list">
+                    {options.map((option) => (
+                      <Checkbox
+                        key={option.id}
+                        label={option.label}
+                        className="filter-category-option"
+                        maw="100%"
+                        size="md"
+                        py="sm"
+                        value={option.id}
+                        checked={selectedCategories.includes(option.id)}
+                        onChange={(event) => {
+                          const checked = event.currentTarget.checked;
+                          setSelectedCategories((current) =>
+                            checked
+                              ? [...current, option.id]
+                              : current.filter((item) => item !== option.id),
+                          );
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : (
+        <p id="filter-category-empty" className="helper filter-category-empty">
+          {m("filterCategoryEmpty")}
+        </p>
+      )}
+      <div id="filter-advanced">
+        <Button
+          variant="light"
+          fullWidth
+          id="filter-advanced-trigger"
+          aria-expanded={advanced}
+          aria-controls="filter-advanced-fields"
+          onClick={() => setAdvanced(!advanced)}
+        >
+          {m("filterAdvanced")}
+        </Button>
+        <div id="filter-advanced-fields" hidden={!advanced}>
+          <div className={styles.bounds}>
+            <Field
+              id="filter-date-from"
+              label={m("startDate")}
+              name="dateFrom"
+              type="date"
+              min={selectedMonthStart}
+              max={selectedMonthEnd}
+              attributes={errorAssociation}
+              error={queryInputState.field === "date"}
+              value={dateFrom}
+              data-empty={dateFrom.length === 0}
+              onChange={(e) => setDateFrom(e.target.value)}
+            />
+            <Field
+              id="filter-date-to"
+              label={m("endDate")}
+              name="dateTo"
+              type="date"
+              min={selectedMonthStart}
+              max={selectedMonthEnd}
+              attributes={errorAssociation}
+              error={queryInputState.field === "date"}
+              value={dateTo}
+              data-empty={dateTo.length === 0}
+              onChange={(e) => setDateTo(e.target.value)}
+            />
+            <Field
+              id="filter-minimum"
+              label={m("minimumAmount")}
+              name="minimum"
+              inputMode="decimal"
+              attributes={errorAssociation}
+              error={queryInputState.field === "amount"}
+              value={minimum}
+              onChange={(e) => setMinimum(e.target.value)}
+            />
+            <Field
+              id="filter-maximum"
+              label={m("maximumAmount")}
+              name="maximum"
+              inputMode="decimal"
+              attributes={errorAssociation}
+              error={queryInputState.field === "amount"}
+              value={maximum}
+              onChange={(e) => setMaximum(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
+      <Button type="reset" variant="outline">
+        {m("clearFilters")}
+      </Button>
+    </form>
+  );
+}
+
+function LedgerActions({
+  compact,
+  suspended,
+  children,
+}: {
+  compact: boolean;
+  suspended: boolean;
+  children: React.ReactNode;
+}) {
+  const { message: m } = useApp();
+  const [opened, setOpened] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!opened || suspended || !compact) return;
+    const back = (event: Event) => {
+      if (event.defaultPrevented) return;
+      event.preventDefault();
+      setOpened(false);
+      trigger.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener("luna:navigate-back", back, true);
+    return () => window.removeEventListener("luna:navigate-back", back, true);
+  }, [opened, suspended, compact]);
+  const actions = (
+    <Group gap={0} wrap="nowrap" className="ledger-actions-menu">
+      {children}
+    </Group>
+  );
+  if (!compact) return actions;
+  return (
+    <Popover
+      withinPortal={false}
+      keepMounted
+      position="bottom-end"
+      shadow="md"
+      opened={opened}
+      onChange={setOpened}
+      closeOnClickOutside={!suspended}
+      closeOnEscape={!suspended}
+    >
+      <Popover.Target>
+        <ActionIcon
+          size={48}
+          ref={trigger}
+          onClick={() => setOpened(!opened)}
+          className="transaction-actions-trigger"
+          variant="subtle"
+          aria-label={m("openMenu")}
+        >
+          <MoreHorizontal size={20} aria-hidden="true" />
+        </ActionIcon>
+      </Popover.Target>
+      <Popover.Dropdown p="xs">{actions}</Popover.Dropdown>
+    </Popover>
   );
 }

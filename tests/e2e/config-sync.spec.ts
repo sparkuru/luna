@@ -44,8 +44,9 @@ async function openSettingsSection(page: Page, name: RegExp) {
   const mobile = page.locator('.settings-navigation-mobile');
   if (await mobile.isVisible()) {
     const switcher = mobile.locator('#settings-section-switcher');
-    if (!(await switcher.evaluate(element => (element as HTMLDetailsElement).open))) {
-      await switcher.locator(':scope > summary').click();
+    const control = switcher.locator('button[aria-expanded]');
+    if (await control.getAttribute('aria-expanded') === 'false') {
+      await control.click();
     }
     await switcher.getByRole('button', { name, exact: true }).click();
   } else {
@@ -75,7 +76,7 @@ test('actual browser v1 settings sync interoperates with Node and preserves fina
     await page.locator('#transaction-amount').fill('25.60');
     await page.locator('#choose-category').click();
     await page.getByRole('button', { name: 'Food', exact: true }).click();
-    await page.locator('#transaction-advanced-details > summary').click();
+    await page.locator('#transaction-advanced-toggle').click();
     await page.locator('#transaction-notes').fill('Keep this draft');
     await page.locator('#close-transaction').click();
     await configureUI(page, remote.endpoint);
@@ -148,7 +149,7 @@ test('settings wrong-password and permission errors preserve local settings, cip
     remote.replace(new TextDecoder().decode(await encryptRemoteConfig(remotePayloadFromSettings(createDefaultSettings('native-private-device', 'zh-CN')), PASSWORD)));
     const original = remote.state.body;
     await page.locator('#primary-record').click();
-    await page.locator('#transaction-advanced-details > summary').click();
+    await page.locator('#transaction-advanced-toggle').click();
     await page.locator('#transaction-notes').fill('Draft survives sync errors');
     await configureUI(page, remote.endpoint, 'wrong browser settings password');
     await page.locator('#sync-all').check();

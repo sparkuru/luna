@@ -1,0 +1,116 @@
+.fields,
+.core,
+.keys,
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fields > *,
+.core > *,
+.categories,
+.options > * {
+  min-width: 0;
+}
+.types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.options {
+  margin-top: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.keys {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.equals {
+  grid-column: span 3;
+}
+@media (min-width: 768px) {
+  :global(html[data-client-surface="web"]) .core {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.mobile.mobile {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top);
+}
+@supports (height: 100dvh) {
+  .mobile.mobile {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+.mobile .body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+.mobile .body form {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.mobile .fields,
+.mobile .core,
+.mobile .keys {
+  gap: 6px;
+}
+.mobile .core > * {
+  gap: 2px;
+}
+.mobile .categories {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.mobile .categories > div {
+  display: contents;
+}
+
+.mobile .keys {
+  margin: 0;
+}
+
+.footer {
+  padding-top: 8px;
+}
+
+/* Keep the amount visible above the scrolled keypad on short handsets. */
+.compactAmount {
+  display: none;
+}
+@media (max-height: 740px) {
+  .compactAmount {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    padding-inline: 8px;
+    text-align: end;
+    font-size: 1.25rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+}

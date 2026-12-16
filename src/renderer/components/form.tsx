@@ -1,5 +1,20 @@
 import { useRef, type ComponentProps, type PointerEvent as ReactPointerEvent } from "react";
-import { Input } from "./ui/input";
+import { Input, TextInput } from "@mantine/core";
+
+type FieldProps = Omit<ComponentProps<typeof TextInput>, "label"> & { label: string; id: string };
+
+// Mantine computes aria-invalid and aria-describedby after spreading input
+// props. Preserve the shared, localized alert when no inline error is used.
+function fieldFeedback(props: ComponentProps<typeof TextInput>) {
+  const description = props["aria-describedby"] ?? props["aria-errormessage"];
+  return {
+    error: props.error ?? (props["aria-invalid"] === true || props["aria-invalid"] === "true"),
+    ...(description ? { attributes: {
+      ...props.attributes,
+      input: { ...props.attributes?.input, "aria-describedby": description },
+    } } : {}),
+  };
+}
 
 /**
  * Keep date inputs keyboard-editable while making a successful native picker
@@ -10,9 +25,7 @@ export function DateField({
   id,
   mobileDisplayValue,
   ...props
-}: ComponentProps<typeof Input> & {
-  label: string;
-  id: string;
+}: FieldProps & {
   mobileDisplayValue?: string | undefined;
 }) {
   const pickerOpenedOnPointerDown = useRef(false);
@@ -40,7 +53,7 @@ export function DateField({
   };
 
   return (
-    <div
+    <Input.Wrapper id={id} label={label}
       className={
         mobileDisplayValue === undefined
           ? "field date-picker-field"
@@ -53,14 +66,13 @@ export function DateField({
         pickerOpenedOnPointerDown.current = false;
       }}
     >
-      <label htmlFor={id}>{label}</label>
-      <Input id={id} {...props} />
+      <TextInput id={id} {...props} {...fieldFeedback(props)} />
       {mobileDisplayValue !== undefined && (
         <span className="date-picker-mobile-value" aria-hidden="true">
           {mobileDisplayValue}
         </span>
       )}
-    </div>
+    </Input.Wrapper>
   );
 }
 
@@ -68,12 +80,7 @@ export function Field({
   label,
   id,
   ...props
-}: ComponentProps<typeof Input> & { label: string; id: string }) {
+}: FieldProps) {
   if (props.type === "date") return <DateField label={label} id={id} {...props} />;
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <Input id={id} {...props} />
-    </div>
-  );
+  return <TextInput className="field" label={label} id={id} {...props} {...fieldFeedback(props)} />;
 }

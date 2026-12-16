@@ -348,7 +348,7 @@ async function main(): Promise<void> {
     await page.locator('#transaction-type').selectOption('expense');
     await page.locator('#transaction-amount').fill('12.50');
     await page.locator('.mobile-category-grid button').first().click();
-    await page.locator('#transaction-advanced-details summary').click();
+    await page.locator('#transaction-advanced-toggle').click();
     await expect(page.locator('#transaction-merchant')).toBeVisible();
     await page.locator('#transaction-merchant').fill('Android offline market');
     await page.locator('#save-transaction').click();

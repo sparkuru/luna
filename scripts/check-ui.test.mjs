@@ -27,7 +27,6 @@ test('rejects native controls, fake buttons, alternative libraries and style esc
     'import * as R from "react"; R.createElement("div", {onMouseDown:save})',
     'import { createElement as h } from "react"; h(Box, { component:"input" })',
     '<Center role="button" />', '<Card component="button" />', '<Container onClick={save} />',
-    'import { Field } from "../components/form"', 'import { WebMonthPicker } from "./month-picker"',
     '<input />', '<button />', '<dialog />', '<textarea />', '<select />',
     '<div onClick={save} />', '<a onClick={save} />', '<span role={"button"} />',
     'import { Box as B } from "@mantine/core"; <B onPointerUp={save} />',

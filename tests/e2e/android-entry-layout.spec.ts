@@ -158,7 +158,7 @@ test("wide Web entry keeps its three-column core form", async ({ page }) => {
   await expect(page.locator("#transaction-dialog")).toBeVisible();
   await expect.poll(() => gridColumnCount(fields)).toBe(3);
   await expect(page.locator("#transaction-amount")).toHaveAttribute("inputmode", "decimal");
-  await expect(page.locator("#transaction-dialog details.calculator")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#transaction-dialog .calculator-title")).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator(".date-picker-mobile-value")).toBeHidden();
 });
 
@@ -264,8 +264,18 @@ for (const locale of ["en", "zh-CN"] as const) {
     await expect(dialog.locator(".calculator")).toHaveCount(1);
     await expect(amount).toHaveAttribute("inputmode", "none");
 
-    for (const width of [320, 375, 457]) {
+    for (const width of [375, 320, 457]) {
+      // Check the initial keypad before any reachability scrolls.
       await page.setViewportSize({ width, height: 800 });
+      if (width === 375) {
+        const keys = dialog.locator(".calculator-grid button");
+        const save = await dialog.locator("#save-transaction").boundingBox();
+        for (const key of [keys.nth(-2), keys.last()]) {
+          await expect(key).toBeInViewport({ ratio: 1 });
+          const bounds = await key.boundingBox();
+          expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(save!.y);
+        }
+      }
       const geometry = await dialog.evaluate((element) => ({
         width: element.clientWidth,
         scrollWidth: element.scrollWidth,
@@ -302,7 +312,7 @@ for (const locale of ["en", "zh-CN"] as const) {
     await dialog.locator("#choose-category").click();
     await page.getByRole("button", { name: locale === "en" ? "Food" : "餐饮", exact: true }).click();
     await expect(dialog.locator("#choose-category")).toBeFocused();
-    await dialog.locator("#transaction-advanced-details summary").click();
+    await dialog.locator("#transaction-advanced-toggle").click();
     const notes = dialog.locator("#transaction-notes");
     await expect(notes).not.toHaveAttribute("inputmode", "none");
     await notes.fill("Retained mobile draft");

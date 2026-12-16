@@ -51,7 +51,7 @@ test("online and controlled foreground hooks sync automatic writes with settings
     await page.locator("#primary-record").click();
     await page.locator("#transaction-amount").fill("9.75");
     await chooseCategory(page);
-    await page.locator("#transaction-advanced-details summary").click();
+    await page.locator("#transaction-advanced-toggle").click();
     await page.locator("#transaction-merchant").fill(merchant);
     await page.locator("#save-transaction").click();
     await expect(page.locator("#transaction-list-region")).toContainText(merchant);
@@ -154,7 +154,7 @@ test(offlineRecovery
     await page.locator("#primary-record").click();
     await page.locator("#transaction-amount").fill("12.50");
     await chooseCategory(page);
-    await page.locator("#transaction-advanced-details summary").click();
+    await page.locator("#transaction-advanced-toggle").click();
     await page.locator("#transaction-merchant").fill("Private meal");
     await page.locator("#save-transaction").click();
     await expect(page.locator("#transaction-list-region")).toContainText(

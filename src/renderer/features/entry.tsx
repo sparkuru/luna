@@ -1,21 +1,10 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { Calculator, ChevronDown, ImagePlus, Search, X } from "lucide-react";
 import type { Transaction, TransactionType } from "../../shared/domain";
-import {
-  currentLocalDate,
-  isLocalDate,
-  formatMinorUnits,
-  formatMinorMagnitude,
-} from "../../shared/domain";
+import { isLocalDate } from "../../shared/domain";
 import {
   AmountExpressionError,
   evaluateAmountExpression,
-  inspectAmountExpression,
-  normalizeAmountExpressionInput,
 } from "../../shared/amount-expression";
 import {
   MAX_SOURCE_IMAGE_BYTES,
@@ -25,15 +14,20 @@ import {
   type AttachmentRef,
 } from "../../shared/attachment-contract";
 import { useApp, useLocalWrite, errorCode } from "../data/local";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { DateField, Field } from "../components/form";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "../components/ui/dialog";
+  ActionIcon,
+  Button,
+  FileButton,
+  Modal,
+  NativeSelect,
+  Paper,
+  Text,
+  Textarea,
+  TextInput,
+} from "@mantine/core";
+import { useEntryDraft } from "./entry-draft";
+import styles from "./entry.module.css";
+import { DateField, Field } from "../components/form";
 import {
   closeAndroidSelectedImages,
   isAndroidImageInputAvailable,
@@ -102,14 +96,17 @@ async function normalizeImageBytes(
   sourceCopy.fill(0);
   try {
     if (typeof createImageBitmap === "function") {
-      drawable = await createImageBitmap(sourceBlob, { imageOrientation: "from-image" });
+      drawable = await createImageBitmap(sourceBlob, {
+        imageOrientation: "from-image",
+      });
     } else {
       const url = URL.createObjectURL(sourceBlob);
       objectUrl = url;
       const image = new Image();
       drawable = await new Promise<HTMLImageElement>((resolve, reject) => {
         image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error("LUNA_ERROR:attachment-invalid-source"));
+        image.onerror = () =>
+          reject(new Error("LUNA_ERROR:attachment-invalid-source"));
         image.src = url;
       });
     }
@@ -117,7 +114,12 @@ async function normalizeImageBytes(
       "naturalWidth" in drawable ? drawable.naturalWidth : drawable.width;
     const decodedHeight =
       "naturalHeight" in drawable ? drawable.naturalHeight : drawable.height;
-    if (!Number.isSafeInteger(decodedWidth) || !Number.isSafeInteger(decodedHeight) || decodedWidth < 1 || decodedHeight < 1)
+    if (
+      !Number.isSafeInteger(decodedWidth) ||
+      !Number.isSafeInteger(decodedHeight) ||
+      decodedWidth < 1 ||
+      decodedHeight < 1
+    )
       throw new Error("LUNA_ERROR:attachment-invalid-source");
     const scale = Math.min(1, 2048 / decodedWidth, 2048 / decodedHeight);
     const width = Math.max(1, Math.round(decodedWidth * scale));
@@ -126,8 +128,10 @@ async function normalizeImageBytes(
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d");
-    if (context === null) throw new Error("LUNA_ERROR:attachment-crypto-unavailable");
-    if (drawable === undefined) throw new Error("LUNA_ERROR:attachment-invalid-source");
+    if (context === null)
+      throw new Error("LUNA_ERROR:attachment-crypto-unavailable");
+    if (drawable === undefined)
+      throw new Error("LUNA_ERROR:attachment-invalid-source");
     if (!source.hasAlpha) {
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, width, height);
@@ -136,7 +140,10 @@ async function normalizeImageBytes(
     const mime = source.hasAlpha ? "image/png" : "image/jpeg";
     const normalizedBlob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
-        (value) => (value === null ? reject(new Error("LUNA_ERROR:attachment-invalid-source")) : resolve(value)),
+        (value) =>
+          value === null
+            ? reject(new Error("LUNA_ERROR:attachment-invalid-source"))
+            : resolve(value),
         mime,
         0.9,
       );
@@ -146,7 +153,12 @@ async function normalizeImageBytes(
     return { bytes, mime, width, height };
   } finally {
     if (objectUrl !== undefined) URL.revokeObjectURL(objectUrl);
-    if (drawable !== undefined && "close" in drawable && typeof drawable.close === "function") drawable.close();
+    if (
+      drawable !== undefined &&
+      "close" in drawable &&
+      typeof drawable.close === "function"
+    )
+      drawable.close();
   }
 }
 
@@ -167,35 +179,25 @@ export function TransactionDialog({
   const isWebSurface = getClientSurface() === "web";
   const isMobileSurface = getClientSurface() === "mobile";
   const original = entry.transaction;
-  const initial = {
-    type: original?.type ?? entry.type,
-    amount: original
-      ? formatMinorMagnitude(
-          original.amountMinor,
-          workspace.precision,
-        ).replaceAll(",", "")
-      : "",
-    category: original?.splits.map((s) => s.category).join(" · ") ?? "",
-    date: original?.date ?? currentLocalDate(),
-    merchant: original?.merchant ?? "",
-    payment: original?.paymentMethod ?? "",
-    notes: original?.notes ?? "",
-  };
-  const [draft, setDraft] = useState(initial);
-  const [expression, setExpression] = useState(initial.amount);
+  const {
+    draft,
+    patchDraft,
+    fieldsDirty,
+    expression,
+    calculationDisplay,
+    change,
+    changeAmount,
+    pressCalculator,
+    error,
+    errorField,
+    setError,
+  } = useEntryDraft(entry);
+  const resetFile = useRef<() => void>(null);
   const [categoryOpen, setCategoryOpen] = useState(false);
+  const [categoryVisited, setCategoryVisited] = useState(false);
   const [categorySearch, setCategorySearch] = useState("");
-  const calculatorDetailsRef = useRef<HTMLDetailsElement>(null);
-  const [error, setErrorText] = useState("");
-  const [errorField, setErrorField] = useState<"amount" | "category" | "date" | null>(null);
-  const setError = (text: string, field: typeof errorField = null) => {
-    setErrorText(text);
-    setErrorField(field);
-  };
-  const clearFieldError = (field: string) => {
-    if (errorField === field) setError("");
-  };
-  const [calculationDisplay, setCalculationDisplay] = useState("");
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(Boolean(original));
   const [imageBusy, setImageBusy] = useState(false);
   const [attachments, setAttachments] = useState<EntryAttachment[]>(() =>
     (original?.attachments ?? []).map((metadata) => ({
@@ -213,10 +215,7 @@ export function TransactionDialog({
     .map((item) => item.id)
     .join("|");
   const attachmentKey = attachments.map((item) => item.metadata.id).join("|");
-  const dirty =
-    JSON.stringify(draft) !== JSON.stringify(initial) ||
-    expression !== initial.amount ||
-    attachmentKey !== initialAttachmentKey;
+  const dirty = fieldsDirty || attachmentKey !== initialAttachmentKey;
   useEffect(() => {
     app.setDirty("entry", dirty);
     return () => app.setDirty("entry", false);
@@ -233,87 +232,11 @@ export function TransactionDialog({
     };
   }, []);
   const busyRef = useRef(false);
-  const change = (name: keyof typeof draft, value: string) => {
-    clearFieldError(name);
-    setDraft((prev) => ({ ...prev, [name]: value }));
-  };
-  const changeAmount = (value: string) => {
-    if (value === "") {
-      setExpression("");
-      change("amount", "");
-      setCalculationDisplay("");
-      clearFieldError("amount");
-      return;
-    }
-    try {
-      const normalized = normalizeAmountExpressionInput(value);
-      setExpression(normalized);
-      change("amount", normalized);
-      setCalculationDisplay("");
-      clearFieldError("amount");
-    } catch (cause) {
-      setExpression(value);
-      change("amount", value);
-      setCalculationDisplay("");
-      if (cause instanceof AmountExpressionError) setError(m("amountExpressionInvalid"), "amount");
-    }
-  };
-  const changeCalculatorExpression = (value: string) => {
-    if (value === "") {
-      setExpression("");
-      setCalculationDisplay("");
-      clearFieldError("amount");
-      return;
-    }
-    try {
-      const normalized = normalizeAmountExpressionInput(value);
-      setExpression(normalized);
-      setCalculationDisplay("");
-      clearFieldError("amount");
-    } catch (cause) {
-      setExpression(value);
-      setCalculationDisplay("");
-      setError(
-        cause instanceof AmountExpressionError ? m("amountExpressionInvalid") : app.errorMessage(cause),
-        "amount",
-      );
-    }
-  };
-  const pressCalculator = (token: string) => {
-    if (token === "clear") {
-      changeCalculatorExpression("");
-      return;
-    }
-    if (token === "backspace") {
-      changeCalculatorExpression(expression.slice(0, -1));
-      return;
-    }
-    if (token === "=") {
-      try {
-        const inspected = inspectAmountExpression(expression, workspace.precision);
-        if (!inspected.complete || inspected.amountMinor === null)
-          throw new AmountExpressionError(
-            "amount-expression-incomplete",
-            "Finish the expression before evaluating it.",
-          );
-        const formatted = formatMinorUnits(inspected.amountMinor, workspace.precision).replaceAll(",", "");
-        setExpression(formatted);
-        change("amount", formatted);
-        setCalculationDisplay(inspected.displayAmount ?? formatted);
-        clearFieldError("amount");
-      } catch (cause) {
-        setError(
-          cause instanceof AmountExpressionError ? m("amountExpressionInvalid") : app.errorMessage(cause),
-          "amount",
-        );
-      }
-      return;
-    }
-    changeCalculatorExpression(`${expression}${token}`);
-  };
-  const handleCalculatorKeyDown = (event: React.KeyboardEvent<HTMLFormElement>) => {
+  const handleCalculatorKeyDown = (
+    event: React.KeyboardEvent<HTMLFormElement>,
+  ) => {
     if (
-      (isWebSurface && !calculatorDetailsRef.current?.open) ||
+      (isWebSurface && !calculatorOpen) ||
       event.nativeEvent.isComposing ||
       event.ctrlKey ||
       event.metaKey ||
@@ -327,50 +250,98 @@ export function TransactionDialog({
     if (!isAmountField && !isCalculatorControl) return;
     const token = calculatorTokenForKey(event.key);
     if (token === null) return;
-    if (event.key === "Enter" && target.closest(".calculator button") !== null) return;
+    if (event.key === "Enter" && target.closest(".calculator-grid button") !== null)
+      return;
 
     event.preventDefault();
     pressCalculator(token);
   };
-  const calculatorDisplayExpression = expression.replaceAll("*", "×").replaceAll("/", "÷");
-  const calculatorDisplayValue = calculationDisplay || calculatorDisplayExpression || "\u00a0";
+  const calculatorDisplayExpression = expression
+    .replaceAll("*", "×")
+    .replaceAll("/", "÷");
+  const calculatorDisplayValue =
+    calculationDisplay || calculatorDisplayExpression || "\u00a0";
+  const keypad = useRef<HTMLDivElement>(null);
   const calculatorControls = () => (
-    <div className="calculator-grid">
-      {["7", "8", "9", "+", "4", "5", "6", "-", "1", "2", "3", "×", ".", "0", "clear", "÷", "=", "backspace"]
-        .map((token) => (
-          <Button
-            key={token}
-            type="button"
-            variant={token === "=" ? "default" : "outline"}
-            className={[
-              token === "=" ? "equals" : undefined,
-              ["+", "-", "×", "÷"].includes(token) ? "operator" : undefined,
-              token === "clear" ? "clear" : undefined,
-              token === "backspace" ? "backspace" : undefined,
-            ]
-              .filter(Boolean)
-              .join(" ") || undefined}
-            aria-label={
-              token === "="
-                ? m("calculatorEquals")
-                : token === "clear"
-                  ? m("calculatorClear")
-                  : token === "backspace"
-                    ? m("calculatorBackspace")
-                    : token
-            }
-            onClick={() => pressCalculator(token)}
-          >
-            {token === "backspace" ? "⌫" : token === "clear" ? "C" : token === "=" ? "=" : token}
-          </Button>
-        ))}
+    <div ref={keypad} className={`calculator-grid ${styles.keys}`}>
+      {[
+        "7",
+        "8",
+        "9",
+        "+",
+        "4",
+        "5",
+        "6",
+        "-",
+        "1",
+        "2",
+        "3",
+        "×",
+        ".",
+        "0",
+        "clear",
+        "÷",
+        "=",
+        "backspace",
+      ].map((token) => (
+        <Button
+          key={token}
+          type="button"
+          variant={
+            token === "="
+              ? "filled"
+              : ["+", "-", "×", "÷"].includes(token)
+                ? "light"
+                : "default"
+          }
+          px={0}
+          h={token === "=" ? 52 : 48}
+          className={token === "=" ? styles.equals! : ""}
+          aria-label={
+            token === "="
+              ? m("calculatorEquals")
+              : token === "clear"
+                ? m("calculatorClear")
+                : token === "backspace"
+                  ? m("calculatorBackspace")
+                  : token
+          }
+          onClick={() => pressCalculator(token)}
+        >
+          {token === "backspace"
+            ? "⌫"
+            : token === "clear"
+              ? "C"
+              : token === "="
+                ? "="
+                : token}
+        </Button>
+      ))}
     </div>
   );
+  const previousLayer = useRef<"category" | "entry" | null>(null);
+  useEffect(() => {
+    const previous = previousLayer.current;
+    previousLayer.current = !open ? null : categoryOpen ? "category" : "entry";
+    if (!open && previous) {
+      (
+        document.getElementById(entry.returnFocus) ??
+        document.getElementById("record-expense")
+      )?.focus();
+    } else if (open && !categoryOpen && previous === "category") {
+      document
+        .getElementById("choose-category")
+        ?.focus({ preventScroll: true });
+    }
+  }, [open, categoryOpen, entry.returnFocus]);
   const requestClose = () => {
     if (!mutation.isPending && !imageBusy) close();
   };
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setCategoryVisited(false);
+      return;
+    }
     const back = (event: Event) => {
       if (event.defaultPrevented) return;
       if (event.type === "luna:navigate-back") event.preventDefault();
@@ -386,12 +357,16 @@ export function TransactionDialog({
   }, [open, categoryOpen, close, mutation.isPending, imageBusy]);
   const categoriesForType = (type: TransactionType) => [
     ...(snapshot.categories ?? [])
-      .filter((category) =>
-        category.type === type &&
-        category.deletedAt === null &&
-        (category.enabled || category.id === draft.category),
+      .filter(
+        (category) =>
+          category.type === type &&
+          category.deletedAt === null &&
+          (category.enabled || category.id === draft.category),
       )
-      .sort((left, right) => left.position - right.position || left.id.localeCompare(right.id)),
+      .sort(
+        (left, right) =>
+          left.position - right.position || left.id.localeCompare(right.id),
+      ),
   ];
   const categories = categoriesForType(draft.type);
   const selectedCategory = (snapshot.categories ?? []).find(
@@ -407,22 +382,28 @@ export function TransactionDialog({
       : "");
   const enabledCategories = categories.filter((category) => category.enabled);
   const quickCategories = enabledCategories.slice(0, 5);
-  if (selectedCategory?.enabled && !quickCategories.some((category) => category.id === selectedCategory.id)) {
+  if (
+    selectedCategory?.enabled &&
+    !quickCategories.some((category) => category.id === selectedCategory.id)
+  ) {
     quickCategories.splice(4, 1, selectedCategory);
   }
   const changeType = (type: TransactionType) => {
     if (type === draft.type) return;
     const currentCategory = draft.category.trim();
     const compatible =
-      currentCategory === "" || categoriesForType(type).some((category) => category.id === currentCategory);
+      currentCategory === "" ||
+      categoriesForType(type).some(
+        (category) => category.id === currentCategory,
+      );
     if (!compatible) {
       if (!window.confirm(m("changeTypeCategoryConfirm"))) return;
-      setDraft((previous) => ({ ...previous, type, category: "" }));
+      patchDraft({ type, category: "" });
       return;
     }
     change("type", type);
   };
-  async function addImages(files: FileList | null) {
+  async function addImages(files: File[] | null) {
     const android = isAndroidImageInputAvailable();
     if (!android && (files === null || files.length === 0)) return;
     setImageBusy(true);
@@ -431,13 +412,15 @@ export function TransactionDialog({
     let nativeImages: Awaited<ReturnType<typeof pickAndroidImages>> = [];
     try {
       if (android) nativeImages = await pickAndroidImages();
-      const count = android ? nativeImages.length : files?.length ?? 0;
+      const count = android ? nativeImages.length : (files?.length ?? 0);
       if (count === 0) return;
       if (attachments.length + count > 9) {
         setError(m("imageLimit"));
         return;
       }
-      const stage = async (normalized: Awaited<ReturnType<typeof normalizeImageBytes>>) => {
+      const stage = async (
+        normalized: Awaited<ReturnType<typeof normalizeImageBytes>>,
+      ) => {
         try {
           const result = await window.lunaLedger.stageTransactionImage(
             draftSessionId.current,
@@ -482,9 +465,12 @@ export function TransactionDialog({
           objectUrls.current.delete(item.previewUrl);
         }
         if (item.ref.draftToken !== undefined)
-          void window.lunaLedger.discardDraftImage(item.ref.draftToken).catch(() => undefined);
+          void window.lunaLedger
+            .discardDraftImage(item.ref.draftToken)
+            .catch(() => undefined);
       }
-      if (!isAndroidImagePickerCancelled(cause)) setError(app.errorMessage(cause));
+      if (!isAndroidImagePickerCancelled(cause))
+        setError(app.errorMessage(cause));
     } finally {
       if (android) await closeAndroidSelectedImages(nativeImages);
       setImageBusy(false);
@@ -499,17 +485,23 @@ export function TransactionDialog({
       void window.lunaLedger
         .discardDraftImage(item.ref.draftToken)
         .catch(() => undefined);
-    setAttachments((current) => current.filter((candidate) => candidate !== item));
+    setAttachments((current) =>
+      current.filter((candidate) => candidate !== item),
+    );
   }
   async function save() {
     if (busyRef.current || imageBusy || locked) return;
     busyRef.current = true;
     setError("");
     try {
-      const evaluated = evaluateAmountExpression(expression, workspace.precision);
+      const evaluated = evaluateAmountExpression(
+        expression,
+        workspace.precision,
+      );
       const evaluatedMinor = BigInt(evaluated);
       if (evaluatedMinor <= 0n) throw new Error("LUNA_ERROR:invalid-amount");
-      if (!draft.category.trim()) throw new Error("LUNA_ERROR:invalid-category");
+      if (!draft.category.trim())
+        throw new Error("LUNA_ERROR:invalid-category");
       if (!isLocalDate(draft.date)) throw new Error("LUNA_ERROR:invalid-date");
       const amountMinor = evaluatedMinor.toString();
       const value = {
@@ -542,10 +534,29 @@ export function TransactionDialog({
         app.announce(m(original ? "transactionUpdated" : "transactionSaved"));
     } catch (cause) {
       const code = errorCode(cause);
-      const field = cause instanceof AmountExpressionError || code === "invalid-amount"
-        ? "amount" : code === "invalid-category" ? "category" : code === "invalid-date" ? "date" : null;
-      setError(cause instanceof AmountExpressionError ? m("amountExpressionInvalid") : app.errorMessage(cause), field);
-      document.getElementById(field === "category" ? "choose-category" : field ? `transaction-${field}` : "transaction-alert")?.focus();
+      const field =
+        cause instanceof AmountExpressionError || code === "invalid-amount"
+          ? "amount"
+          : code === "invalid-category"
+            ? "category"
+            : code === "invalid-date"
+              ? "date"
+              : null;
+      setError(
+        cause instanceof AmountExpressionError
+          ? m("amountExpressionInvalid")
+          : app.errorMessage(cause),
+        field,
+      );
+      document
+        .getElementById(
+          field === "category"
+            ? "choose-category"
+            : field
+              ? `transaction-${field}`
+              : "transaction-alert",
+        )
+        ?.focus();
     } finally {
       busyRef.current = false;
     }
@@ -562,7 +573,6 @@ export function TransactionDialog({
         </div>
         {isAndroidImageInputAvailable() ? (
           <Button
-            className="attachment-picker-action"
             type="button"
             variant="outline"
             onClick={() => void addImages(null)}
@@ -571,28 +581,35 @@ export function TransactionDialog({
             {m("chooseImages")}
           </Button>
         ) : (
-          <label className="attachment-picker-action" htmlFor="transaction-images">
-            {m("chooseImages")}
-          </label>
+          <FileButton
+            multiple
+            name="images"
+            inputProps={{ id: "transaction-images" }}
+            resetRef={resetFile}
+            accept="image/jpeg,image/png,image/webp"
+            disabled={imageBusy || mutation.isPending || locked}
+            onChange={(files) => {
+              void addImages(files);
+              resetFile.current?.();
+            }}
+          >
+            {(props) => (
+              <Button {...props} variant="light">
+                {m("chooseImages")}
+              </Button>
+            )}
+          </FileButton>
         )}
       </div>
-      <input
-        id="transaction-images"
-        name="images"
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        multiple
-        className="visually-hidden"
-        disabled={imageBusy || mutation.isPending || locked}
-        onChange={(event) => {
-          void addImages(event.currentTarget.files);
-          event.currentTarget.value = "";
-        }}
-      />
       {(imageBusy || attachments.length > 0) && (
-        <div className="attachment-picker-status" role={imageBusy ? "status" : undefined}>
+        <div
+          className="attachment-picker-status"
+          role={imageBusy ? "status" : undefined}
+        >
           {imageBusy && <span>{m("imageProcessing")}</span>}
-          {attachments.length > 0 && <span>{m("imageCount", { count: attachments.length })}</span>}
+          {attachments.length > 0 && (
+            <span>{m("imageCount", { count: attachments.length })}</span>
+          )}
         </div>
       )}
       {attachments.length > 0 && (
@@ -608,14 +625,20 @@ export function TransactionDialog({
                   loading="lazy"
                 />
               ) : (
-                <span aria-hidden="true" className="attachment-preview-placeholder">▧</span>
+                <span
+                  aria-hidden="true"
+                  className="attachment-preview-placeholder"
+                >
+                  ▧
+                </span>
               )}
               <span className="attachment-preview-meta">
-                {item.metadata.width}×{item.metadata.height} · {item.metadata.mime}
+                {item.metadata.width}×{item.metadata.height} ·{" "}
+                {item.metadata.mime}
               </span>
               <Button
                 type="button"
-                variant="ghost"
+                variant="subtle"
                 aria-label={`${m("removeImage")} ${index + 1}`}
                 onClick={() => removeImage(item)}
               >
@@ -628,244 +651,425 @@ export function TransactionDialog({
     </div>
   );
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(open) => {
-        if (!open) requestClose();
-      }}
+    <Modal.Root
+      id="transaction-form"
+      opened={open}
+      keepMounted
+      onClose={requestClose}
+      size="xl"
+      centered
+      fullScreen={isMobileSurface}
+      padding={isMobileSurface ? 12 : 20}
+      transitionProps={{ duration: 0 }}
+      closeOnEscape={!categoryOpen}
+      trapFocus={!categoryOpen}
+      returnFocus={false}
     >
-      <DialogContent
-        active={open}
+      <Modal.Overlay data-slot="dialog-overlay" />
+      <Modal.Content
         id="transaction-dialog"
-        onEscapeKeyDown={(event) => {
-          event.preventDefault();
-          if (categoryOpen) setCategoryOpen(false);
-          else requestClose();
-        }}
-        aria-labelledby="transaction-form-title"
-        aria-describedby={locked || original ? "transaction-form-description" : undefined}
-        className="luna-dialog transaction-dialog-panel"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          document.getElementById("transaction-amount")?.focus({ preventScroll: true });
-        }}
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          (
-            document.getElementById(entry.returnFocus) ??
-            document.getElementById("record-expense")
-          )?.focus();
-        }}
+        inert={categoryOpen}
+        aria-hidden={categoryOpen || undefined}
+        className={`transaction-dialog-panel ${isMobileSurface ? styles.mobile : ""}`}
       >
-        <header className="dialog-header transaction-dialog-header">
-          <div>
-            <DialogTitle id="transaction-form-title">
-              {m(original ? "editTransaction" : "quickEntryTitle")}
-            </DialogTitle>
-            {(locked || original) && (
-              <p id="transaction-form-description" className="helper">
-                {m(locked ? "multiCategoryLocked" : "transactionLocalHelp")}
-              </p>
-            )}
-          </div>
-          <Button
+        <Modal.Header py={4}>
+          <Modal.Title fw={650} fz="xl">
+            {m(original ? "editTransaction" : "quickEntryTitle")}
+          </Modal.Title>
+          {isMobileSurface && (
+            <span className={styles.compactAmount} aria-hidden="true" dir="ltr">
+              {calculationDisplay || expression}
+            </span>
+          )}
+          <ActionIcon
             id="close-transaction"
-            variant="outline"
+            size={48}
+            variant="subtle"
+            data-autofocus={locked || undefined}
             aria-label={m("closeMenu")}
             onClick={requestClose}
           >
             <X size={20} aria-hidden="true" />
-          </Button>
-        </header>
-        <div id="transaction-alert" className="form-alert" role="alert" tabIndex={-1}>
-          {error}
-        </div>
-        <form
-          id="transaction-form"
-          noValidate
-          onKeyDownCapture={handleCalculatorKeyDown}
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-        >
-          <fieldset
-            disabled={locked || mutation.isPending || imageBusy}
-            className="entry-fieldset"
+          </ActionIcon>
+        </Modal.Header>
+        <Modal.Body className={styles.body!}>
+          {(locked || original) && (
+            <p id="transaction-form-description" className="helper">
+              {m(locked ? "multiCategoryLocked" : "transactionLocalHelp")}
+            </p>
+          )}
+          <div
+            id="transaction-alert"
+            className="form-alert"
+            role="alert"
+            tabIndex={-1}
           >
-            <label className="visually-hidden" htmlFor="transaction-type">
-              {m("type")}
-            </label>
-            <select
-              id="transaction-type"
-              className="visually-hidden"
-              name="type"
-              value={draft.type}
-              onChange={(e) => changeType(e.target.value as TransactionType)}
+            {error}
+          </div>
+          <form
+            id="transaction-form"
+            noValidate
+            onKeyDownCapture={handleCalculatorKeyDown}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <fieldset
+              disabled={locked || mutation.isPending || imageBusy}
+              className={styles.fields}
             >
-              <option value="expense">{m("spending")}</option>
-              <option value="income">{m("income")}</option>
-            </select>
-            <div
-              id="quick-type-switcher"
-              className="quick-type-switcher"
-              role="group"
-              aria-label={m("quickEntryType")}
-            >
-              {(["expense", "income"] as const).map((type) => (
-                <Button
-                  key={type}
-                  id={`quick-${type}`}
-                  type="button"
-                  className={`quick-type-button ${type}`}
-                  aria-pressed={draft.type === type}
-                  onClick={() => changeType(type)}
-                >
-                  {m(
-                    type === "expense"
-                      ? "quickEntryExpense"
-                      : "quickEntryIncome",
-                  )}
-                </Button>
-              ))}
-            </div>
-            <div className="form-grid quick-core-fields">
-              <div className="field">
-                <label htmlFor="transaction-amount">{m("amount")}{isMobileSurface ? ` · ${workspace.currency}` : " *"}</label>
-                <Input
-                  id="transaction-amount"
-                  name="amount"
-                  inputMode={isMobileSurface ? "none" : "decimal"}
-                  autoComplete="off"
-                  required
-                  value={isMobileSurface ? calculationDisplay || expression : draft.amount}
-                  onChange={(e) => changeAmount(e.target.value)}
-                  onKeyDown={(event) => {
-                    if (
-                      event.defaultPrevented ||
-                      event.key !== "Enter" ||
-                      event.nativeEvent.isComposing ||
-                      !/[+\-*/×÷]/.test(expression)
-                    )
-                      return;
-                    event.preventDefault();
-                    pressCalculator("=");
-                  }}
-                  aria-invalid={errorField === "amount"}
-                  aria-describedby={errorField === "amount" ? "transaction-alert amount-helper" : "amount-helper"}
-                />
-                <span id="amount-helper" className="helper">
-                  {m("amountHelp", {
-                    currency:
-                      workspace.currency === "CNY"
-                        ? m("currencyCny")
-                        : workspace.currency,
-                    precision: workspace.precision,
+              <label className="visually-hidden" htmlFor="transaction-type">
+                {m("type")}
+              </label>
+              <NativeSelect
+                tabIndex={-1}
+                id="transaction-type"
+                className="visually-hidden"
+                name="type"
+                value={draft.type}
+                onChange={(e) => changeType(e.target.value as TransactionType)}
+              >
+                <option value="expense">{m("spending")}</option>
+                <option value="income">{m("income")}</option>
+              </NativeSelect>
+              <div
+                className={styles.types}
+                id="quick-type-switcher"
+                role="group"
+                aria-label={m("quickEntryType")}
+              >
+                {(["expense", "income"] as const).map((type) => (
+                  <Button
+                    key={type}
+                    id={`quick-${type}`}
+                    type="button"
+                    variant={draft.type === type ? "filled" : "light"}
+                    aria-pressed={draft.type === type}
+                    onClick={() => changeType(type)}
+                  >
+                    {m(
+                      type === "expense"
+                        ? "quickEntryExpense"
+                        : "quickEntryIncome",
+                    )}
+                  </Button>
+                ))}
+              </div>
+              <div className={`quick-core-fields ${styles.core}`}>
+                <div className="field">
+                  <label htmlFor="transaction-amount">
+                    {m("amount")}
+                    {isMobileSurface ? ` · ${workspace.currency}` : " *"}
+                  </label>
+                  <TextInput
+                    data-autofocus={(!categoryVisited && !locked) || undefined}
+                    id="transaction-amount"
+                    name="amount"
+                    inputMode={isMobileSurface ? "none" : "decimal"}
+                    autoComplete="off"
+                    required
+                    value={
+                      isMobileSurface
+                        ? calculationDisplay || expression
+                        : draft.amount
+                    }
+                    onChange={(e) => changeAmount(e.target.value)}
+                    onKeyDown={(event) => {
+                      if (
+                        event.defaultPrevented ||
+                        event.key !== "Enter" ||
+                        event.nativeEvent.isComposing ||
+                        !/[+\-*/×÷]/.test(expression)
+                      )
+                        return;
+                      event.preventDefault();
+                      pressCalculator("=");
+                    }}
+                    error={errorField === "amount"}
+                    aria-errormessage={errorField === "amount" ? "transaction-alert" : undefined}
+                    attributes={{ input: { "aria-describedby": errorField === "amount"
+                      ? "amount-helper transaction-alert" : "amount-helper" } }}
+                  />
+                  <span
+                    id="amount-helper"
+                    className={isMobileSurface ? "visually-hidden" : "helper"}
+                  >
+                    {m("amountHelp", {
+                      currency:
+                        workspace.currency === "CNY"
+                          ? m("currencyCny")
+                          : workspace.currency,
+                      precision: workspace.precision,
                     })}
                   </span>
-                {!isWebSurface && !isMobileSurface && (
-                  <div className="calculator" aria-label={m("calculator")}>
-                    <div className="calculator-title">
-                      <Calculator size={17} aria-hidden="true" />
-                      <span>{m("calculator")}</span>
+                  {!isWebSurface && !isMobileSurface && (
+                    <div className="calculator" aria-label={m("calculator")}>
+                      <div className="calculator-title">
+                        <Calculator size={17} aria-hidden="true" />
+                        <span>{m("calculator")}</span>
+                      </div>
+                      <Paper
+                        className="calculator-display"
+                        withBorder
+                        p="sm"
+                        mt="xs"
+                        role="status"
+                        aria-live="polite"
+                      >
+                        <Text
+                          ff="monospace"
+                          fz={24}
+                          fw={600}
+                          ta="right"
+                          className={styles.value!}
+                        >
+                          {calculatorDisplayValue}
+                        </Text>
+                      </Paper>
+                      <p className="helper">{m("calculatorHelp")}</p>
+                      {calculatorControls()}
                     </div>
-                    <div className="calculator-display" role="status" aria-live="polite">
-                      {calculatorDisplayValue}
-                    </div>
+                  )}
+                </div>
+                <div className="field">
+                  <label htmlFor="choose-category">{m("category")} *</label>
+                  <input
+                    id="transaction-category"
+                    name="category"
+                    type="hidden"
+                    value={categoryDisplay}
+                    readOnly
+                  />
+                  <div className={`category-control ${styles.categories}`}>
+                    {isMobileSurface && (
+                      <div
+                        className="mobile-category-grid"
+                        role="group"
+                        aria-label={m("category")}
+                      >
+                        {quickCategories.map((category) => (
+                          <Button
+                            key={category.id}
+                            px={4}
+                            fz="sm"
+                            h="auto"
+                            mih={48}
+                            miw={0}
+                            type="button"
+                            variant={
+                              draft.category === category.id
+                                ? "filled"
+                                : "default"
+                            }
+                            aria-pressed={draft.category === category.id}
+                            onClick={() => {
+                              change("category", category.id);
+                              // On short screens the fixed footer can hide the
+                              // bottom row. Leave an already visible grid still.
+                              keypad.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+                            }}
+                          >
+                            <span className={styles.value!}>
+                              {category.name}
+                            </span>
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                    <Button
+                      id="choose-category"
+                      fz={isMobileSurface ? "sm" : "md"}
+                      h="auto"
+                      mih={48}
+                      miw={0}
+                      data-autofocus={categoryVisited || undefined}
+                      type="button"
+                      variant="outline"
+                      fullWidth
+                      px={4}
+                      disabled={locked}
+                      aria-haspopup="dialog"
+                      aria-expanded={categoryOpen}
+                      aria-controls="category-dialog"
+                      aria-invalid={errorField === "category"}
+                      aria-required="true"
+                      aria-describedby={
+                        errorField === "category"
+                          ? "transaction-alert category-helper"
+                          : "category-helper"
+                      }
+                      onClick={() => {
+                        setCategorySearch("");
+                        setCategoryVisited(true);
+                        setCategoryOpen(true);
+                      }}
+                    >
+                      <span className={styles.value}>
+                        {isMobileSurface
+                          ? m("moreCategories")
+                          : categoryDisplay || m("categoryPlaceholder")}
+                      </span>
+                      {!isMobileSurface && <ChevronDown size={17} aria-hidden="true" />}
+                    </Button>
+                  </div>
+                  <span
+                    id="category-helper"
+                    className={
+                      isMobileSurface && selectedCategory?.enabled !== false
+                        ? "visually-hidden"
+                        : "helper"
+                    }
+                  >
+                    {selectedCategory?.enabled === false
+                      ? `${isMobileSurface ? `${categoryDisplay} · ` : ""}${m("categoryDisabledEditing")}`
+                      : isMobileSurface
+                        ? categoryDisplay
+                        : m("categoryPickerHelp")}
+                  </span>
+                </div>
+                <DateField
+                  id="transaction-date"
+                  name="date"
+                  label={m("date")}
+                  type="date"
+                  required
+                  value={draft.date}
+                  mobileDisplayValue={
+                    isMobileSurface || isWebSurface
+                      ? draft.date.split("-").join("/")
+                      : undefined
+                  }
+                  error={errorField === "date"}
+                  aria-errormessage={errorField === "date" ? "transaction-alert" : undefined}
+                  onChange={(e) => change("date", e.target.value)}
+                />
+              </div>
+              {isWebSurface && (
+                <div className="calculator" aria-label={m("calculator")}>
+                  <Button
+                    className="calculator-title"
+                    fullWidth
+                    variant="light"
+                    aria-expanded={calculatorOpen}
+                    aria-controls="calculator-panel"
+                    onClick={() => setCalculatorOpen((value) => !value)}
+                  >
+                    <Calculator size={17} aria-hidden="true" />
+                    <span>{m("calculator")}</span>
+                  </Button>
+                  <div id="calculator-panel" hidden={!calculatorOpen}>
+                    <Paper
+                      className="calculator-display"
+                      withBorder
+                      p="sm"
+                      mt="xs"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <Text
+                        ff="monospace"
+                        fz={24}
+                        fw={600}
+                        ta="right"
+                        className={styles.value!}
+                      >
+                        {calculatorDisplayValue}
+                      </Text>
+                    </Paper>
                     <p className="helper">{m("calculatorHelp")}</p>
                     {calculatorControls()}
                   </div>
-                )}
-              </div>
-              <div className="field">
-                <label htmlFor="choose-category">{m("category")} *</label>
-                <input
-                  id="transaction-category"
-                  name="category"
-                  type="hidden"
-                  value={categoryDisplay}
-                  readOnly
-                />
-                <div className="category-control">
-                  {isMobileSurface && (
-                    <div className="mobile-category-grid" role="group" aria-label={m("category")}>
-                      {quickCategories.map((category) => (
-                        <Button key={category.id} type="button" variant="outline"
-                          aria-pressed={draft.category === category.id}
-                          onClick={() => change("category", category.id)}>
-                          {category.name}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
+                </div>
+              )}
+              {!isMobileSurface && (
+                <div>
                   <Button
-                    id="choose-category"
-                    type="button"
-                    variant="outline"
-                    className="category-control-trigger"
-                    disabled={locked}
-                    aria-haspopup="dialog"
-                    aria-expanded={categoryOpen}
-                    aria-controls="category-dialog"
-                    aria-invalid={errorField === "category"}
-                    aria-required="true"
-                    aria-describedby={errorField === "category" ? "transaction-alert category-helper" : "category-helper"}
-                    onClick={() => {
-                      setCategorySearch("");
-                      setCategoryOpen(true);
-                    }}
+                    id="save-transaction"
+                    fullWidth
+                    loading={mutation.isPending}
+                    type="submit"
+                    disabled={imageBusy || mutation.isPending || locked}
                   >
-                    <span
-                      className={`category-control-value${categoryDisplay ? "" : " category-control-placeholder"}`}
-                    >
-                      {isMobileSurface ? m("moreCategories") : categoryDisplay || m("categoryPlaceholder")}
-                    </span>
-                    <span className="category-control-action">
-                      <ChevronDown size={17} aria-hidden="true" />
-                    </span>
+                    {m(
+                      mutation.isPending
+                        ? "saving"
+                        : original
+                          ? "saveChanges"
+                          : "saveTransaction",
+                    )}
                   </Button>
                 </div>
-                <span id="category-helper" className="helper">
-                  {selectedCategory?.enabled === false
-                    ? `${isMobileSurface ? `${categoryDisplay} · ` : ""}${m("categoryDisabledEditing")}`
-                    : isMobileSurface ? categoryDisplay : m("categoryPickerHelp")}
-                </span>
-              </div>
-              <DateField
-                id="transaction-date"
-                name="date"
-                label={m("date")}
-                type="date"
-                required
-                value={draft.date}
-                mobileDisplayValue={isMobileSurface || isWebSurface ? draft.date.split("-").join("/") : undefined}
-                aria-invalid={errorField === "date"}
-                aria-describedby={errorField === "date" ? "transaction-alert" : undefined}
-                onChange={(e) => change("date", e.target.value)}
-              />
-            </div>
-            {isWebSurface && (
-              <details
-                ref={calculatorDetailsRef}
-                className="calculator"
-                aria-label={m("calculator")}
-              >
-                <summary className="calculator-title">
-                  <Calculator size={17} aria-hidden="true" />
-                  <span>{m("calculator")}</span>
-                </summary>
-                <div className="calculator-display" role="status" aria-live="polite">
-                  {calculatorDisplayValue}
+              )}
+              {isMobileSurface && (
+                <div className="calculator" aria-label={m("calculator")}>
+                  {calculatorControls()}
                 </div>
-                <p className="helper">{m("calculatorHelp")}</p>
-                {calculatorControls()}
-              </details>
+              )}
+              <Button
+                id="transaction-advanced-toggle"
+                variant="subtle"
+                rightSection={<ChevronDown size={16} />}
+                aria-expanded={advancedOpen}
+                aria-controls="transaction-advanced-details"
+                onClick={() => setAdvancedOpen((value) => !value)}
+              >
+                {m("moreDetails")}
+              </Button>
+              <div id="transaction-advanced-details" hidden={!advancedOpen}>
+                <p className="helper">{m("moreDetailsHelp")}</p>
+                <div className="form-grid">
+                  <Field
+                    id="transaction-merchant"
+                    name="merchant"
+                    label={m("merchant")}
+                    maxLength={160}
+                    value={draft.merchant}
+                    onChange={(e) => change("merchant", e.target.value)}
+                  />
+                  <Field
+                    id="transaction-payment"
+                    name="payment"
+                    label={m("paymentMethod")}
+                    maxLength={120}
+                    placeholder={m("paymentPlaceholder")}
+                    value={draft.payment}
+                    onChange={(e) => change("payment", e.target.value)}
+                  />
+                  <div className="field full">
+                    <label htmlFor="transaction-notes">{m("notes")}</label>
+                    <Textarea
+                      id="transaction-notes"
+                      name="notes"
+                      maxLength={2000}
+                      value={draft.notes}
+                      onChange={(e) => change("notes", e.target.value)}
+                    />
+                  </div>
+                </div>
+                {isMobileSurface && attachmentPicker}
+              </div>
+              {!isMobileSurface && attachmentPicker}
+            </fieldset>
+            {original && (
+              <Button
+                id="cancel-edit"
+                type="button"
+                variant="outline"
+                onClick={requestClose}
+              >
+                {m("cancel")}
+              </Button>
             )}
-            {!isMobileSurface && (
-            <div className="form-actions">
+          </form>
+          {isMobileSurface && (
+            <div className={styles.footer}>
               <Button
                 id="save-transaction"
+                fullWidth
+                loading={mutation.isPending}
                 type="submit"
+                form="transaction-form"
                 disabled={imageBusy || mutation.isPending || locked}
               >
                 {m(
@@ -877,126 +1081,57 @@ export function TransactionDialog({
                 )}
               </Button>
             </div>
-            )}
-            <details
-              id="transaction-advanced-details"
-              className="advanced-fields"
-              open={original ? true : undefined}
-            >
-              <summary>{m("moreDetails")}</summary>
-              <p className="helper">{m("moreDetailsHelp")}</p>
-              <div className="form-grid">
-                <Field
-                  id="transaction-merchant"
-                  name="merchant"
-                  label={m("merchant")}
-                  maxLength={160}
-                  value={draft.merchant}
-                  onChange={(e) => change("merchant", e.target.value)}
-                />
-                <Field
-                  id="transaction-payment"
-                  name="payment"
-                  label={m("paymentMethod")}
-                  maxLength={120}
-                  placeholder={m("paymentPlaceholder")}
-                  value={draft.payment}
-                  onChange={(e) => change("payment", e.target.value)}
-                />
-                <div className="field full">
-                  <label htmlFor="transaction-notes">{m("notes")}</label>
-                  <textarea
-                    id="transaction-notes"
-                    name="notes"
-                    maxLength={2000}
-                    value={draft.notes}
-                    onChange={(e) => change("notes", e.target.value)}
-                  />
-                </div>
-              </div>
-              {isMobileSurface && attachmentPicker}
-            </details>
-            {!isMobileSurface && attachmentPicker}
-            {isMobileSurface && (
-              <div className="calculator" aria-label={m("calculator")}>
-                {calculatorControls()}
-              </div>
-            )}
-
-          </fieldset>
-          {original && (
-            <Button
-              id="cancel-edit"
-              type="button"
-              variant="outline"
-              onClick={requestClose}
-            >
-              {m("cancel")}
-            </Button>
           )}
-        </form>
-        {isMobileSurface && (
-          <div className="mobile-entry-footer">
-            <Button id="save-transaction" type="submit" form="transaction-form"
-              disabled={imageBusy || mutation.isPending || locked}>
-              {m(mutation.isPending ? "saving" : original ? "saveChanges" : "saveTransaction")}
+        </Modal.Body>
+      </Modal.Content>
+      <Modal.Root
+        id="category-dialog"
+        opened={open && categoryOpen}
+        onClose={() => setCategoryOpen(false)}
+        centered
+        transitionProps={{ duration: 0 }}
+        zIndex={220}
+        returnFocus={false}
+      >
+        <Modal.Overlay />
+        <Modal.Content id="category-dialog">
+          <Modal.Header>
+            <Modal.Title fw={650} fz="lg">
+              {m("categoryPickerTitle")}
+            </Modal.Title>
+            <Button
+              id="close-category"
+              variant="subtle"
+              data-autofocus={isMobileSurface || undefined}
+              onClick={() => setCategoryOpen(false)}
+            >
+              {m("closeMenu")}
             </Button>
-          </div>
-        )}
-        <Dialog open={categoryOpen} onOpenChange={setCategoryOpen}>
-          <DialogContent
-            id="category-dialog"
-            onEscapeKeyDown={(event) => {
-              event.preventDefault();
-              setCategoryOpen(false);
-            }}
-            aria-labelledby="category-dialog-title"
-            {...(isMobileSurface ? { "aria-describedby": undefined } : {})}
-            className="luna-dialog category-dialog-panel"
-            onOpenAutoFocus={(event) => {
-              event.preventDefault();
-              document.getElementById(isMobileSurface ? "close-category" : "category-search")?.focus({ preventScroll: true });
-            }}
-            onCloseAutoFocus={(event) => {
-              event.preventDefault();
-              // Radix resumes the parent focus scope after this callback returns.
-              queueMicrotask(() =>
-                document.getElementById("choose-category")?.focus({ preventScroll: true }),
-              );
-            }}
-          >
-            <header className="dialog-header">
-              <div>
-                <DialogTitle id="category-dialog-title">
-                  {m("categoryPickerTitle")}
-                </DialogTitle>
-                {!isMobileSurface && <DialogDescription>{m("categoryPickerHelp")}</DialogDescription>}
-              </div>
-              <Button
-                id="close-category"
-                variant="outline"
-                onClick={() => setCategoryOpen(false)}
-              >
-                {m("closeMenu")}
-              </Button>
-            </header>
-            <div className="category-search-field">
-              <Search size={17} aria-hidden="true" />
-              <Input
-                id="category-search"
-                value={categorySearch}
-                onChange={(event) => setCategorySearch(event.target.value)}
-                placeholder={m("categorySearchPlaceholder")}
-                autoComplete="off"
-                aria-label={m("categorySearchPlaceholder")}
-              />
-            </div>
-            <div id="category-options" className="category-options" role="list">
+          </Modal.Header>
+          <Modal.Body>
+            {!isMobileSurface && (
+              <p className="helper">{m("categoryPickerHelp")}</p>
+            )}
+            <TextInput
+              leftSection={<Search size={17} aria-hidden="true" />}
+              data-autofocus={!isMobileSurface || undefined}
+              id="category-search"
+              value={categorySearch}
+              onChange={(event) => setCategorySearch(event.target.value)}
+              placeholder={m("categorySearchPlaceholder")}
+              autoComplete="off"
+              aria-label={m("categorySearchPlaceholder")}
+            />
+            <div id="category-options" className={styles.options} role="list">
               {categories.filter((category) =>
-                category.name.toLocaleLowerCase().includes(categorySearch.trim().toLocaleLowerCase()),
+                category.name
+                  .toLocaleLowerCase()
+                  .includes(categorySearch.trim().toLocaleLowerCase()),
               ).length === 0 ? (
                 <p className="empty-state">
-                  {categories.length === 0 ? m("noSavedCategories") : m("categorySearchEmpty")}
+                  {categories.length === 0
+                    ? m("noSavedCategories")
+                    : m("categorySearchEmpty")}
                   {categories.length === 0 && (
                     <>
                       {" "}
@@ -1007,28 +1142,35 @@ export function TransactionDialog({
               ) : (
                 categories
                   .filter((category) =>
-                    category.name.toLocaleLowerCase().includes(categorySearch.trim().toLocaleLowerCase()),
+                    category.name
+                      .toLocaleLowerCase()
+                      .includes(categorySearch.trim().toLocaleLowerCase()),
                   )
                   .map((category) => (
-                  <div role="listitem" key={category.id}>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="category-option"
-                      onClick={() => {
-                        change("category", category.id);
-                        setCategoryOpen(false);
-                      }}
-                    >
-                      {category.name}
-                    </Button>
-                  </div>
-                ))
+                    <div role="listitem" key={category.id}>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="category-option"
+                        h="auto"
+                        mih={48}
+                        miw={0}
+                        fullWidth
+                        px={8}
+                        onClick={() => {
+                          change("category", category.id);
+                          setCategoryOpen(false);
+                        }}
+                      >
+                        <span className={styles.value!}>{category.name}</span>
+                      </Button>
+                    </div>
+                  ))
               )}
             </div>
-          </DialogContent>
-        </Dialog>
-      </DialogContent>
-    </Dialog>
+          </Modal.Body>
+        </Modal.Content>
+      </Modal.Root>
+    </Modal.Root>
   );
 }

@@ -17,7 +17,7 @@ async function createWorkspaceWithRecords(page: Page): Promise<void> {
   await page.locator('#transaction-amount').fill('100.00');
   await page.locator('#choose-category').click();
   await page.getByRole('button', { name: 'Salary', exact: true }).click();
-  await page.locator('#transaction-advanced-details summary').click();
+  await page.locator('#transaction-advanced-toggle').click();
   await page.locator('#transaction-merchant').fill('Employer');
   await page.locator('#transaction-date').fill(currentDate);
   await page.getByRole('button', { name: 'Save transaction' }).click();
@@ -28,7 +28,7 @@ async function createWorkspaceWithRecords(page: Page): Promise<void> {
   await page.locator('#transaction-amount').fill('12.50');
   await page.locator('#choose-category').click();
   await page.getByRole('button', { name: 'Shopping', exact: true }).click();
-  await page.locator('#transaction-advanced-details summary').click();
+  await page.locator('#transaction-advanced-toggle').click();
   await page.locator('#transaction-merchant').fill('Market');
   await page.locator('#transaction-date').fill(currentDate);
   await page.getByRole('button', { name: 'Save transaction' }).click();

@@ -115,7 +115,7 @@ export async function verifyAndroidImagePicker(
     await page.locator('#transaction-amount').fill('6.50');
     await page.locator('.mobile-category-grid button').first().click();
     date = await page.locator('#transaction-date').inputValue();
-    await page.locator('#transaction-advanced-details summary').click();
+    await page.locator('#transaction-advanced-toggle').click();
     await page.locator('#transaction-merchant').fill(merchant);
     await page.locator('.attachment-picker button').click();
     await nodeWhere((node) => node.includes(`package="${pickerPackage}"`)

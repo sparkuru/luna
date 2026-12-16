@@ -94,7 +94,7 @@ async function main(): Promise<void> {
       await page.locator("#transaction-amount").fill("12.50");
       await page.locator("#choose-category").click();
       await page.getByRole("button", { name: "Food", exact: true }).click();
-      await page.locator("#transaction-advanced-details summary").click();
+      await page.locator("#transaction-advanced-toggle").click();
       await page.locator("#transaction-merchant").fill(merchant);
       await page.locator("#save-transaction").click();
       await expect(page.locator("#transaction-list-region")).toContainText(merchant);

@@ -18,7 +18,7 @@ test("calculator shows direct repeating precision before saving at ledger precis
   await page.locator("#transaction-amount").fill("10/3");
   await chooseCategory(page, "Food");
   const calculator = page.locator(".calculator");
-  await calculator.locator("summary").click();
+  await calculator.locator(".calculator-title").click();
   await expect(calculator.locator(".calculator-grid").getByRole("button", { name: "×" })).toBeVisible();
   await expect(calculator.locator(".calculator-grid").getByRole("button", { name: "÷" })).toBeVisible();
   await calculator.locator(".calculator-grid").getByRole("button", { name: "Evaluate" }).click();
@@ -41,8 +41,8 @@ test("calculator keeps keyboard input on the LCD until it is evaluated", async (
   await expect(amount).toHaveValue("4");
   await page.keyboard.press("Backspace");
   await expect(amount).toHaveValue("");
-  await calculator.locator("summary").click();
-  await expect(calculator).toHaveAttribute("open", "");
+  await calculator.locator(".calculator-title").click();
+  await expect(calculator.locator(".calculator-title")).toHaveAttribute("aria-expanded", "true");
   await amount.focus();
 
   await page.keyboard.type("10/3");
@@ -57,16 +57,16 @@ test("calculator keeps keyboard input on the LCD until it is evaluated", async (
     .locator(".calculator-grid")
     .getByRole("button", { name: "Clear calculator", exact: true })
     .click();
-  await calculator.locator("summary").focus();
+  await calculator.locator(".calculator-title").focus();
   await page.keyboard.type("2+1");
   await expect(calculator.locator(".calculator-display")).toHaveText("2+1");
   await expect(amount).toHaveValue("3.33");
-  await page.locator("#transaction-advanced-details summary").click();
+  await page.locator("#transaction-advanced-toggle").click();
   const merchant = page.locator("#transaction-merchant");
   await merchant.focus();
   await page.keyboard.type("123");
   await expect(merchant).toHaveValue("123");
-  await calculator.locator("summary").focus();
+  await calculator.locator(".calculator-title").focus();
   await page.keyboard.press("Enter");
   await expect(calculator.locator(".calculator-display")).toHaveText("3.00");
   await expect(amount).toHaveValue("3.00");
@@ -86,7 +86,7 @@ test("calculator keypad keeps mouse input on the LCD until equals", async ({ pag
   await page.locator("#primary-record").click();
   const calculator = page.locator(".calculator");
   const amount = page.locator("#transaction-amount");
-  await calculator.locator("summary").click();
+  await calculator.locator(".calculator-title").click();
 
   await calculator.locator(".calculator-grid").getByRole("button", { name: "7", exact: true }).click();
   await calculator.locator(".calculator-grid").getByRole("button", { name: "+", exact: true }).click();
@@ -102,7 +102,7 @@ test("calculator uses the requested keypad order and prominent equals action", a
   await setup(page);
   await page.locator("#primary-record").click();
   const calculator = page.locator(".calculator");
-  await calculator.locator("summary").click();
+  await calculator.locator(".calculator-title").click();
 
   await expect(calculator.locator(".calculator-grid button")).toHaveCount(18);
   await expect
@@ -129,18 +129,18 @@ test("calculator uses the requested keypad order and prominent equals action", a
       normalHeight: normalBox.height,
       equalsWidth: equalsBox.width,
       equalsHeight: equalsBox.height,
-      normalRadius: normalStyle.borderRadius,
-      normalShadow: normalStyle.boxShadow,
-      normalBackground: normalStyle.backgroundImage,
-      operatorBackground: operatorStyle.backgroundImage,
+      normalVariant: normal.getAttribute("data-variant"),
+      operatorVariant: operator.getAttribute("data-variant"),
+      equalsVariant: equals.getAttribute("data-variant"),
+      normalBackground: normalStyle.backgroundColor,
+      operatorBackground: operatorStyle.backgroundColor,
     };
   });
   expect(buttonMetrics.equalsWidth).toBeGreaterThan(buttonMetrics.normalWidth * 2);
   expect(buttonMetrics.equalsHeight).toBeGreaterThan(buttonMetrics.normalHeight);
-  expect(Number.parseFloat(buttonMetrics.normalRadius)).toBeGreaterThanOrEqual(16);
-  expect(buttonMetrics.normalShadow).not.toBe("none");
-  expect(buttonMetrics.normalBackground).toContain("linear-gradient");
-  expect(buttonMetrics.operatorBackground).toContain("linear-gradient");
+  expect(buttonMetrics.normalVariant).toBe("default");
+  expect(buttonMetrics.operatorVariant).toBe("light");
+  expect(buttonMetrics.equalsVariant).toBe("filled");
   expect(buttonMetrics.operatorBackground).not.toBe(buttonMetrics.normalBackground);
 });
 
@@ -199,7 +199,7 @@ test("entry dialog calculator and date controls stay within a 375px viewport", a
   await page.locator("#transaction-amount").fill("10/3");
   await chooseCategory(page, "Food");
   const calculator = page.locator(".calculator");
-  await calculator.locator("summary").click();
+  await calculator.locator(".calculator-title").click();
   await calculator.locator(".calculator-grid").getByRole("button", { name: "Evaluate" }).click();
   await expect(calculator.locator(".calculator-display")).toHaveText("3.33(3)");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -208,23 +208,22 @@ test("entry dialog calculator and date controls stay within a 375px viewport", a
     const textRange = document.createRange();
     textRange.selectNodeContents(element);
     const style = getComputedStyle(element);
+    const valueStyle = getComputedStyle(element.firstElementChild!);
     return {
       surfaceWidth: element.getBoundingClientRect().width,
       textWidth: textRange.getBoundingClientRect().width,
       horizontalPadding:
         Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight),
-      backgroundImage: style.backgroundImage,
-      boxShadow: style.boxShadow,
-      fontFamily: style.fontFamily,
-      fontSize: Number.parseFloat(style.fontSize),
+      borderWidth: Number.parseFloat(style.borderTopWidth),
+      fontFamily: valueStyle.fontFamily,
+      fontSize: Number.parseFloat(valueStyle.fontSize),
     };
   });
   const calculatorBox = await calculator.boundingBox();
   expect(calculatorBox).not.toBeNull();
   expect(resultMetrics.surfaceWidth).toBeLessThanOrEqual((calculatorBox?.width ?? 0) + 1);
   expect(resultMetrics.surfaceWidth).toBeGreaterThan(resultMetrics.textWidth + resultMetrics.horizontalPadding);
-  expect(resultMetrics.backgroundImage).toContain("linear-gradient");
-  expect(resultMetrics.boxShadow).toContain("inset");
+  expect(resultMetrics.borderWidth).toBeGreaterThan(0);
   expect(resultMetrics.fontFamily).toContain("monospace");
   expect(resultMetrics.fontSize).toBeGreaterThanOrEqual(24);
   const titleBox = await calculator.locator(".calculator-title").boundingBox();
@@ -261,7 +260,7 @@ test("category settings rename and usage flow keep new entries on the saved dire
   await page.locator("#primary-record").click();
   await page.locator("#transaction-amount").fill("10.00");
   await chooseCategory(page, "Meals");
-  await page.locator("#transaction-advanced-details summary").click();
+  await page.locator("#transaction-advanced-toggle").click();
   await page.locator("#transaction-merchant").fill("Category migration item");
   await page.locator("#save-transaction").click();
   await expect(page.locator("#transaction-list-region")).toContainText("Category migration item");

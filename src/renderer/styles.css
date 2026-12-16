@@ -626,7 +626,6 @@ dialog.overlay-dialog::backdrop {
   gap: var(--space-2);
 }
 
-.month-controls button,
 .secondary-button,
 .filter-actions button {
   border-color: var(--color-border);
@@ -634,7 +633,6 @@ dialog.overlay-dialog::backdrop {
   color: var(--color-ink);
 }
 
-.month-controls button:hover,
 .secondary-button:hover,
 .filter-actions button:hover {
   border-color: #aebdd1;
@@ -940,7 +938,7 @@ label:not(:where([class*="mantine-"])),
   white-space: nowrap;
 }
 
-html[data-client-surface="mobile"] .date-picker-field--mobile-value > input[type="date"] {
+html[data-client-surface="mobile"] .date-picker-field--mobile-value input[type="date"] {
   position: relative;
   z-index: 1;
   color: transparent;
@@ -948,8 +946,8 @@ html[data-client-surface="mobile"] .date-picker-field--mobile-value > input[type
   background-color: transparent;
 }
 
-html[data-client-surface="mobile"] .date-picker-field--mobile-value > input[type="date"]:hover:not(:disabled),
-html[data-client-surface="mobile"] .date-picker-field--mobile-value > input[type="date"]:focus-visible:not(:disabled) {
+html[data-client-surface="mobile"] .date-picker-field--mobile-value input[type="date"]:hover:not(:disabled),
+html[data-client-surface="mobile"] .date-picker-field--mobile-value input[type="date"]:focus-visible:not(:disabled) {
   color: transparent;
   -webkit-text-fill-color: transparent;
   background-color: transparent;
@@ -1117,24 +1115,6 @@ html[data-client-surface="mobile"] .date-picker-field--mobile-value > input[type
   border-color: #abbcd3;
   box-shadow: 0 8px 20px rgba(31, 55, 93, 0.08);
   transform: translateY(-1px);
-}
-
-.transaction-main-button {
-  display: block;
-  min-width: 0;
-  min-height: 0;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  appearance: none;
-}
-
-.transaction-main-button:focus-visible {
-  outline-offset: 5px;
 }
 
 .transaction-topline,
@@ -1416,7 +1396,7 @@ html[data-client-surface="mobile"] .date-picker-field--mobile-value > input[type
   align-items: end;
 }
 
-.budget-panel button {
+.budget-panel form button {
   min-width: 8rem;
 }
 
@@ -2011,10 +1991,6 @@ html[data-client-surface="mobile"] .date-picker-field--mobile-value > input[type
     padding: var(--space-2) var(--space-3);
   }
 
-  .transaction-main-button {
-    min-width: 0;
-  }
-
   .transaction-day-heading {
     padding-inline: 0;
   }
@@ -2163,7 +2139,7 @@ html[data-client-surface="mobile"] .date-picker-field--mobile-value > input[type
     grid-template-columns: 1fr;
   }
 
-  .budget-panel button,
+  .budget-panel form button,
   .category-custom-form button {
     width: 100%;
   }
@@ -2452,113 +2428,6 @@ h1, h2, h3, h4 { font-weight: 700; }
 }
 
 .category-grid button { min-height: 52px; overflow-wrap: anywhere; text-align: left; }
-.calculator {
-  min-width: 0;
-  margin-top: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-muted);
-  padding: var(--space-3);
-}
-.calculator-title {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.45rem;
-  color: var(--color-muted);
-  font-size: 0.85rem;
-  font-weight: 750;
-}
-.calculator-title > span { min-width: 0; }
-.calculator > summary {
-  min-height: 44px;
-  align-items: center;
-  cursor: pointer;
-  list-style: none;
-}
-.calculator > summary::-webkit-details-marker { display: none; }
-.calculator > summary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; border-radius: 4px; }
-.calculator[open] > summary { margin-bottom: 0; }
-.calculator-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin-top: 0.6rem; }
-.calculator-grid button {
-  min-width: 0;
-  min-height: 52px;
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  border-radius: 1.1rem;
-  background: linear-gradient(180deg, var(--color-surface) 0%, #f8fbff 100%);
-  box-shadow: 0 3px 0 rgba(58, 79, 130, 0.12), 0 8px 14px rgba(58, 79, 130, 0.1);
-  color: var(--color-ink);
-  font-size: 1.05rem;
-  font-weight: 650;
-  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, box-shadow 150ms ease;
-}
-.calculator-grid button:hover:not(:disabled) {
-  border-color: rgba(67, 56, 202, 0.2);
-  background: linear-gradient(180deg, #ffffff 0%, #f1f4ff 100%);
-  box-shadow: 0 5px 0 rgba(58, 79, 130, 0.12), 0 12px 18px rgba(58, 79, 130, 0.13);
-  transform: translateY(-2px);
-}
-.calculator-grid button:active:not(:disabled) {
-  box-shadow: 0 1px 0 rgba(58, 79, 130, 0.12), 0 3px 7px rgba(58, 79, 130, 0.1);
-  transform: translateY(2px);
-}
-.calculator-grid button:focus-visible {
-  outline: 3px solid rgba(30, 64, 175, 0.32);
-  outline-offset: 3px;
-}
-.calculator-grid button.operator {
-  border-color: rgba(67, 56, 202, 0.18);
-  background: linear-gradient(180deg, #f2f3ff 0%, #e8ebff 100%);
-  color: var(--color-primary-dark);
-  font-weight: 850;
-}
-.calculator-grid button.clear,
-.calculator-grid button.backspace {
-  border-color: rgba(111, 120, 142, 0.16);
-  background: linear-gradient(180deg, #f7f8fb 0%, #edf0f6 100%);
-  color: var(--color-muted);
-  font-size: 1.15rem;
-}
-.calculator-grid button.equals {
-  grid-column: span 3;
-  min-height: 66px;
-  border-color: var(--color-primary);
-  background: linear-gradient(180deg, #5369eb 0%, var(--color-primary) 100%);
-  color: #fff;
-  box-shadow: 0 4px 0 #2f43b2, 0 10px 16px rgba(47, 67, 178, 0.24);
-  font-size: 1.3rem;
-  font-weight: 850;
-}
-.calculator-grid button.equals:hover:not(:disabled) {
-  background: linear-gradient(180deg, #6075f0 0%, #394ed0 100%);
-  box-shadow: 0 6px 0 #2f43b2, 0 14px 20px rgba(47, 67, 178, 0.28);
-}
-.calculator-grid button.equals:active:not(:disabled) {
-  box-shadow: 0 1px 0 #2f43b2, 0 4px 8px rgba(47, 67, 178, 0.2);
-}
-.calculator-display {
-  display: flex;
-  min-width: 0;
-  min-height: 4rem;
-  align-items: center;
-  justify-content: flex-end;
-  margin-top: 0.65rem;
-  border: 1px solid rgba(12, 20, 39, 0.88);
-  border-radius: 0.95rem;
-  background: linear-gradient(180deg, #34405d 0%, #141c30 100%);
-  box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.12), inset 0 -5px 9px rgba(0, 0, 0, 0.34), 0 5px 12px rgba(24, 37, 74, 0.16);
-  padding: 0.7rem 0.95rem;
-  color: #f7f9ff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-  font-size: clamp(1.5rem, 3.8vw, 2.35rem);
-  font-variant-numeric: tabular-nums;
-  font-weight: 850;
-  line-height: 1.15;
-  letter-spacing: 0.035em;
-  overflow-wrap: anywhere;
-  text-align: right;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.42);
-}
 .attachment-picker { display: grid; gap: 0.6rem; margin-top: var(--space-5); }
 .attachment-picker-card {
   display: grid;
@@ -2624,9 +2493,6 @@ h1, h2, h3, h4 { font-weight: 700; }
 .filter-category-group { min-width: 0; }
 .filter-category-group-title { margin: 0 0 0.35rem; color: var(--color-muted); font-size: 0.76rem; font-weight: 800; letter-spacing: 0.04em; }
 .filter-category-list { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-.filter-category-option { display: inline-flex; max-width: 100%; min-height: 44px; align-items: center; gap: 0.4rem; padding: 0.4rem 0.65rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); }
-.filter-category-option:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-soft); color: var(--color-primary-dark); }
-.filter-category-option span { overflow-wrap: anywhere; }
 .filter-category-empty { margin: 0; padding: 0.75rem; border: 1px dashed var(--color-border); border-radius: var(--radius-control); }
 .filter-stable-state { margin-top: var(--space-4); background: var(--color-surface-muted); }
 .filter-error-help { margin: 0 0 var(--space-4); }
@@ -3032,57 +2898,6 @@ h1, h2, h3, h4 { font-weight: 700; }
     min-width: 12rem;
   }
 
-  .client-surface-web .transaction-dialog-panel {
-    width: min(920px, calc(100vw - 3rem));
-    padding: clamp(1.25rem, 3vw, 2rem);
-  }
-
-  .client-surface-web .transaction-dialog-panel #transaction-form > .entry-fieldset {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.8fr);
-    align-items: start;
-    gap: 0 1.5rem;
-  }
-
-  .client-surface-web .transaction-dialog-panel .quick-type-switcher,
-  .client-surface-web .transaction-dialog-panel .quick-entry-core-help,
-  .client-surface-web .transaction-dialog-panel .category-grid,
-  .client-surface-web .transaction-dialog-panel .advanced-fields,
-  .client-surface-web .transaction-dialog-panel .attachment-picker,
-  .client-surface-web .transaction-dialog-panel .form-actions {
-    grid-column: 1 / -1;
-  }
-
-  .client-surface-web .transaction-dialog-panel .quick-type-switcher {
-    grid-column: 1;
-    margin-bottom: 0.65rem;
-  }
-
-  .client-surface-web .transaction-dialog-panel .quick-entry-core-help {
-    grid-column: 1;
-    margin: 0 0 1rem;
-  }
-
-  .client-surface-web .transaction-dialog-panel .category-grid {
-    grid-column: 1;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin-top: 0;
-  }
-
-  .client-surface-web .transaction-dialog-panel .quick-core-fields {
-    grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .client-surface-web .transaction-dialog-panel .quick-core-fields > .field:first-child {
-    grid-row: span 2;
-  }
-
-  .client-surface-web .transaction-dialog-panel .calculator {
-    margin-top: 0.75rem;
-  }
-
   .client-surface-web:has(.web-setup-topbar) {
     display: block;
     max-width: 1440px;
@@ -3193,20 +3008,6 @@ h1, h2, h3, h4 { font-weight: 700; }
   .client-surface-web > #main-content {
     width: 100%;
     padding: 1.5rem 0 3.5rem;
-  }
-
-  .client-surface-web .transaction-dialog-panel {
-    width: min(760px, calc(100vw - 2rem));
-  }
-
-  .client-surface-web .transaction-dialog-panel #transaction-form > .entry-fieldset {
-    display: block;
-  }
-
-  .client-surface-web .transaction-dialog-panel .quick-type-switcher,
-  .client-surface-web .transaction-dialog-panel .quick-entry-core-help,
-  .client-surface-web .transaction-dialog-panel .category-grid {
-    max-width: 100%;
   }
 
   .client-surface-web .statistics-bars-month {
@@ -3347,35 +3148,6 @@ h1, h2, h3, h4 { font-weight: 700; }
   .client-surface-web .settings-overview-card {
     min-height: 7.5rem;
   }
-
-  .client-surface-web .transaction-dialog-panel {
-    width: calc(100vw - 1.5rem);
-  }
-
-  .client-surface-web .transaction-dialog-panel .category-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.4rem;
-  }
-
-  .client-surface-web .transaction-dialog-panel .category-grid button {
-    min-width: 0;
-    padding-inline: 0.25rem;
-    font-size: 0.8rem;
-    text-align: center;
-  }
-
-  .client-surface-web .transaction-dialog-panel .quick-core-fields {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .client-surface-web .transaction-dialog-panel .quick-core-fields > .field:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .client-surface-web .transaction-dialog-panel .form-actions {
-    justify-content: flex-end;
-  }
 }
 
 .client-surface-web .statistics-bars-month .statistics-bar-row {
@@ -3421,143 +3193,6 @@ h1, h2, h3, h4 { font-weight: 700; }
 
 /* Radix portals transaction dialogs outside .app-shell; keep Web geometry scoped
  * to the root presentation marker so the portal still receives the right layout. */
-@media (min-width: 1024px) {
-  html[data-client-surface="web"] .transaction-dialog-panel {
-    width: min(920px, calc(100vw - 3rem));
-    padding: clamp(1.25rem, 3vw, 2rem);
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel #transaction-form > .entry-fieldset {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: 1rem;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-type-switcher,
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-entry-core-help,
-  html[data-client-surface="web"] .transaction-dialog-panel .category-grid,
-  html[data-client-surface="web"] .transaction-dialog-panel .advanced-fields,
-  html[data-client-surface="web"] .transaction-dialog-panel .attachment-picker,
-  html[data-client-surface="web"] .transaction-dialog-panel .form-actions {
-    grid-column: 1 / -1;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-type-switcher,
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-entry-core-help,
-  html[data-client-surface="web"] .transaction-dialog-panel .category-grid {
-    grid-column: 1 / -1;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .category-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    margin-top: 0;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .category-grid button {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-core-fields {
-    grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.85fr);
-    align-items: start;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .calculator {
-    grid-column: 1 / -1;
-    margin-top: 0;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .form-actions {
-    display: grid;
-    grid-column: 1 / -1;
-    justify-content: stretch;
-    margin-top: 0;
-    border-top: 1px solid var(--color-border);
-    padding-top: 1rem;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .form-actions > button {
-    width: 100%;
-  }
-}
-
-@media (min-width: 768px) and (max-width: 1023px) {
-  html[data-client-surface="web"] .transaction-dialog-panel {
-    width: min(760px, calc(100vw - 2rem));
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel #transaction-form > .entry-fieldset {
-    display: block;
-  }
-}
-
-@media (max-width: 767px) {
-  html[data-client-surface="web"] .transaction-dialog-panel {
-    width: calc(100vw - 1.5rem);
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .category-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.4rem;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .category-grid button {
-    min-width: 0;
-    padding-inline: 0.25rem;
-    font-size: 0.8rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: center;
-    white-space: nowrap;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-core-fields {
-    grid-template-columns: 1fr;
-    align-items: start;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-core-fields > .field {
-    grid-column: 1 / -1;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .form-actions {
-    display: grid;
-    grid-column: 1 / -1;
-    justify-content: stretch;
-    margin-top: 1rem;
-    border-top: 1px solid var(--color-border);
-    padding-top: 0.75rem;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .form-actions > button {
-    width: 100%;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-entry-core-help {
-    display: none;
-  }
-}
-
-@media (max-width: 360px) {
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-entry-description {
-    display: none;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-core-fields {
-    grid-template-columns: 1fr;
-    row-gap: 0.5rem;
-  }
-
-  html[data-client-surface="web"] .transaction-dialog-panel .quick-core-fields > .field {
-    grid-column: 1 / -1;
-  }
-
-}
 
 /* Keep the Web ledger actions scoped to one page-level record CTA. */
 @media (min-width: 1024px) {
@@ -3615,152 +3250,6 @@ html[data-client-surface="web"] .month-controls.month-navigator {
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-surface) 86%, var(--color-primary-soft));
   box-shadow: 0 4px 14px rgba(31, 55, 93, 0.05);
-}
-
-html[data-client-surface="web"] .month-navigator > #previous-month,
-html[data-client-surface="web"] .month-navigator > #next-month {
-  display: grid;
-  width: 2.75rem;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-muted);
-}
-
-html[data-client-surface="web"] .month-navigator > #previous-month:hover,
-html[data-client-surface="web"] .month-navigator > #previous-month:focus-visible,
-html[data-client-surface="web"] .month-navigator > #next-month:hover,
-html[data-client-surface="web"] .month-navigator > #next-month:focus-visible {
-  background: var(--color-primary-soft);
-  color: var(--color-primary-dark);
-}
-
-html[data-client-surface="web"] .month-picker {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-
-html[data-client-surface="web"] .month-picker-trigger {
-  display: inline-flex;
-  width: 100%;
-  min-width: 0;
-  min-height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  padding: 0.45rem 0.5rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-ink);
-  font-weight: 750;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-  text-align: center;
-}
-
-html[data-client-surface="web"] .month-picker-trigger:hover,
-html[data-client-surface="web"] .month-picker-trigger:focus-visible,
-html[data-client-surface="web"] .month-picker-trigger[aria-expanded="true"] {
-  background: var(--color-primary-soft);
-  color: var(--color-primary-dark);
-}
-
-html[data-client-surface="web"] .month-picker-panel {
-  position: absolute;
-  top: calc(100% + 0.55rem);
-  left: 50%;
-  z-index: 30;
-  width: min(18rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
-  transform: translateX(-50%);
-  padding: 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: var(--color-surface);
-  box-shadow: 0 14px 34px rgba(31, 55, 93, 0.16);
-  color: var(--color-ink);
-}
-
-html[data-client-surface="web"] .month-picker-year-navigation {
-  display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
-  align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.65rem;
-}
-
-html[data-client-surface="web"] .month-picker-year-button {
-  display: grid;
-  width: 2.75rem;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  place-items: center;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
-  background: var(--color-surface-muted);
-  color: var(--color-ink);
-}
-
-html[data-client-surface="web"] .month-picker-year-button:hover,
-html[data-client-surface="web"] .month-picker-year-button:focus-visible {
-  border-color: var(--color-primary);
-  background: var(--color-primary-soft);
-  color: var(--color-primary-dark);
-}
-
-html[data-client-surface="web"] .month-picker-year-button:disabled {
-  background: var(--color-surface-muted);
-  color: var(--color-muted);
-}
-
-html[data-client-surface="web"] .month-picker-year-button svg {
-  width: 1.1rem;
-  height: 1.1rem;
-}
-
-html[data-client-surface="web"] .month-picker-year {
-  min-width: 0;
-  font-weight: 800;
-  text-align: center;
-}
-
-html[data-client-surface="web"] .month-picker-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.35rem;
-}
-
-html[data-client-surface="web"] .month-picker-option {
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.45rem 0.25rem;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font-size: 0.84rem;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-html[data-client-surface="web"] .month-picker-option:hover,
-html[data-client-surface="web"] .month-picker-option:focus-visible {
-  border-color: var(--color-primary);
-  background: var(--color-primary-soft);
-  color: var(--color-primary-dark);
-}
-
-html[data-client-surface="web"] .month-picker-option[aria-pressed="true"] {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-primary-foreground, #fff);
 }
 
 html[data-client-surface="web"] .month-navigator > input#month-picker {
@@ -3934,15 +3423,15 @@ html[data-client-surface="web"] .filter-disclosure .filter-grid > .filter-catego
 
 /* Keep the native date picker and calendar affordance while removing the
    browser's empty yyyy/mm/dd hint from the Web filter only. */
-html[data-client-surface="web"] .filter-disclosure input[type="date"][data-empty="true"] {
+html[data-client-surface="web"] .date-picker-field input[type="date"][data-empty="true"] {
   color: transparent;
 }
 
-html[data-client-surface="web"] .filter-disclosure input[type="date"][data-empty="true"]::-webkit-datetime-edit,
-html[data-client-surface="web"] .filter-disclosure input[type="date"][data-empty="true"]::-webkit-datetime-edit-text,
-html[data-client-surface="web"] .filter-disclosure input[type="date"][data-empty="true"]::-webkit-datetime-edit-month-field,
-html[data-client-surface="web"] .filter-disclosure input[type="date"][data-empty="true"]::-webkit-datetime-edit-day-field,
-html[data-client-surface="web"] .filter-disclosure input[type="date"][data-empty="true"]::-webkit-datetime-edit-year-field {
+html[data-client-surface="web"] .date-picker-field input[type="date"][data-empty="true"]::-webkit-datetime-edit,
+html[data-client-surface="web"] .date-picker-field input[type="date"][data-empty="true"]::-webkit-datetime-edit-text,
+html[data-client-surface="web"] .date-picker-field input[type="date"][data-empty="true"]::-webkit-datetime-edit-month-field,
+html[data-client-surface="web"] .date-picker-field input[type="date"][data-empty="true"]::-webkit-datetime-edit-day-field,
+html[data-client-surface="web"] .date-picker-field input[type="date"][data-empty="true"]::-webkit-datetime-edit-year-field {
   color: transparent;
 }
 
@@ -3958,10 +3447,6 @@ html[data-client-surface="web"] .filter-disclosure .filter-category-empty {
 
 html[data-client-surface="web"] .filter-disclosure .filter-category-groups {
   gap: 0.6rem;
-}
-
-html[data-client-surface="web"] .filter-disclosure .filter-category-option {
-  background: var(--color-surface);
 }
 
 html[data-client-surface="web"] .filter-disclosure .filter-search-field {
@@ -4035,19 +3520,6 @@ html[data-client-surface="web"] .filter-disclosure .filter-regex-toggle[aria-pre
 
 html[data-client-surface="web"] .filter-disclosure .filter-regex-mark {
   line-height: 1;
-}
-
-html[data-client-surface="web"] .filter-disclosure .filter-category-option input[type="checkbox"] {
-  width: 1.2rem;
-  min-width: 1.2rem;
-  height: 1.2rem;
-  min-height: 1.2rem;
-  flex: 0 0 1.2rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  accent-color: var(--color-primary);
 }
 
 html[data-client-surface="web"] .filter-disclosure .filter-grid > button[type="reset"] {
@@ -4717,7 +4189,7 @@ html[data-client-surface="mobile"] .summary-card { display: grid; grid-template-
 html[data-client-surface="mobile"] .summary-card + .summary-card { border-left: 1px solid var(--color-border); }
 html[data-client-surface="mobile"] .summary-card-heading { display: contents; }
 html[data-client-surface="mobile"] .summary-card .eyebrow { grid-area: heading; font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 500; }
-html[data-client-surface="mobile"] .summary-card .metric { grid-area: metric; font-size: 18px; font-weight: 600; line-height: 24px; height: 48px; min-width: 0; margin: 0; white-space: normal; overflow-wrap: anywhere; overflow-y: auto; font-variant-numeric: tabular-nums; }
+html[data-client-surface="mobile"] .summary-card .metric { grid-area: metric; text-align: end; align-content: center; font-size: 18px; font-weight: 600; line-height: 24px; height: 48px; min-width: 0; margin: 0; white-space: normal; overflow-wrap: anywhere; overflow-y: auto; font-variant-numeric: tabular-nums; }
 html[data-client-surface="mobile"] .summary-card .subtext { display: none; }
 html[data-client-surface="mobile"] .summary-visibility-toggle { grid-area: toggle; width: 48px; min-width: 48px; height: 48px; min-height: 48px; margin: 0; }
 html[data-client-surface="mobile"] .transactions-panel { position: relative; padding: 0; border: 0; background: transparent; box-shadow: none; }
@@ -4730,7 +4202,6 @@ html[data-client-surface="mobile"] .transaction-list { margin: 0; }
 html[data-client-surface="mobile"] .transaction-day-list { gap: 0; overflow: visible; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-surface); }
 html[data-client-surface="mobile"] .transaction-item { display: grid; grid-template-columns: minmax(0, 1fr) 48px; align-items: center; gap: 0; padding: 8px 8px 8px 16px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 html[data-client-surface="mobile"] .transaction-item + .transaction-item { border-top: 1px solid var(--color-border); }
-html[data-client-surface="mobile"] .transaction-main-button { min-width: 0; min-height: 64px; padding: 4px 0; }
 html[data-client-surface="mobile"] .transaction-topline { display: flex; gap: 8px; align-items: center; }
 html[data-client-surface="mobile"] .transaction-topline > strong { min-width: 0; flex: 1; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 html[data-client-surface="mobile"] .transaction-inline-meta { display: block; min-width: 0; max-width: 55%; }
@@ -4752,38 +4223,10 @@ html[data-client-surface="mobile"] .primary-navigation .primary-record-button { 
 html[data-client-surface="mobile"] .primary-navigation #open-secondary-menu { grid-column: 5; grid-row: 1; width: 100%; min-height: 56px; }
 html[data-client-surface="mobile"] .primary-record-icon { width: 28px; height: 28px; background: transparent; }
 html[data-client-surface="mobile"][data-mobile-ime="true"] .primary-navigation { display: none; }
-html[data-client-surface="mobile"] .transaction-dialog-panel { top: 0; left: 0; transform: none; width: 100%; max-width: 100%; height: 100vh; max-height: 100vh; padding: 16px; overflow: hidden; border: 0; border-radius: 0; }
-html[data-client-surface="mobile"] .transaction-dialog-panel > div,
-html[data-client-surface="mobile"] .transaction-dialog-panel > div > div { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-html[data-client-surface="mobile"] .transaction-dialog-panel .dialog-header { flex: 0 0 auto; align-items: center; gap: 8px; margin-bottom: 8px; }
 html[data-client-surface="mobile"] .transaction-dialog-header > div:first-child { flex: 1 1 auto; min-width: 0; }
 html[data-client-surface="mobile"] .transaction-dialog-header #close-transaction { display: inline-flex; flex: 0 0 48px; align-self: center; align-items: center; justify-content: center; width: 48px; min-width: 48px; height: 48px; min-height: 48px; max-height: 48px; padding: 0; }
-html[data-client-surface="mobile"] .transaction-dialog-panel .dialog-header [data-slot="dialog-title"] { font-size: 22px; font-weight: 600; }
 html[data-client-surface="mobile"] #transaction-alert:empty { display: none; }
 html[data-client-surface="mobile"] #transaction-alert { flex: 0 0 auto; }
-html[data-client-surface="mobile"] #transaction-form { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 16px; padding: 0 0 16px; }
-html[data-client-surface="mobile"] .transaction-dialog-panel .quick-core-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-html[data-client-surface="mobile"] .quick-core-fields .field { min-width: 0; }
-html[data-client-surface="mobile"] #transaction-amount { height: 64px; font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: transparent; }
-html[data-client-surface="mobile"] #amount-helper { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-html[data-client-surface="mobile"] .category-control { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-html[data-client-surface="mobile"] .mobile-category-grid { display: contents; }
-html[data-client-surface="mobile"] .mobile-category-grid button { min-width: 0; min-height: 48px; padding: 8px; white-space: normal; overflow-wrap: anywhere; font-size: 14px; }
-html[data-client-surface="mobile"] .mobile-category-grid button[aria-pressed="true"] { background: var(--color-primary-soft); border-color: var(--color-primary); color: var(--color-primary-dark); }
-html[data-client-surface="mobile"] #choose-category { width: 100%; min-width: 0; padding: 8px; font-size: 14px; white-space: normal; }
-html[data-client-surface="mobile"] #choose-category .category-control-value { white-space: normal; overflow-wrap: anywhere; }
-html[data-client-surface="mobile"] #choose-category .category-control-action { display: none; }
-html[data-client-surface="mobile"] #category-helper:empty { display: none; }
-html[data-client-surface="mobile"] .transaction-dialog-panel .calculator { border: 0; background: transparent; padding: 0; margin-top: 16px; box-shadow: none; }
-html[data-client-surface="mobile"] .transaction-dialog-panel .calculator-grid { gap: 8px; margin: 0; }
-html[data-client-surface="mobile"] .transaction-dialog-panel .calculator-grid button { min-height: 48px; border-radius: 12px; box-shadow: none; transform: none; }
-html[data-client-surface="mobile"] .transaction-dialog-panel :is(input, .category-control-trigger, .quick-type-button, #save-transaction, #close-transaction) { min-height: 48px; }
-html[data-client-surface="mobile"] #close-transaction { width: 48px; min-width: 48px; padding: 0; }
-html[data-client-surface="mobile"] .advanced-fields { margin-top: 8px; padding: 0; border: 0; background: transparent; }
-html[data-client-surface="mobile"] .advanced-fields > summary { min-height: 48px; padding-block: 12px; }
-html[data-client-surface="mobile"] .advanced-fields > .helper { display: none; }
-html[data-client-surface="mobile"] .mobile-entry-footer { flex: 0 0 auto; padding-top: 12px; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--color-border); background: var(--color-surface); }
-html[data-client-surface="mobile"] #save-transaction { width: 100%; min-height: 48px; }
 html[data-client-surface="mobile"] .category-dialog-panel :is(input, button) { min-height: 48px; }
 html[data-client-surface="mobile"] .category-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 html[data-client-surface="mobile"] .category-option { width: 100%; white-space: normal; overflow-wrap: anywhere; }
@@ -4800,9 +4243,6 @@ html[data-client-surface="mobile"] .filter-search-control { display: grid; grid-
 html[data-client-surface="mobile"] .filter-regex-toggle { min-width: 48px; width: 48px; }
 html[data-client-surface="mobile"] .filter-category-options { min-width: 0; padding: 0; }
 html[data-client-surface="mobile"] .filter-category-list { display: flex; flex-wrap: wrap; gap: 8px; }
-html[data-client-surface="mobile"] .filter-category-option { min-height: 48px; min-width: 80px; padding: 8px 12px; gap: 8px; }
-html[data-client-surface="mobile"] .filter-category-option input { width: 20px; min-height: 20px; height: 20px; flex: 0 0 20px; }
-html[data-client-surface="mobile"] .filter-category-option span { overflow-wrap: normal; }
 html[data-client-surface="mobile"] .mobile-filter-footer { position: sticky; bottom: -16px; padding-top: 12px; background: var(--color-surface); }
 html[data-client-surface="mobile"] .mobile-filter-footer button { width: 100%; }
 @media (max-width: 419px) {
@@ -4810,9 +4250,6 @@ html[data-client-surface="mobile"] .mobile-filter-footer button { width: 100%; }
   html[data-client-surface="mobile"] .summary-card { grid-template-columns: minmax(56px, 0.7fr) minmax(0, 1.3fr) 48px; grid-template-areas: "heading metric toggle"; }
   html[data-client-surface="mobile"] .summary-card .metric { font-size: 16px; }
   html[data-client-surface="mobile"] .summary-card + .summary-card { border-left: 0; border-top: 1px solid var(--color-border); }
-}
-@supports (height: 100dvh) {
-  html[data-client-surface="mobile"] .transaction-dialog-panel { height: 100dvh; max-height: 100dvh; }
 }
 
 /* Native statistics share one compact trend; the complete dates remain opt-in. */
@@ -4980,22 +4417,22 @@ html[data-client-surface="mobile"] .native-period-input:focus-within { outline: 
 html[data-client-surface="mobile"] fieldset:disabled .native-period-input { opacity: 0.5; }
 html[data-client-surface="mobile"] .native-period-value { display: block; padding: 8px 24px; text-align: center; font-size: 16px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; pointer-events: none; }
 html[data-client-surface="mobile"] .native-period-indicator { position: absolute; right: 4px; top: calc(50% - 10px); width: 20px; height: 20px; color: var(--color-muted); pointer-events: none; }
-html[data-client-surface="mobile"] .native-period-input > input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; min-height: 48px; margin: 0; opacity: 0; cursor: pointer; }
-html[data-client-surface="mobile"] .native-period-input > input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; }
+html[data-client-surface="mobile"] .native-period-input input { width: 100%; height: 48px; min-height: 48px; margin: 0; opacity: 0; cursor: pointer; }
+html[data-client-surface="mobile"] .native-period-input input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; }
 html[data-client-surface="mobile"] #main-content > .statistics-page { padding-inline: 16px; }
 
 /* Narrow Web uses the same focused mobile controls while keeping its own host. */
 @media (max-width: 767px) {
   html[data-client-surface="web"] .date-picker-field--mobile-value > .date-picker-mobile-value { display: flex; }
-  html[data-client-surface="web"] .date-picker-field--mobile-value > input[type="date"] {
+  html[data-client-surface="web"] .date-picker-field--mobile-value input[type="date"] {
     position: relative;
     z-index: 1;
     color: transparent;
     -webkit-text-fill-color: transparent;
     background-color: transparent;
   }
-  html[data-client-surface="web"] .date-picker-field--mobile-value > input[type="date"]:hover:not(:disabled),
-  html[data-client-surface="web"] .date-picker-field--mobile-value > input[type="date"]:focus-visible:not(:disabled) {
+  html[data-client-surface="web"] .date-picker-field--mobile-value input[type="date"]:hover:not(:disabled),
+  html[data-client-surface="web"] .date-picker-field--mobile-value input[type="date"]:focus-visible:not(:disabled) {
     color: transparent;
     -webkit-text-fill-color: transparent;
     background-color: transparent;
@@ -5378,12 +4815,6 @@ html[data-client-surface="web"] .luna-dialog[data-state="open"] {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
   }
 
-  html[data-client-surface="web"] .month-navigator > #previous-month,
-  html[data-client-surface="web"] .month-navigator > #next-month {
-    width: 44px;
-    min-width: 44px;
-  }
-
   html[data-client-surface="web"] .statistics-page {
     border: 0;
     border-radius: 0;
@@ -5548,9 +4979,7 @@ html[data-client-surface="web"] .luna-dialog[data-state="open"] {
     translate: none;
   }
 
-  html[data-client-surface="web"] button:active:not(:disabled),
-  html[data-client-surface="web"] .calculator-grid button:hover:not(:disabled),
-  html[data-client-surface="web"] .calculator-grid button:active:not(:disabled) {
+  html[data-client-surface="web"] button:active:not(:disabled) {
     transform: none;
   }
 }

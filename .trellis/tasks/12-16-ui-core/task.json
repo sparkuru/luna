@@ -3,7 +3,7 @@
   "name": "ui-core",
   "title": "明细、搜索与录入样例",
   "description": "同数据验证五次触控、失败重试、草稿保护、筛选和焦点恢复。提交桌面及手机新旧对照，记录用户样例评审结论。",
-  "status": "planning",
+  "status": "in_progress",
   "dev_type": null,
   "scope": null,
   "package": null,
