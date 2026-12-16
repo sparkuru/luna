@@ -1,8 +1,8 @@
 # 三端验证 · 2026-12-16
 
-以 0c1545d 为交付版本。沿用[页面迁移记录](../archive/2026-12/12-16-ui-pages/validation.md)中同一轮的生产构建与宿主验证，全部使用合成账本。最后两处样式改动只匹配 Web。Android 和 Electron 的离线、账户和冲突测试所用版本分别见链接。没有部署生产。
+以 0c1545d 为交付版本。沿用[页面迁移记录](../12-16-ui-pages/validation.md)中同一轮的生产构建与宿主验证，全部使用合成账本。最后两处样式改动只匹配 Web。Android 和 Electron 的离线、账户和冲突测试所用版本分别见链接。没有部署生产。
 
-| 验收项 | Web 生产构建 | [Electron Linux x64](../archive/2026-12/12-16-ui-pages/research/electron.md) | [Android 16](../archive/2026-12/12-16-ui-pages/research/android.md) |
+| 验收项 | Web 生产构建 | [Electron Linux x64](../12-16-ui-pages/research/electron.md) | [Android 16](../12-16-ui-pages/research/android.md) |
 | --- | --- | --- | --- |
 | 旧账本读取 | 8d313e1 升级后原支出 13.25 仍在 | 10 月旧包建账，新包直接读取 350 分支出 | ui-core 原位升级，三笔合计 $36，未验证 10 月版本直升 |
 | 离线与重启 | offline-and-storage 断网冷开、保存、刷新通过 | 旧账本写入后退出，再开两笔共 1550 分 | 无默认网络，带图保存后强停重开，四笔共 $48 |

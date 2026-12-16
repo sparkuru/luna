@@ -7,7 +7,7 @@
 2. [Mantine 接入与控件检查](../archive/2026-12/12-16-ui-mantine/prd.md)（须先完成 ui-baseline）
 3. [明细、搜索与录入样例](../archive/2026-12/12-16-ui-core/prd.md)（须先完成 ui-mantine）
 4. [统计、预算与管理页面迁移](../archive/2026-12/12-16-ui-pages/prd.md)（须先完成 ui-core 并取得双端样例评审通过）
-5. [三端集成验收](../12-16-ui-acceptance/prd.md)（须先完成 ui-pages）
+5. [三端集成验收](../archive/2026-12/12-16-ui-acceptance/prd.md)（须先完成 ui-pages）
 
 ## 跨任务验收
 - R0 新增及迁移页面的通用控件必须来自用户已确认的唯一主组件库 Mantine。验收逐项对照导入来源和渲染效果，禁止自行绘制同类控件、以可点击容器替代或逐页重写外观。业务组合须复用库控件。缺口先列出现成替代、限制和影响，获得用户明确批准才可自研。
