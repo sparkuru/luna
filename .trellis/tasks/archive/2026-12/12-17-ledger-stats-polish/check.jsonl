@@ -1,0 +1,16 @@
+{"_example": "Fill with {\"file\": \"<path>\", \"reason\": \"<why>\"}. Put spec/research files only — no code paths. Run `python3 .trellis/scripts/get_context.py --mode packages` to list available specs. Delete this line once real entries are added."}
+{"file": ".trellis/spec/trellis-plus/index.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/spec/trellis-plus/development-principles.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/spec/trellis-plus/uupm-integration.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/spec/trellis-plus/continuity.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/spec/trellis-plus/commit-policy.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/spec/trellis-plus/development.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/spec/trellis-plus/preview-console.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/mainline.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/spec/frontend/index.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/spec/frontend/web-host-and-validation.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": "DESIGN.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/tasks/12-17-ledger-stats-polish/prd.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/tasks/12-17-ledger-stats-polish/design.md", "reason": "Web 精修范围、设计与验收依据"}
+{"file": ".trellis/tasks/12-17-ledger-stats-polish/implement.md", "reason": "Web 精修范围、设计与验收依据"}
