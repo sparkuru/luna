@@ -637,6 +637,27 @@ export function Statistics({
       onAnchorChange(adjacentStatisticsDate(anchor, period, direction));
     }
   };
+  const categoryViewControls = (
+    <div
+      className={styles.choices}
+      role="group"
+      aria-label={m("statCategories")}
+    >
+      {(["bars", "ring"] as const).map((value) => (
+        <Button
+          {...choiceLayout}
+          variant={categoryView === value ? "filled" : "light"}
+          key={value}
+          id={`statistics-category-view-${value}`}
+          type="button"
+          aria-pressed={categoryView === value}
+          onClick={() => setCategoryView(value)}
+        >
+          {m(value === "bars" ? "statViewBars" : "statViewRing")}
+        </Button>
+      ))}
+    </div>
+  );
   return (
     <section
       className="panel category-panel statistics-page"
@@ -767,8 +788,7 @@ export function Statistics({
           {(["expense", "income"] as const).map((value) => (
             <Button
               {...choiceLayout}
-              variant={web ? (type === value ? "light" : "subtle") : type === value ? "filled" : "light"}
-              color={web && type !== value ? "gray" : "indigo"}
+              variant={type === value ? "filled" : "light"}
               key={value}
               id={`statistics-type-${value}`}
               type="button"
@@ -779,28 +799,7 @@ export function Statistics({
             </Button>
           ))}
         </div>
-        {!mobile && (
-          <div
-            className={styles.choices}
-            role="group"
-            aria-label={m("statCategories")}
-          >
-            {(["bars", "ring"] as const).map((value) => (
-              <Button
-                {...choiceLayout}
-                variant={web ? (categoryView === value ? "light" : "subtle") : categoryView === value ? "filled" : "light"}
-                color={web && categoryView !== value ? "gray" : "indigo"}
-                key={value}
-                id={`statistics-category-view-${value}`}
-                type="button"
-                aria-pressed={categoryView === value}
-                onClick={() => setCategoryView(value)}
-              >
-                {m(value === "bars" ? "statViewBars" : "statViewRing")}
-              </Button>
-            ))}
-          </div>
-        )}
+        {!mobile && !web && categoryViewControls}
       </div>
       <div className="statistics-grid" id="category-breakdown" data-empty={emptyWebPeriod}>
         <article
@@ -1060,27 +1059,7 @@ export function Statistics({
         >
           <div className="statistics-card-heading">
             <h2 id="statistics-categories-title">{m("statCategories")}</h2>
-            {mobile && (
-              <div
-                className={styles.choices}
-                role="group"
-                aria-label={m("statCategories")}
-              >
-                {(["bars", "ring"] as const).map((value) => (
-                  <Button
-                    {...choiceLayout}
-                    variant={categoryView === value ? "filled" : "light"}
-                    key={value}
-                    id={`statistics-category-view-${value}`}
-                    type="button"
-                    aria-pressed={categoryView === value}
-                    onClick={() => setCategoryView(value)}
-                  >
-                    {m(value === "bars" ? "statViewBars" : "statViewRing")}
-                  </Button>
-                ))}
-              </div>
-            )}
+            {(mobile || web) && categoryViewControls}
           </div>
           {statistics.categories.length === 0 ? (
             <p className="empty-state">
@@ -1147,7 +1126,7 @@ export function Statistics({
                       <span className={styles.amount}>
                         {money(category.amountMinor)}
                       </span>
-                      {mobile && categoryView === "bars" && (
+                      {(mobile || web) && categoryView === "bars" && (
                         <Progress
                           className={`statistics-category-track ${styles.track}`}
                           size="sm"

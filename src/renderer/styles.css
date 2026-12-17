@@ -1495,6 +1495,7 @@ h1, h2, h3, h4 { font-weight: 700; }
 }
 
 .statistics-card-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+html[data-client-surface="web"] [aria-labelledby="statistics-categories-title"] .statistics-card-heading { margin-bottom: var(--space-3); }
 .statistics-card-heading h2 { margin: 0; }
 .statistics-card h3 { margin-top: 0; }
 .statistics-total { margin: 0; font-size: clamp(1.8rem, 4vw, 2.65rem); font-variant-numeric: tabular-nums; }
@@ -1810,11 +1811,9 @@ h1, h2, h3, h4 { font-weight: 700; }
 
   .client-surface-web .statistics-grid {
     grid-template-columns: minmax(0, 1.45fr) minmax(18rem, 0.85fr);
-    align-items: start;
   }
 
   .client-surface-web .statistics-card {
-    height: max-content;
     box-shadow: 0 10px 28px rgba(31, 55, 93, 0.045);
   }
 
@@ -3115,7 +3114,7 @@ html[data-client-surface="web"] .transaction-item:focus-within {
 
   html[data-client-surface="web"] .statistics-toolbar {
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(96px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
   }
 
@@ -3169,10 +3168,6 @@ html[data-client-surface="web"] .transaction-item:focus-within {
   html[data-client-surface="web"] .summary-card .metric {
     text-align: left;
     font-size: 1rem;
-  }
-
-  html[data-client-surface="web"] .statistics-toolbar {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   html[data-client-surface="web"] #main-content > .statistics-page > .section-heading h1 {

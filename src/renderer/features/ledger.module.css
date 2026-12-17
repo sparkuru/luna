@@ -102,7 +102,37 @@
   min-height: 48px;
   display: inline-flex;
 }
-:global(html[data-client-surface="web"]) .inlineMeta,
+:global(html[data-client-surface="web"]) .rowText strong {
+  flex: 0 1 auto;
+  white-space: normal;
+}
+:global(html[data-client-surface="web"]) .row .inlineMeta {
+  display: inline-flex;
+  flex: 1 1 auto;
+  justify-content: space-between;
+  text-align: end;
+}
+:global(html[data-client-surface="web"]) .inlineMeta :global(.tag) {
+  flex: none;
+  white-space: nowrap;
+  padding-inline: var(--space-2);
+  font-weight: 600;
+  color: var(--color-danger);
+}
+:global(html[data-client-surface="web"]) .inlineMeta :global(.tag.income) {
+  color: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
+}
+:global(html[data-client-surface="web"]) .meta :global(.tag) {
+  display: none;
+}
+:global(html[data-client-surface="web"]) .inlineMeta :global(.transaction-amount) {
+  margin-inline-start: auto;
+}
+@media (min-width: 521px) {
+  :global(html[data-client-surface="web"]) .inlineMeta :global(.transaction-amount) {
+    display: none;
+  }
+}
 :global(html[data-client-surface="web"]) .meta {
   margin-inline-start: auto;
   text-align: end;

@@ -101,8 +101,8 @@ for (const locale of ["en", "zh-CN"] as const) {
         return { top: rect.top, bottom: rect.bottom };
       }));
       expect(groups[0]!.bottom).toBeLessThanOrEqual(groups[1]!.top);
-      expect(groups[1]!.top).toBe(groups[2]!.top);
-      const sizes = await page.locator(".statistics-toolbar button").evaluateAll((buttons) => buttons.map((button) => {
+      await expect(page.locator(".statistics-card-heading #statistics-category-view-bars")).toBeVisible();
+      const sizes = await page.locator(".statistics-toolbar button, .statistics-card-heading button").evaluateAll((buttons) => buttons.map((button) => {
         const rect = button.getBoundingClientRect();
         const label = document.createRange();
         label.selectNodeContents(button);
