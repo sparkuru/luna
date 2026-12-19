@@ -1,5 +1,7 @@
 # Luna 项目主线
 
+按无人值守授权启动 [个人资产管理收尾](tasks/12-17-personal-finance/prd.md)。
+
 ## 2026-12-19 P7 已归档
 
 [P7 验收](tasks/archive/2026-12/12-17-finance-acceptance/validation.md)通过，工作提交 `da84270`，归档 `ba341a1`。综合合成验收通过，7 个月、16 笔收支、17 笔资金交易、11 个账户，三端附件摘要一致。
