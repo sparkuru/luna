@@ -335,7 +335,7 @@ test(
   },
 );
 
-for (const version of [4, 5]) test(`v${version} migration requires both capabilities and verifies the encrypted account round trip`, { timeout: 30000 }, async () => {
+for (const version of [4, 5, 6]) test(`v${version} migration requires both capabilities and verifies the encrypted account round trip`, { timeout: 30000 }, async () => {
   const database = await openTestDatabase();
   const username = `finance_${randomUUID().slice(0, 8)}`;
   const password = "fixture-account-password";
@@ -348,7 +348,7 @@ for (const version of [4, 5]) test(`v${version} migration requires both capabili
     const response = await fetch(input, init);
     if (!missing || !(input as Request).url.endsWith("/api/v1/meta")) return response;
     const meta = await response.json() as Record<string, unknown>;
-    meta[missing] = [1, 2, 3, 4].slice(0, version - 1);
+    meta[missing] = [1, 2, 3, 4, 5].slice(0, version - 1);
     return Response.json(meta);
   });
   try {
@@ -365,10 +365,20 @@ for (const version of [4, 5]) test(`v${version} migration requires both capabili
         openingDate: "2026-01-01", openingMinor: "123", archived: false,
       },
     });
-    const upgraded = version === 4 ? account : appendLedgerRevision(
+    const budget = version === 4 ? account : appendLedgerRevision(
       { ...account, schemaVersion: 5 },
       { id: "food-limit", kind: "budget", entityId: "category:2026-01:expense:0", value: "10000" },
     );
+    const upgraded = version === 6 ? appendLedgerRevision(
+      { ...budget, schemaVersion: 6 },
+      {
+        id: "open-sgd", kind: "account", entityId: "sgd",
+        value: {
+          id: "sgd", name: "Singapore", currency: "SGD", precision: 2, kind: "asset",
+          openingDate: "2026-01-01", openingMinor: "200000", archived: false, valuations: [],
+        },
+      },
+    ) : budget;
     await source.ledger.mergeLedgerDocument(upgraded);
     const login = { baseUrl, username, password, deviceLabel: "finance" };
     const connect = {

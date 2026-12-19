@@ -539,11 +539,15 @@ export function LedgerHome({
     return snapshot.finance?.claims.find(claim =>
       (claim.originId === tx.id && claim.settlementIds.length > 0) || claim.settlementIds.includes(tx.id));
   }
+  function multiAccount(tx: Transaction) {
+    return !!tx.financeHeadId && snapshot.finance?.entries.some(entry =>
+      entry.id === tx.id && entry.movements.length > 1);
+  }
   function canEditEntry(tx: Transaction) {
     if (linkedClaim(tx)) return false;
     if (!tx.financeHeadId) return true;
     const record = snapshot.finance?.entries.find(item => item.id === tx.id && item.headId === tx.financeHeadId);
-    return record?.movements.length === 1 && !record.attachments.length &&
+    return !record?.fx && record?.movements.length === 1 && !record.attachments.length &&
       snapshot.finance?.accounts.some(account => !account.archived && account.id === record.movements[0]?.accountId);
   }
   const detail = detailTransaction && (
@@ -605,6 +609,13 @@ export function LedgerHome({
             <dd>{snapshot.finance?.entries.find(item => item.id === detailTransaction.id)?.movements
               .map(move => snapshot.finance?.accounts.find(account => account.id === move.accountId)?.name)
               .filter(Boolean).join(" · ")}</dd>
+          </div>
+        )}
+        {multiAccount(detailTransaction) && (
+          <div>
+            <dt>{locale === "zh-CN" ? "整笔流水" : "Full transaction"}</dt>
+            <dd>{locale === "zh-CN" ? "这里只显示计入收支的部分。请到账户流水查看或删除整笔交易。" :
+              "Only the income or expense portion is shown here. View or delete the whole transaction in account history."}</dd>
           </div>
         )}
         {linkedClaim(detailTransaction) && (
@@ -674,7 +685,7 @@ export function LedgerHome({
           variant="subtle"
           color="red"
           px="xs"
-          disabled={mutation.isPending || !!linkedClaim(detailTransaction)}
+          disabled={mutation.isPending || !!linkedClaim(detailTransaction) || !!multiAccount(detailTransaction)}
           onClick={() => void remove(detailTransaction)}
         >
           <Trash2 size={18} aria-hidden="true" />
@@ -1254,7 +1265,7 @@ export function LedgerHome({
                                   variant="subtle"
                                   color="red"
                                   px="xs"
-                                  disabled={mutation.isPending || !!linkedClaim(tx)}
+                                  disabled={mutation.isPending || !!linkedClaim(tx) || !!multiAccount(tx)}
                                   aria-label={m("deleteRecordLabel", {
                                     name: title,
                                   })}

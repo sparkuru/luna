@@ -305,7 +305,7 @@ export class SQLiteLocalStore implements LocalStore {
         "SELECT payload_version FROM ledger_target_versions WHERE target_id = @target_id",
       )
       .get({ target_id: targetId }) as { payload_version: number } | undefined;
-    return row?.payload_version === 1 || row?.payload_version === 2 || row?.payload_version === 3 || row?.payload_version === 4 || row?.payload_version === 5
+    return row?.payload_version === 1 || row?.payload_version === 2 || row?.payload_version === 3 || row?.payload_version === 4 || row?.payload_version === 5 || row?.payload_version === 6
       ? row.payload_version
       : null;
   }
@@ -376,7 +376,7 @@ export class SQLiteLocalStore implements LocalStore {
     return {
       workspace,
       ...(finance && { finance }),
-      ...(document?.schemaVersion === 5 && {
+      ...(document && document.schemaVersion >= 5 && {
         categoryBudgets: categoryBudgetsForMonth(document, month),
       }),
       conflictCount: projection?.conflicts.length ?? 0,
@@ -1521,7 +1521,7 @@ export class SQLiteLocalStore implements LocalStore {
     const row = this.database
       .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'ledger_target_versions'")
       .get() as { sql?: string } | undefined;
-    if (row?.sql === undefined || /payload_version[^)]*IN\s*\(\s*1\s*,\s*2\s*,\s*3\s*,\s*4\s*,\s*5\s*\)/i.test(row.sql)) return;
+    if (row?.sql === undefined || /payload_version[^)]*IN\s*\(\s*1\s*,\s*2\s*,\s*3\s*,\s*4\s*,\s*5\s*,\s*6\s*\)/i.test(row.sql)) return;
 
     try {
       this.database.transaction(() => {
@@ -1529,7 +1529,7 @@ export class SQLiteLocalStore implements LocalStore {
           ALTER TABLE ledger_target_versions RENAME TO ledger_target_versions_legacy;
           CREATE TABLE ledger_target_versions (
             target_id TEXT PRIMARY KEY NOT NULL,
-            payload_version INTEGER NOT NULL CHECK (payload_version IN (1, 2, 3, 4, 5))
+            payload_version INTEGER NOT NULL CHECK (payload_version IN (1, 2, 3, 4, 5, 6))
           );
           INSERT INTO ledger_target_versions(target_id, payload_version)
             SELECT target_id, payload_version FROM ledger_target_versions_legacy;
@@ -1653,7 +1653,7 @@ export class SQLiteLocalStore implements LocalStore {
 
           CREATE TABLE IF NOT EXISTS ledger_target_versions (
             target_id TEXT PRIMARY KEY NOT NULL,
-            payload_version INTEGER NOT NULL CHECK (payload_version IN (1, 2, 3, 4, 5))
+            payload_version INTEGER NOT NULL CHECK (payload_version IN (1, 2, 3, 4, 5, 6))
           );
 
           CREATE TABLE IF NOT EXISTS migration_lease (

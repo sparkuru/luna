@@ -280,8 +280,8 @@ export async function createApp(options: AppOptions) {
         instanceId: result.instance_id,
         apiVersion: 1,
         limits: LIMITS,
-        ledgerEnvelopeVersions: [1, 2, 3, 4, 5],
-        ledgerPayloadVersions: [1, 2, 3, 4, 5],
+        ledgerEnvelopeVersions: [1, 2, 3, 4, 5, 6],
+        ledgerPayloadVersions: [1, 2, 3, 4, 5, 6],
         attachmentProtocolVersion: 1,
       };
     },

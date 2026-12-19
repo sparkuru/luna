@@ -531,3 +531,26 @@ Negotiate envelope and payload v5 before writing. Keep the previous checkpoint
 on failed upgrades. Verify old fixtures, encrypted attachment restore, conflict
 resolution, inherited totals, both persistence adapters and HTTP downgrade
 rejection with a fresh ETag.
+
+## Currency amounts and dated prices in v6
+
+- Promote only when recording foreign data. Preserve the highest graph version
+  when subsequently editing budgets or ordinary entries. Negotiate v6 before
+  publication. Older readers reject unknown graphs and retain their copies.
+- Currency and precision are invariant across revisions of an account. Only
+  asset accounts may be foreign. Plain postings stay in workspace units.
+  `saveFinance` accepts `open` with currency and precision, `value` with an
+  observed account head, date and positive decimal rate, and the `exchange`
+  and `foreign` variants in `fx-commands.ts`.
+- Exchange stores the sold principal, seller fee, actual debit and credit and
+  principal in base units. For a foreign purchase or income keep the original
+  units, native account amount and booked base amount. These exact ratios
+  determine the historical trade price. Verify signs and matching currencies
+  when decoding. Reject a fee that would round to zero.
+- Valuation quotes are workspace units per native unit, up to 12 fractional
+  digits. Use the latest quote on or before the valuation day. Use integers,
+  rounding once to nearest minor unit with ties away from zero. A missing quote
+  excludes that balance from totals and flags the incomplete result. Avoid
+  repricing historical income, costs or flows.
+- Verify 1,000 SGD sold for 5,380 CNY, 3 SGD fee (16.14 CNY), USD subscription,
+  JPY zero precision, stale price edits, missing quotes and encrypted restore.

@@ -1394,8 +1394,8 @@ export type GetLedgerObjectResponses = {
             name: 'PBKDF2';
             salt: string;
         };
-        payloadSchemaVersion: 1 | 2 | 3 | 4 | 5;
-        version: 1 | 2 | 3 | 4 | 5;
+        payloadSchemaVersion: 1 | 2 | 3 | 4 | 5 | 6;
+        version: 1 | 2 | 3 | 4 | 5 | 6;
     };
 };
 
@@ -1416,8 +1416,8 @@ export type PutLedgerObjectData = {
             name: 'PBKDF2';
             salt: string;
         };
-        payloadSchemaVersion: 1 | 2 | 3 | 4 | 5;
-        version: 1 | 2 | 3 | 4 | 5;
+        payloadSchemaVersion: 1 | 2 | 3 | 4 | 5 | 6;
+        version: 1 | 2 | 3 | 4 | 5 | 6;
     };
     headers: {
         'idempotency-key': string;

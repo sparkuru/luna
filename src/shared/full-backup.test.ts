@@ -180,7 +180,7 @@ test("full backup refuses missing or extra attachment frames", async () => {
   );
 });
 
-for (const version of [4, 5]) test(`v${version} keeps historical finance images and legacy rows in the v2 container`, async () => {
+for (const version of [4, 5, 6]) test(`v${version} keeps historical finance images and legacy rows in the v2 container`, async () => {
   const image = await createEncryptedAttachment(PNG_1X1, workspace.id, "image/png", 1, 1);
   const legacy = seedLedgerDocument(workspace, [fixtureTransaction("legacy")], {});
   const base = upgradeLocalLedger(legacy);
@@ -200,10 +200,20 @@ for (const version of [4, 5]) test(`v${version} keeps historical finance images 
   const edited = appendLedgerRevision(withImage, {
     id: "edit", entityId: value.id, kind: "finance", value: { ...value, attachments: [] },
   });
-  const graph = version === 4 ? edited : appendLedgerRevision(
+  const budget = version === 4 ? edited : appendLedgerRevision(
     { ...edited, schemaVersion: 5 },
     { kind: "budget", entityId: "category:2026-01:expense:0", id: "set-limit", value: "3000" },
   );
+  const graph = version === 6 ? appendLedgerRevision(
+    { ...budget, schemaVersion: 6 },
+    {
+      id: "open-sgd", kind: "account", entityId: "sgd",
+      value: {
+        id: "sgd", name: "Singapore", currency: "SGD", precision: 2, kind: "asset",
+        openingDate: "2026-01-01", openingMinor: "200000", archived: false, valuations: [],
+      },
+    },
+  ) : budget;
   await assert.rejects(encodeFullBackup(graph, [], PASSWORD), errorCode("backup-attachment-missing"));
   const bytes = await encodeFullBackup(graph, [image], PASSWORD);
   assert.equal(new TextDecoder().decode(bytes.subarray(0, 8)), "LUNABK02");

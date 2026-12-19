@@ -409,10 +409,10 @@ test("SQLite authentication, account isolation, CAS, replay, quotas and revocati
         assert.equal(rejected.statusCode, 409, rejected.body);
       },
     );
-    for (const floor of [4, 5]) await t.test(`v${floor} raises the durable floor and fences even current-ETag legacy writers`, async () => {
+    for (const floor of [4, 5, 6]) await t.test(`v${floor} raises the durable floor and fences even current-ETag legacy writers`, async () => {
       const meta = (await app.inject({ url: "/api/v1/meta" })).json();
-      assert.deepEqual(meta.ledgerEnvelopeVersions, [1, 2, 3, 4, 5]);
-      assert.deepEqual(meta.ledgerPayloadVersions, [1, 2, 3, 4, 5]);
+      assert.deepEqual(meta.ledgerEnvelopeVersions, [1, 2, 3, 4, 5, 6]);
+      assert.deepEqual(meta.ledgerPayloadVersions, [1, 2, 3, 4, 5, 6]);
       const previous = await app.inject({ url, headers: auth });
       const candidate = { ...envelope, version: floor, payloadSchemaVersion: floor };
       const upgraded = await put({

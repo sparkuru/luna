@@ -519,7 +519,7 @@ export class WebLedgerApi implements LunaLedgerApi {
     return {
       workspace,
       ...(finance && { finance }),
-      ...(state.ledger?.schemaVersion === 5 && {
+      ...(state.ledger && state.ledger.schemaVersion >= 5 && {
         categoryBudgets: categoryBudgetsForMonth(state.ledger, month),
       }),
       conflictCount: projection?.conflicts.length ?? 0,
@@ -1532,7 +1532,7 @@ function decodeRemotePayloadVersions(value: unknown): Record<string, LedgerDocum
   const result: Record<string, LedgerDocumentSchemaVersion> = {};
   for (const [targetId, version] of Object.entries(value)) {
     validateRemoteTargetId(targetId);
-    if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5)
+    if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5 && version !== 6)
       throw new Error("Invalid browser remote checkpoint version.");
     result[targetId] = version;
   }

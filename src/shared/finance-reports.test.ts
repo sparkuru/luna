@@ -52,3 +52,36 @@ test('monthly closing balances include receivables once, separate cash movements
   assert.equal(corrected[3]!.outflowMinor, '0');
   assert.equal(corrected[5]!.netMinor, '8259999');
 });
+
+test('foreign transaction prices survive revaluation and category budget writes', () => {
+  const date = '2026-02-01';
+  let graph: LedgerDocument = upgradeLocalLedger(seedLedgerDocument(workspace, [], {}));
+  for (const currency of ['SGD', 'CNY']) {
+    graph = applyFinance(graph, { kind: 'open', name: currency, currency, precision: 2, accountKind: 'asset',
+      openingMinor: currency === 'SGD' ? '200000' : '0', openingDate: date });
+  }
+  const account = (currency: string) => projectAccountBook(graph).accounts.find(a => a.currency === currency)!;
+  const fromId = account('SGD').id;
+  const toId = account('CNY').id;
+  assert.equal(account('SGD').baseBalanceMinor, null);
+  const swap = { kind: 'exchange', fromId, toId, date, notes: '', sourceMinor: '100000', receivedMinor: '538000',
+    feeMinor: '300', baseMinor: '538000', category: 'expense:0' };
+  assert.throws(() => applyFinance(graph, { ...swap, baseMinor: '538001' }));
+  graph = applyFinance(graph, swap);
+  graph = applyFinance(graph, { kind: 'foreign', type: 'expense', accountId: toId, date, notes: 'Subscription',
+    originalCurrency: 'USD', originalPrecision: 2, originalMinor: '2000', actualMinor: '14560', baseMinor: '14560', category: 'expense:1' });
+  const quote = { kind: 'value', accountId: fromId, date, headId: account('SGD').headId, rate: '5.4' };
+  graph = applyFinance(graph, quote);
+  assert.throws(() => applyFinance(graph, quote));
+  graph = applyFinance(graph, { ...quote, headId: account('SGD').headId, date: '2026-03-01', rate: '5' });
+  graph = applyFinance(graph, { kind: 'category-budget', month: '2026-02', category: 'expense:1', headIds: [], limitMinor: '20000' });
+  assert.equal(graph.schemaVersion, 6);
+  const finance = projectAccountBook(graph);
+  const months = financeReports({ ...empty, finance, transactions: finance.transactions }, '2026-03').months;
+  assert.equal(months[4]!.netMinor, '1061820');
+  assert.equal(months[5]!.netMinor, '1021940');
+  assert.equal(months[4]!.expenseMinor, '16174');
+  assert.equal(months[4]!.outflowMinor, '554174');
+  assert.equal(months[4]!.inflowMinor, '538000');
+  assert.equal(account('SGD').balanceMinor, '99700');
+});

@@ -19,24 +19,24 @@ function temporaryLedger(t: TestContext) {
   return path.join(directory, 'ledger.sqlite');
 }
 
-test('SQLite v3 checkpoint table migrates without forgetting the target or allowing rollback', (t) => {
+for (const version of [3, 5] as const) test(`SQLite v${version} checkpoint table migrates without forgetting the target or allowing rollback`, (t) => {
   const file = temporaryLedger(t);
   const db = new Database(file);
   db.exec(`CREATE TABLE ledger_target_versions (
     target_id TEXT PRIMARY KEY NOT NULL,
-    payload_version INTEGER NOT NULL CHECK (payload_version IN (1, 2, 3))
+    payload_version INTEGER NOT NULL CHECK (payload_version IN (${[1, 2, 3, 4, 5].slice(0, version).join(', ')}))
   );
-  INSERT INTO ledger_target_versions VALUES ('s3:old', 3);`);
+  INSERT INTO ledger_target_versions VALUES ('s3:old', ${version});`);
   db.close();
   const first = new SQLiteLocalStore(file);
   try {
-    assert.equal(first.getRemotePayloadVersion('s3:old'), 3);
-    first.setRemotePayloadVersion('s3:old', 4);
-    first.setRemotePayloadVersion('s3:old', 3);
+    assert.equal(first.getRemotePayloadVersion('s3:old'), version);
+    first.setRemotePayloadVersion('s3:old', 6);
+    first.setRemotePayloadVersion('s3:old', version);
   } finally { first.close(); }
   const reopened = new SQLiteLocalStore(file);
   t.after(() => reopened.close());
-  assert.equal(reopened.getRemotePayloadVersion('s3:old'), 4);
+  assert.equal(reopened.getRemotePayloadVersion('s3:old'), 6);
 });
 
 function withAccounts(graph: LedgerDocument) {

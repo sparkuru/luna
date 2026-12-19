@@ -180,7 +180,7 @@ export function TransactionDialog({
   const isMobileSurface = getClientSurface() === "mobile";
   const original = entry.transaction;
   const zh = app.locale === "zh-CN";
-  const activeAccounts = snapshot.finance?.accounts.filter(account => !account.archived) ?? [];
+  const activeAccounts = snapshot.finance?.accounts.filter(account => !account.archived && account.currency === workspace.currency) ?? [];
   const source = original?.financeHeadId
     ? snapshot.finance?.entries.find(item => item.id === original.id && item.headId === original.financeHeadId)
     : undefined;

@@ -25,7 +25,7 @@ export function Claims({ book }: { book: FinanceSnapshot }) {
   const { precision, currency } = snapshot.workspace!;
   const money = (amount: string) =>
     formatMoney(locale, amount, currency, precision);
-  const active = book.accounts.filter((a) => !a.archived);
+  const active = book.accounts.filter((a) => !a.archived && a.currency === currency);
   const assets = active.filter((a) => a.kind === "asset");
   const receivable = active.filter((a) => a.kind === "receivable");
   const debts = active.filter((a) => a.kind === "liability");

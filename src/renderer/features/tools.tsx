@@ -1092,7 +1092,8 @@ export function LedgerTools({
                                 ]
                               : head.kind === "account"
                                 ? [
-                                    ["accountName", head.value.name],
+                                    ["accountName", [head.value.name, ...(head.value.valuations ?? []).map(v =>
+                                      v.date + " · 1 " + head.value.currency + " = " + v.rate + " " + workspace.currency)].join("\n")],
                                     ["type", m(head.value.kind)],
                                     ["date", formatDate(app.locale, head.value.openingDate)],
                                     ["opening", formatMoney(app.locale, head.value.openingMinor, head.value.currency, head.value.precision)],
@@ -1101,9 +1102,13 @@ export function LedgerTools({
                                 : head.kind === "finance"
                                   ? [
                                       ["date", formatDate(app.locale, head.value.date)],
-                                      ["movements", head.value.movements.map(row =>
-                                        `${row.accountName ?? row.accountId} · ${money(row.amountMinor)}`
-                                      ).join("\n")],
+                                      ["movements", head.value.movements.map(row => {
+                                        const account = app.snapshot.finance?.accounts.find(a => a.id === row.accountId);
+                                        const amount = account
+                                          ? formatMoney(app.locale, row.amountMinor, account.currency, account.precision)
+                                          : row.amountMinor + (app.locale === "zh-CN" ? "（最小单位）" : " (minor units)");
+                                        return (row.accountName ?? row.accountId) + " · " + amount;
+                                      }).join("\n")],
                                       ["splits", head.value.splits.map(row =>
                                         `${row.category} · ${money(row.amountMinor)}`
                                       ).join("\n")],

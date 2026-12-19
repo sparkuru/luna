@@ -1,3 +1,4 @@
+import { FxPanel, FxDetails } from "./fx";
 import { Claims } from "./claims";
 import { isSettlement } from "../../shared/claims";
 import { Button, Group, Select, Stack, Text, TextInput } from "@mantine/core";
@@ -50,7 +51,7 @@ export function AccountBook() {
   const money = (n: string) => formatMoney(locale, n, currency, precision);
   const book = snapshot.finance;
   const accounts = book?.accounts ?? [];
-  const active = accounts.filter((a) => !a.archived);
+  const active = accounts.filter((a) => !a.archived && a.currency === currency);
   const choices = active.map((a) => ({ value: a.id, label: a.name }));
   const selected = accounts.find((a) => a.id === focus);
   const kinds = {
@@ -187,8 +188,8 @@ export function AccountBook() {
       {book?.incomplete && (
         <Text role="alert">
           {t(
-            "Unresolved conflicts make these balances incomplete.",
-            "存在未解决的冲突，余额不完整。",
+            "Some balances are incomplete. Check conflicts and missing valuations.",
+            "余额不完整，请检查冲突和缺失的估值。",
           )}
         </Text>
       )}
@@ -370,16 +371,36 @@ export function AccountBook() {
         </form>
       )}
       {problem && <Text role="alert">{problem}</Text>}
+      <FxPanel />
       {book && <Claims book={book} />}
       {accounts.map((a) => (
         <Stack key={a.id} gap="xs" className={styles.item!} data-account={a.id}>
           <Text fw={600}>
-            {a.name} · {money(a.balanceMinor)}
+            {a.name} ·{" "}
+            {formatMoney(locale, a.balanceMinor, a.currency, a.precision)}
           </Text>
           <Text size="sm">
             {kinds[a.kind]} · {a.openingDate} · {t("Opening", "期初")}{" "}
-            {money(a.openingMinor)} {a.archived && t("Archived", "已归档")}
+            {formatMoney(locale, a.openingMinor, a.currency, a.precision)}{" "}
+            {a.archived && t("Archived", "已归档")}
           </Text>
+          {a.currency !== currency && (
+            <Text size="sm">
+              {a.currency} ·{" "}
+              {a.baseBalanceMinor == null
+                ? t(
+                    "Missing rate · excluded from net worth",
+                    "缺少汇率，未计入净资产",
+                  )
+                : money(a.baseBalanceMinor)}
+              {a.valuations?.map((v) => (
+                <span key={v.date}>
+                  {" "}
+                  · {v.date} · 1 {a.currency} = {v.rate} {currency}
+                </span>
+              ))}
+            </Text>
+          )}
           <Group>
             <Button
               variant="light"
@@ -389,8 +410,13 @@ export function AccountBook() {
               {t("History", "流水")}
             </Button>
             {!mode && a.archived && (
-              <Button variant="outline" disabled={busy}
-                onClick={() => save({ kind: "reopen", accountId: a.id, headId: a.headId })}>
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  save({ kind: "reopen", accountId: a.id, headId: a.headId })
+                }
+              >
                 {t("Reopen account", "恢复账户")}
               </Button>
             )}
@@ -430,6 +456,7 @@ export function AccountBook() {
                 const linked = book?.claims.find((c) => c.originId === e.id);
                 const settlement = isSettlement(e.id);
                 const transfer =
+                  !e.fx &&
                   !e.splits.length &&
                   e.movements.length === 2 &&
                   !adjustment &&
@@ -446,14 +473,22 @@ export function AccountBook() {
                           : BigInt(change.amountMinor) > 0
                             ? t("Inflow", "流入")
                             : t("Outflow", "流出")}{" "}
-                      {peer?.name} · {money(change.amountMinor)}
+                      {peer?.name} ·{" "}
+                      {formatMoney(
+                        locale,
+                        change.amountMinor,
+                        a.currency,
+                        a.precision,
+                      )}
                     </Text>
+                    {e.fx && <FxDetails entry={e} />}
                     {e.notes && <Text>{e.notes}</Text>}
                     {!mode &&
                       !a.archived &&
                       !settlement &&
                       !linked?.settlementIds.length &&
-                      (adjustment ||
+                      (e.fx ||
+                        adjustment ||
                         ((transfer || (linked && e.movements.length > 1)) &&
                           peer &&
                           !peer.archived)) &&
@@ -479,7 +514,12 @@ export function AccountBook() {
                                     a.name,
                                     peer?.name,
                                     e.date,
-                                    money(change.amountMinor),
+                                    formatMoney(
+                                      locale,
+                                      change.amountMinor,
+                                      a.currency,
+                                      a.precision,
+                                    ),
                                     t(
                                       "Delete this entire entry?",
                                       "确认删除整笔流水？",

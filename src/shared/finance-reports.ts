@@ -1,3 +1,4 @@
+import { convertBalance, feeInBase } from './fx';
 import { ADJUSTMENT_ID } from './account-book';
 import { calculateMonthlySummary, decodeMonth, previousMonth, type AppSnapshot } from './domain';
 
@@ -17,16 +18,28 @@ function closingBalances(snapshot: AppSnapshot, month: string) {
       const delta = BigInt(movement.amountMinor);
       balances.set(movement.accountId, balance + delta);
       if (posted === month && !adjustment) {
-        if (delta > 0n) inflow += delta;
-        else outflow -= delta;
+        // Record flows at transaction value, independent of later valuation quotes.
+        const fx = entry.fx;
+        const fee = fx?.kind === 'exchange' && delta < 0n
+          ? BigInt(feeInBase(fx.sourceMinor, fx.feeMinor, fx.baseMinor)) : 0n;
+        if (delta > 0n) inflow += fx ? BigInt(fx.baseMinor) : delta;
+        else outflow += fx ? BigInt(fx.baseMinor) + fee : -delta;
       }
     }
   }
   let assets = 0n;
   let liabilities = 0n;
   let receivable = 0n;
+  const missingRates: string[] = [];
   for (const account of accounts) {
-    const balance = balances.get(account.id)!;
+    const native = balances.get(account.id)!;
+    const converted = snapshot.workspace && account.currency !== snapshot.workspace.currency
+      ? convertBalance(account, String(native), snapshot.workspace.precision, month + '-31') : String(native);
+    if (converted === null) {
+      missingRates.push(account.name);
+      continue;
+    }
+    const balance = BigInt(converted);
     if (balance < 0n) liabilities -= balance;
     else {
       assets += balance;
@@ -36,7 +49,7 @@ function closingBalances(snapshot: AppSnapshot, month: string) {
   return {
     assetsMinor: String(assets), liabilitiesMinor: String(liabilities), receivableMinor: String(receivable),
     netMinor: String(assets - liabilities), inflowMinor: String(inflow), outflowMinor: String(outflow),
-    incomplete: !!snapshot.finance?.incomplete || !!snapshot.conflictCount,
+    missingRates, incomplete: missingRates.length > 0 || !!snapshot.conflictCount,
   };
 }
 

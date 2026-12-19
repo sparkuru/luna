@@ -200,6 +200,9 @@ export function FinanceReports() {
           .map((row) => (
             <Stack key={row.month} gap={4} data-finance-month={row.month}>
               <Divider />
+              {row.missingRates.length > 0 && (
+                <Text size="sm">{t("Excluded without a rate", "缺少汇率，未计入")} · {row.missingRates.join("、")}</Text>
+              )}
               <Text fw={600}>
                 {formatMonth(locale, row.month)} · {t("Net worth", "净资产")}{" "}
                 {money(row.netMinor)}
