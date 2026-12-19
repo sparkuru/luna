@@ -4,30 +4,32 @@ import {
   Group,
   NativeSelect,
   SimpleGrid,
+  SegmentedControl,
   Stack,
   Text,
   TextInput,
   Title,
 } from "@mantine/core";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { decimalToMinorUnits, formatMinorMagnitude } from "../../shared/domain";
-import { financeReports } from "../../shared/finance-reports";
+import type { financeReports } from "../../shared/finance-reports";
 import { useApp, useLocalWrite } from "../data/local";
 import { formatMoney, formatMonth } from "../i18n";
 import { labelCategory } from "../category-display";
 import styles from "./finance-reports.module.css";
 
-export function FinanceReports() {
+export function FinanceReports({ report, navigate }: {
+  report: ReturnType<typeof financeReports>;
+  navigate(to: string): void;
+}) {
   const app = useApp();
   const { snapshot, month, locale, message: m } = app;
   const t = (en: string, zh: string) => (locale === "zh-CN" ? zh : en);
   const { currency, precision } = snapshot.workspace!;
   const money = (amount: string) =>
     formatMoney(locale, amount, currency, precision);
-  const { categories, months } = useMemo(
-    () => financeReports(snapshot, month),
-    [snapshot, month],
-  );
+  const { categories, months } = report;
+  const [view, setView] = useState("balance");
   const choices = (snapshot.categories ?? []).filter(
     (c) => c.type === "expense" && ((c.enabled && !c.deletedAt) ||
       categories.some(row => row.category === c.id && row.limitMinor !== null)),
@@ -186,7 +188,21 @@ export function FinanceReports() {
           "月末资产包含应收款。内部转账只影响账户流水。",
         )}
       </Text>
-      {months.some((row) => row.incomplete) && (
+      <SegmentedControl
+        fullWidth
+        value={view}
+        onChange={setView}
+        data={[
+          { value: "balance", label: t("Month-end", "月末资产") },
+          { value: "flow", label: t("Monthly flows", "月内收支") },
+        ]}
+      />
+      {view === "balance" && months.some((row) => row.missingRates.length > 0) && (
+        <Button id="trend-accounts" variant="light" onClick={() => navigate("/settings/funds")}>
+          {t("Review account rates", "查看账户估值")}
+        </Button>
+      )}
+      {!!snapshot.conflictCount && (
         <Text role="status">
           {t(
             "Some records are unresolved. Totals may be incomplete.",
@@ -194,37 +210,33 @@ export function FinanceReports() {
           )}
         </Text>
       )}
-      <SimpleGrid cols={{ base: 1, md: 2 }}>
-        {[...months]
-          .sort((a, b) => b.month.localeCompare(a.month))
-          .map((row) => (
-            <Stack key={row.month} gap={4} data-finance-month={row.month}>
-              <Divider />
+      {[...months].reverse().map((row) => (
+        <Stack key={row.month} gap={4} data-finance-month={row.month}>
+          <Divider />
+          <Group justify="space-between">
+            <Text fw={600}>{formatMonth(locale, row.month)}</Text>
+            {view === "balance" && (
+              <Text fw={600}>{t("Net worth", "净资产")} {money(row.netMinor)}</Text>
+            )}
+          </Group>
+          {view === "balance" ? (
+            <>
+              <Text size="sm">
+                {t("Assets", "资产")} {money(row.assetsMinor)} · {t("Debt", "负债")} {money(row.liabilitiesMinor)}
+              </Text>
+              <Text size="sm">{t("Including receivables", "其中应收")} {money(row.receivableMinor)}</Text>
               {row.missingRates.length > 0 && (
-                <Text size="sm">{t("Excluded without a rate", "缺少汇率，未计入")} · {row.missingRates.join("、")}</Text>
+                <Text size="sm">{t("Excluded from net worth without a rate", "缺少汇率，未计入净资产")} · {row.missingRates.join("、")}</Text>
               )}
-              <Text fw={600}>
-                {formatMonth(locale, row.month)} · {t("Net worth", "净资产")}{" "}
-                {money(row.netMinor)}
-              </Text>
-              <Text size="sm">
-                {t("Assets", "资产")} {money(row.assetsMinor)} ·{" "}
-                {t("Debt", "负债")} {money(row.liabilitiesMinor)}
-              </Text>
-              <Text size="sm">
-                {t("Receivables", "应收")} {money(row.receivableMinor)}
-              </Text>
-              <Text size="sm">
-                {t("Income", "收入")} {money(row.incomeMinor)} ·{" "}
-                {t("Spending", "支出")} {money(row.expenseMinor)}
-              </Text>
-              <Text size="sm">
-                {t("Inflow", "流入")} {money(row.inflowMinor)} ·{" "}
-                {t("Outflow", "流出")} {money(row.outflowMinor)}
-              </Text>
-            </Stack>
-          ))}
-      </SimpleGrid>
+            </>
+          ) : (
+            <>
+              <Text>{t("Income", "收入")} {money(row.incomeMinor)} · {t("Spending", "支出")} {money(row.expenseMinor)}</Text>
+              <Text size="sm">{t("Inflow", "账户流入")} {money(row.inflowMinor)} · {t("Outflow", "账户流出")} {money(row.outflowMinor)}</Text>
+            </>
+          )}
+        </Stack>
+      ))}
     </Stack>
   );
 }

@@ -538,6 +538,7 @@ export function App() {
           ) : workspace && snapshotForContext.summary ? (
             primarySection === "statistics" ? (
               <Statistics
+                navigate={goto}
                 period={search.period ?? "month"}
                 anchor={search.anchor ?? defaultStatisticsAnchor(month)}
                 type={statisticsType}
@@ -556,6 +557,7 @@ export function App() {
               />
             ) : primarySection === "budget" ? (
               <BudgetEditor
+                navigate={goto}
                 key={`${workspace.id}:${month}`}
                 web={isWebSurface}
                 changeMonth={setMonth}
@@ -569,6 +571,7 @@ export function App() {
                 <Categories />
               ) : settingsSubpage === "budget" ? (
                 <BudgetEditor
+                  navigate={goto}
                   key={`${workspace.id}:${month}`}
                   web={isWebSurface}
                   changeMonth={setMonth}

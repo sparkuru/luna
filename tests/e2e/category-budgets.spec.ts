@@ -43,10 +43,19 @@ test("category limits track each split while month-end wealth excludes unlinked 
   await expect(
     page.locator('[data-finance-month="' + month + '"]'),
   ).toContainText("82,600.00");
+  await expect(page.locator("#budget-remaining")).toContainText("414.00");
+  await page.getByText("Monthly flows", { exact: true }).click();
+  await expect(page.locator("[data-finance-month]").first()).toContainText("586.00");
+  await page.locator("#budget-statistics").click();
+  await page.locator("#statistics-budget").click();
+  await expect(page.locator("[data-finance-month]").first()).toHaveAttribute("data-finance-month", month);
   const select = page.locator("#category-budget-select");
   const input = page.locator("#category-budget-input");
   const first = page.locator('[data-budget-category="expense:0"]');
   await select.selectOption("expense:0");
+  await input.fill("200");
+  await page.locator("#category-budget-save").click();
+  await expect(page.locator('[data-over-limit="expense:0"]')).toContainText("36.00");
   await input.fill("250");
   await page.locator("#category-budget-save").click();
   await expect(first).toContainText("250.00");

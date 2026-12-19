@@ -103,3 +103,7 @@
   margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
 }
+
+.limitEditor {
+  margin-top: var(--space-4);
+}

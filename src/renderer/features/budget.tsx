@@ -1,3 +1,4 @@
+import { financeReports } from "../../shared/finance-reports";
 import { FinanceReports } from "./finance-reports";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -22,6 +23,8 @@ import {
 } from "../data/local";
 import {
   ActionIcon,
+  Group,
+  Text,
   Button,
   NativeSelect,
   Progress,
@@ -36,9 +39,11 @@ import {
 import { labelCategories, labelCategory } from "../category-display";
 import { getClientSurface } from "../client-surface";
 export function BudgetEditor({
+  navigate,
   web = false,
   changeMonth,
 }: {
+  navigate(to: string): void;
   web?: boolean;
   changeMonth(month: string): void;
 }) {
@@ -123,6 +128,31 @@ export function BudgetEditor({
       setError({ message: app.errorMessage(e) });
     }
   }
+  const report = useMemo(() => financeReports(snapshot, month), [snapshot, month]);
+  const overview = (
+    <>
+      <Group justify="space-between">
+        {!mobile && summary.budgetRemainingMinor !== null && (
+          <Text id="budget-remaining" fw={700} c={parseMinorUnits(summary.budgetRemainingMinor) < 0n ? "red" : "inherit"}>
+            {m(parseMinorUnits(summary.budgetRemainingMinor) < 0n ? "budgetOver" : "budgetRemaining")} · {money(absoluteMinor(summary.budgetRemainingMinor).toString())}
+          </Text>
+        )}
+        <Button id="budget-statistics" variant="subtle" onClick={() => navigate("/statistics")}>
+          {m("statisticsNav")}
+        </Button>
+      </Group>
+      {report.categories.map((row) => {
+        if (row.conflict || row.limitMinor === null) return null;
+        const over = BigInt(row.spentMinor) - BigInt(row.limitMinor);
+        return over > 0n && (
+          <Group key={row.category} justify="space-between" data-over-limit={row.category}>
+            <Text fw={600}>{labelCategory(snapshot.categories, row.category)}</Text>
+            <Text c="red">{m("budgetOver")} · {money(String(over))}</Text>
+          </Group>
+        );
+      })}
+    </>
+  );
   return (
     <section
       className="panel budget-panel"
@@ -179,6 +209,7 @@ export function BudgetEditor({
           </fieldset>
         )}
       </div>
+      {!mobile && overview}
       {mobile && (
         <>
           <fieldset
@@ -238,6 +269,7 @@ export function BudgetEditor({
                 {budgetProgress}
               </>
             )}
+            {overview}
             {!editorOpen && (
               <Button
                 id="open-budget-editor"
@@ -265,7 +297,7 @@ export function BudgetEditor({
         </>
       )}
       <div
-        className={mobile ? "mobile-budget-editor" : undefined}
+        className={mobile ? "mobile-budget-editor" : styles.limitEditor}
         hidden={mobile && !editorOpen}
       >
         <form
@@ -277,7 +309,6 @@ export function BudgetEditor({
         >
           <div className="field">
             <label
-              className={mobile ? undefined : "visually-hidden"}
               htmlFor="budget-input"
             >
               {m("monthlyLimit")}
@@ -309,7 +340,7 @@ export function BudgetEditor({
           {m("removeLimitHelp")}
         </span>
       </div>
-      <FinanceReports key={month} />
+      <FinanceReports key={month} report={report} navigate={navigate} />
     </section>
   );
 }
@@ -354,6 +385,7 @@ export function Statistics({
   period,
   anchor,
   type,
+  navigate,
   web = false,
   onPeriodChange,
   onAnchorChange,
@@ -363,6 +395,7 @@ export function Statistics({
   period: StatisticsPeriod;
   anchor: string;
   type: "income" | "expense";
+  navigate(to: string): void;
   web?: boolean;
   onPeriodChange(period: StatisticsPeriod): void;
   onAnchorChange(anchor: string): void;
@@ -760,6 +793,11 @@ export function Statistics({
           </div>
         )}
       </div>
+      <Group justify="flex-end">
+        <Button id="statistics-budget" variant="subtle" onClick={() => navigate("/budget")}>
+          {m("budgetNav")} · {formatMonth(locale, anchor.slice(0, 7))}
+        </Button>
+      </Group>
       <div className="statistics-toolbar">
         <div
           className={styles.choices}
