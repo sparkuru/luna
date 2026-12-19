@@ -1,6 +1,6 @@
 # P0 执行顺序
 
-1. 核对前置阶段（无）与当前代码，按[父计划](../12-17-personal-finance/implement.md)补齐启动检查。
+1. 核对前置阶段（无）与当前代码，按[父计划](../../../12-17-personal-finance/implement.md)补齐启动检查。
 2. 先列格式和容量限制，再固定合成样本与预期值，最后验证恢复及失败保护。
 3. 针对 src/shared/full-backup.ts、ledger-sync.ts 执行父计划的分层检查及 `git diff --check`。记录以下验收结果和未测边界。
 

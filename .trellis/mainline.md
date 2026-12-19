@@ -2,11 +2,11 @@
 
 ## 2026-12-19 启动 P0
 
-规划与用户更新的 Trellis 0.6.17 已合并提交于 `0f8079d`。按用户确认启动 [P0 旧账兼容与恢复基线](tasks/12-17-finance-compat/prd.md)，按用户要求直接在主分支 `moonlight` 上作业。仅使用合成数据，P1–P7 仍待启动。
+规划与用户更新的 Trellis 0.6.17 已合并提交于 `0f8079d`。按用户确认启动 [P0 旧账兼容与恢复基线](tasks/archive/2026-12/12-17-finance-compat/prd.md)，按用户要求直接在主分支 `moonlight` 上作业。仅使用合成数据，P1–P7 仍待启动。
 
 ## 2026-12-17 个人资产管理规划
 
-用户授权整理[五轮文字问答](../docs/README.md)并建立[父任务与 P0–P7 子任务](tasks/12-17-personal-finance/prd.md)。九项均为 planning，按 guided 推进。首项为[旧账兼容与恢复基线](tasks/12-17-finance-compat/prd.md)。本次不启动实施、不导入真实数据、不发布。
+用户授权整理[五轮文字问答](../docs/README.md)并建立[父任务与 P0–P7 子任务](tasks/12-17-personal-finance/prd.md)。九项均为 planning，按 guided 推进。首项为[旧账兼容与恢复基线](tasks/archive/2026-12/12-17-finance-compat/prd.md)。本次不启动实施、不导入真实数据、不发布。
 
 ## 2026-12-17 Web 账单与统计精修
 
