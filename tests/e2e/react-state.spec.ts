@@ -811,7 +811,7 @@ test("new transactions use today from a historical month and edits keep their or
   );
 
   await page.locator("#primary-record").click();
-  await expect(page.locator("#transaction-date")).toHaveValue(today);
+  await expect(page.locator("#transaction-date")).toHaveText(today);
   await page.locator("#close-transaction").click();
 
   const row = page.locator(".transaction-item").filter({
@@ -822,7 +822,7 @@ test("new transactions use today from a historical month and edits keep their or
   await row
     .getByRole("button", { name: "Edit Historical date record", exact: true })
     .click();
-  await expect(page.locator("#transaction-date")).toHaveValue(originalDate);
+  await expect(page.locator("#transaction-date")).toHaveText(originalDate);
 });
 
 test("empty regex mode keeps the unfiltered ledger visible", async ({ page }) => {

@@ -91,7 +91,7 @@ test('empty ledger makes the next record obvious and saves a focused expense', a
   await openEntry(page, 'expense');
   await expect(page.locator('#transaction-advanced-toggle')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#transaction-date')).toBeVisible();
-  await expect(page.locator('#transaction-date')).toHaveValue(today);
+  await expect(page.locator('#transaction-date')).toHaveText(today);
   await expect(page.locator('#transaction-type')).toHaveValue('expense');
   await chooseCategory(page, 'Food');
   page.once('dialog', async (dialog) => {

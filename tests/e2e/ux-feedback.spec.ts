@@ -33,7 +33,7 @@ for (const locale of ['en', 'zh-CN'] as const) {
     await expect(page.locator('#workspace-name')).toHaveAttribute('aria-invalid', 'false');
   });
 
-  test(`${locale}: entry errors focus amount, category and date without losing the draft`, async ({ page }) => {
+  test(`${locale}: entry errors focus amount and category while the selected date stays protected`, async ({ page }) => {
     await welcome(page, locale);
     await createLedger(page);
     await page.locator('#primary-record').click();
@@ -48,12 +48,12 @@ for (const locale of ['en', 'zh-CN'] as const) {
     await page.locator('#category-options .category-option').first().click();
     await expect(page.locator('#transaction-alert')).toBeEmpty();
     await expect(page.locator('#choose-category')).toHaveAttribute('aria-invalid', 'false');
-    await page.locator('#transaction-date').fill('');
-    await page.locator('#save-transaction').click();
-    await expectFieldError(page.locator('#transaction-date'), 'transaction-alert');
-    await page.locator('#transaction-date').fill('2026-09-23');
-    await expect(page.locator('#transaction-alert')).toBeEmpty();
-    await expect(page.locator('#transaction-date')).toHaveAttribute('aria-invalid', 'false');
+    await page.locator('#split-entry').click();
+    const date = page.locator('#transaction-date');
+    const original = await date.innerText();
+    await date.press('Backspace');
+    await expect(date).toHaveText(original);
+    await page.locator('#single-entry').click();
     await expect(page.locator('#transaction-amount')).toHaveValue('12.50');
   });
 

@@ -228,13 +228,11 @@ for (const locale of ["en", "zh-CN"] as const) {
     await page.locator("#primary-record").click();
     const dialog = page.locator("#transaction-dialog");
     const date = dialog.locator("#transaction-date");
-    await date.fill("2026-09-28");
-    await expect(date).toHaveValue("2026-09-28");
-    await expect(date).toHaveAttribute("data-dates-input", "true");
+    const month = (await date.innerText()).slice(0, 7);
+    await expect(date).toHaveRole("button");
     await date.click();
-    await expect(page.locator("[data-dates-dropdown]")).toContainText(locale === "zh-CN" ? "2026年9月" : "September 2026");
-    await page.locator('[data-dates-dropdown] [aria-label="2026-09-27"]').click();
-    await expect(date).toHaveValue("2026-09-27");
+    await page.locator(`[data-dates-dropdown] [aria-label="${month}-27"]`).click();
+    await expect(date).toHaveText(`${month}-27`);
     await date.evaluate((input) => input.blur());
     await testInfo.attach("narrow-web-entry-date-and-close", {
       body: await page.screenshot(),

@@ -1,7 +1,7 @@
 import styles from "./transaction-date.module.css";
 import { useState } from "react";
 import { useMediaQuery } from "@mantine/hooks";
-import { DateInput } from "@mantine/dates";
+import { DateInput, DatePickerInput } from "@mantine/dates";
 import { CalendarDays } from "lucide-react";
 import { isLocalDate } from "../../shared/domain";
 import { getClientSurface } from "../client-surface";
@@ -17,12 +17,13 @@ interface TransactionDateProps {
   error: boolean;
   feedback: string;
   required?: boolean;
+  selectionOnly?: boolean;
   min?: string;
   max?: string;
 }
 
 export function TransactionDate({
-  id, name, label, value, onChange, error, feedback, required = false, min, max,
+  id, name, label, value, onChange, error, feedback, required = false, selectionOnly = false, min, max,
 }: TransactionDateProps) {
   const { locale, message: m } = useApp();
   const surface = getClientSurface();
@@ -34,6 +35,34 @@ export function TransactionDate({
     "data-empty": !value,
     attributes: { input: { "aria-describedby": feedback } },
   };
+  const calendar = {
+    size: compact ? "sm" : "md",
+    locale: locale === "zh-CN" ? "zh-cn" : "en",
+    monthLabelFormat: locale === "zh-CN" ? "YYYY年M月" : "MMMM YYYY",
+    ariaLabels: {
+      previousMonth: m("previousMonth"), nextMonth: m("nextMonth"),
+      previousYear: m("previousYear"), nextYear: m("nextYear"),
+      previousDecade: m("previousDecade"), nextDecade: m("nextDecade"),
+    },
+    valueFormat: "YYYY-MM-DD",
+    rightSection: <CalendarDays size={18} aria-hidden="true" />,
+    rightSectionPointerEvents: "none",
+    classNames: { input: styles.input! },
+  } as const;
+  if (selectionOnly && surface !== "mobile") {
+    return (
+      <DatePickerInput
+        {...props}
+        {...calendar}
+        value={validDate}
+        allowDeselect={false}
+        clearable={false}
+        popoverProps={{ position: "bottom", shadow: "md", zIndex: 400, returnFocus: true }}
+        getDayProps={day => ({ "aria-label": day })}
+        onChange={next => { if (next) onChange(next); }}
+      />
+    );
+  }
   if (surface !== "web") {
     return (
       <DateField
@@ -51,15 +80,7 @@ export function TransactionDate({
   return (
     <DateInput
       {...props}
-      size={compact ? "sm" : "md"}
-      locale={locale === "zh-CN" ? "zh-cn" : "en"}
-      monthLabelFormat={locale === "zh-CN" ? "YYYY年M月" : "MMMM YYYY"}
-      ariaLabels={{
-        previousMonth: m("previousMonth"), nextMonth: m("nextMonth"),
-        previousYear: m("previousYear"), nextYear: m("nextYear"),
-        previousDecade: m("previousDecade"), nextDecade: m("nextDecade"),
-      }}
-      valueFormat="YYYY-MM-DD"
+      {...calendar}
       dateParser={(text) => isLocalDate(text) ? text : null}
       value={validDate}
       defaultDate={validDate ?? min ?? new Date()}
@@ -71,8 +92,6 @@ export function TransactionDate({
         if (!isLocalDate(raw)) onChange(raw);
       }}
       data-mantine-stop-propagation={opened || undefined}
-      rightSection={<CalendarDays size={18} aria-hidden="true" />}
-      rightSectionPointerEvents="none"
       aria-expanded={opened}
       popoverProps={{ opened, onChange: setOpened, position: "bottom", shadow: "md", zIndex: 400 }}
       onClick={() => setOpened(true)}
@@ -94,7 +113,6 @@ export function TransactionDate({
         onClick: () => setOpened(false),
       })}
       onChange={(next) => onChange(next ?? "")}
-      classNames={{ input: styles.input! }}
     />
   );
 }

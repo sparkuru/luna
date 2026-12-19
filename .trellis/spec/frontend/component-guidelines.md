@@ -447,29 +447,19 @@ localized error association, and keyboard-sized target.
 
 ### Date Picker and Calculator Presentation
 
-The transaction and ledger-filter dates remain real, labelled
-`input[type="date"]` controls with ISO values; the transaction field keeps its
-stable `#transaction-date` ID. When the product wants every pointer location
-in the field to open the calendar, capture the field's pointer-down,
-feature-detect `showPicker()`, and invoke it with the input as the receiver.
-Only after that call succeeds should the pointer default be cancelled; when
-the API is absent or rejects activation, leave the native input path available
-as the fallback. This prevents Chromium's year/month/day segment selection
-from becoming the visible primary click behavior without replacing keyboard
-editing or native validation. Use the shared `DateField` primitive through
-`Field` so the transaction and filter forms cannot drift.
+For single and split entry on Web and Electron, keep `#transaction-date`
+as a labelled Mantine DatePickerInput button. The entire surface opens the
+calendar. Support Enter and Escape, restore focus, and keep the required
+date selected. Show and persist the local YYYY-MM-DD value without timezone
+conversion. Typing, pasting or clearing must not change the selected day.
+Keep filter range fields independently editable.
 
-On the explicit mobile surface and narrow Web viewports below 768px, the
-transaction date paints a visible, `aria-hidden` `YYYY/MM/DD` value over the
-native input's locale-dependent date segments. Derive this text from the ISO
-value without converting through a timezone-sensitive `Date`; explicitly show
-the projection in both surface styles and keep it above the input's date text.
-Keep the input labelled, focusable, pointer-active, and at least 48px so its
-native/browser picker, keyboard editing, validation, and ISO save value remain
-authoritative. Test projection visibility and inspect rendered pixels; DOM text
-alone does not prove which date segments users see. Keep desktop Web and
-Electron's native date display unchanged, and leave the calendar indicator
-visible.
+On the explicit Android surface, keep the native date picker. Open it from
+the full field using showPicker() when supported. Only cancel pointer defaults
+after successful activation. Keep the native input labelled and focusable,
+at least 48px high, with the calendar indicator visible. Derive the visible
+aria-hidden YYYY/MM/DD projection from the local ISO value, positioned above
+the native segments with pointer events disabled.
 
 The optional calculator uses the shared `displayAmount` projection for its
 result. Render that projection directly in a prominent, right-aligned display

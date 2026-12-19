@@ -166,24 +166,16 @@ test("date field opens the themed calendar from the whole surface and preserves 
     await expect(date).toBeFocused();
   }
 
-  const selectedDate = await page.evaluate(() => {
-    const date = new Date();
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
-      date.getDate(),
-    ).padStart(2, "0")}`;
-  });
-  await date.fill(selectedDate);
-  await expect(date).toHaveValue(selectedDate);
+  await expect(date).toHaveRole("button");
+  const initial = await date.innerText();
+  await date.press("2");
+  await expect(date).toHaveText(initial);
+  const selectedDate = initial.slice(0, 8) + (initial.endsWith("12") ? "13" : "12");
+  await date.press("Enter");
+  await page.locator(`[data-dates-dropdown] [aria-label="${selectedDate}"]`).click();
+  await expect(date).toHaveText(selectedDate);
   await page.locator("#transaction-amount").fill("12.34");
   await chooseCategory(page, "Food");
-  await date.fill("2026-02-30");
-  await date.blur();
-  await expect(date).toHaveValue("2026-02-30");
-  await page.locator("#save-transaction").click();
-  await expect(page.locator("#transaction-alert")).not.toBeEmpty();
-  await expect(date).toBeVisible();
-  await date.fill(selectedDate);
-  await date.blur();
   await page.locator("#save-transaction").click();
   await expect(page.locator("#transaction-list-region")).toContainText("12.34");
   await expect

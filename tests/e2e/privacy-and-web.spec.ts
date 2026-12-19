@@ -1,8 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const currentMonth = new Date().toISOString().slice(0, 7);
-const currentDate = `${currentMonth}-${new Date().getUTCDate().toString().padStart(2, '0')}`;
-
 async function createWorkspaceWithRecords(page: Page): Promise<void> {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Create a ledger' })).toBeVisible();
@@ -19,7 +16,6 @@ async function createWorkspaceWithRecords(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Salary', exact: true }).click();
   await page.locator('#transaction-advanced-toggle').click();
   await page.locator('#transaction-merchant').fill('Employer');
-  await page.locator('#transaction-date').fill(currentDate);
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await expect(page.locator('#transaction-list-region')).toContainText('100.00');
 
@@ -30,7 +26,6 @@ async function createWorkspaceWithRecords(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Shopping', exact: true }).click();
   await page.locator('#transaction-advanced-toggle').click();
   await page.locator('#transaction-merchant').fill('Market');
-  await page.locator('#transaction-date').fill(currentDate);
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await expect(page.locator('#transaction-list-region')).toContainText('12.50');
 }

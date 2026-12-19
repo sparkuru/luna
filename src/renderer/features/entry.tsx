@@ -1068,6 +1068,7 @@ export function TransactionDialog({
                 </>)}
                 <TransactionDate
                   id="transaction-date"
+                  selectionOnly
                   name="date"
                   label={m("date")}
                   required
