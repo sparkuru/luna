@@ -38,7 +38,9 @@ import {
   decodeLedgerHeadIds,
   mergeLedgerDocuments,
   projectLedgerDocument,
+  seedLedgerDocument,
   seedLedgerDocumentV3,
+  upgradeLocalLedger,
   LedgerSyncError,
   type LedgerConflict,
   type LedgerDocument,
@@ -175,7 +177,7 @@ export class SQLiteLocalStore implements LocalStore {
     }
     this.migrate();
     this.migrateTargetPayloadVersions();
-    this.resetLegacyLedgerIfNeeded();
+    this.upgradeLegacyLedgerIfNeeded();
     if (profile)
       this.database
         .transaction(() => {
@@ -334,7 +336,7 @@ export class SQLiteLocalStore implements LocalStore {
           throw new Error("LUNA_ERROR:server-binding-mismatch");
         const current = this.getLedgerDocument();
         this.persistGraph(
-          current ? mergeLedgerDocuments(current, incoming) : incoming,
+          current ? mergeLedgerDocuments(current, incoming) : upgradeLocalLedger(incoming),
         );
         this.database
           .prepare(
@@ -636,7 +638,7 @@ export class SQLiteLocalStore implements LocalStore {
         this.assertMigrationWritable();
         const current = this.getLedgerDocument();
         const merged =
-          current === null ? incoming : mergeLedgerDocuments(current, incoming);
+          current === null ? upgradeLocalLedger(incoming) : mergeLedgerDocuments(current, incoming);
         validateAttachmentInventoryQuota(attachmentInventory(merged));
         this.persistGraph(merged);
         return merged;
@@ -687,7 +689,7 @@ export class SQLiteLocalStore implements LocalStore {
         )
           throw new FullBackupError("backup-workspace-mismatch");
         const merged =
-          current === null ? incoming : mergeLedgerDocuments(current, incoming);
+          current === null ? upgradeLocalLedger(incoming) : mergeLedgerDocuments(current, incoming);
         try {
           validateAttachmentInventoryQuota(attachmentInventory(merged));
         } catch (error) {
@@ -886,7 +888,7 @@ export class SQLiteLocalStore implements LocalStore {
         )
           throw new FullBackupError("backup-too-large");
         const merged =
-          current === null ? incoming : mergeLedgerDocuments(current, incoming);
+          current === null ? upgradeLocalLedger(incoming) : mergeLedgerDocuments(current, incoming);
         try {
           validateAttachmentInventoryQuota(attachmentInventory(merged));
         } catch (error) {
@@ -1446,39 +1448,25 @@ export class SQLiteLocalStore implements LocalStore {
       );
   }
 
-  private resetLegacyLedgerIfNeeded(): void {
-    const workspace = this.readWorkspace();
-    if (workspace === null) return;
-    const current = this.getLedgerDocument();
-    if (current !== null && current.schemaVersion >= 3) return;
-    const budgets = Object.fromEntries(
-      (this.database
-        .prepare("SELECT month, budget_minor FROM monthly_budgets")
-        .all() as BudgetRow[])
-        .map((row) => [row.month, row.budget_minor]),
-    );
+  private upgradeLegacyLedgerIfNeeded(): void {
     this.database
       .transaction(() => {
+        const workspace = this.readWorkspace();
+        if (workspace === null) return;
+        const current = this.getLedgerDocument();
+        if (current?.schemaVersion === 3) return;
         this.assertMigrationWritable();
-        this.database.exec(`
-          DELETE FROM revisions;
-          DELETE FROM splits;
-          DELETE FROM transactions;
-          DELETE FROM tombstones;
-          DELETE FROM pending_operations;
-          DELETE FROM conflicts;
-          DELETE FROM attachment_blobs;
-          DELETE FROM monthly_budgets;
-          DELETE FROM ledger_graph;
-        `);
-        this.persistGraph(
-          seedLedgerDocumentV3(
-            workspace,
-            [],
-            budgets,
-            defaultCategoryCatalog("zh-CN"),
+        // Only pre-graph SQLite databases need a seed. Existing causal history,
+        // including disputed and deleted revisions, always takes precedence.
+        const legacy = current ?? seedLedgerDocument(
+          workspace,
+          this.readActiveTransactions(true),
+          Object.fromEntries(
+            (this.database.prepare("SELECT month, budget_minor FROM monthly_budgets")
+              .all() as BudgetRow[]).map((row) => [row.month, row.budget_minor]),
           ),
         );
+        this.persistGraph(upgradeLocalLedger(legacy));
       })
       .immediate();
   }

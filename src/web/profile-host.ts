@@ -24,6 +24,7 @@ import {
 import {
   decodeLedgerDocument,
   mergeLedgerDocuments,
+  upgradeLocalLedger,
 } from "../shared/ledger-sync";
 
 type TrialFactory = typeof import("./trial-ledger").createTrialLedger;
@@ -102,7 +103,7 @@ export class BrowserProfiles implements ProfileRepository {
             throw new Error("LUNA_ERROR:server-binding-mismatch");
           state.ledger = state.ledger
             ? mergeLedgerDocuments(state.ledger, incoming)
-            : incoming;
+            : upgradeLocalLedger(incoming);
           return {
             result: undefined,
             value: JSON.stringify(state),

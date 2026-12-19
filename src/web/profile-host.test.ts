@@ -5,6 +5,7 @@ import { BrowserProfiles } from "./profile-host";
 import { ServerHost } from "../sync/server-host";
 import { serverProfileId, type ServerBinding } from "../shared/server-api";
 import {
+  MAX_LEDGER_REVISIONS,
   seedLedgerDocument,
   upgradeLedgerDocumentV3,
 } from "../shared/ledger-sync";
@@ -93,6 +94,25 @@ test("IDB graph and binding commit together; metadata abort rolls back both", as
   );
   assert.deepEqual(await reopened.readDurable(), before);
   assert.deepEqual(await reopened.binding(), binding);
+});
+
+test("binding a legacy graph without room for its catalog leaves the profile empty", async () => {
+  const profiles = new BrowserProfiles(new IDBFactory(), storage);
+  const profile = await profiles.open(serverProfileId(instanceId, userId), true);
+  const legacy = document();
+  legacy.revisions = Array.from({ length: MAX_LEDGER_REVISIONS }, (_, index) => ({
+    id: `budget-${index}`,
+    kind: "budget",
+    entityId: "2026-09",
+    value: String(index),
+    parents: index === 0 ? [] : [`budget-${index - 1}`],
+  }));
+  await assert.rejects(
+    profile.bind(legacy, binding, new AbortController().signal),
+    /ledger-too-large/,
+  );
+  assert.equal(await profile.binding(), null);
+  assert.equal(await profile.readDurable(), null);
 });
 
 test("deleting a local copy removes its catalog entry and never deletes the active original", async () => {

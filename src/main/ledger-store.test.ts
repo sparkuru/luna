@@ -68,12 +68,13 @@ test('SQLite rejects workspace mismatch and revision collisions without modifyin
   } finally { store.close(); }
 });
 
-test('SQLite legacy graph starts fresh with categories and seeds exactly once across reopen', () => {
+test('SQLite pre-graph ledger seeds live rows and tombstones exactly once across reopen', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'luna-graph-migrate-'));
   const file = path.join(directory, 'ledger.sqlite');
   try {
     const current = new SQLiteLocalStore(file);
     current.createWorkspace({ name: 'Legacy', currency: 'CNY', precision: 2, monthlyBudgetMinor: '2000' }, 'workspace', now);
+    current.createTransaction(draft, 'live', now);
     current.createTransaction(draft, 'deleted', now);
     current.deleteTransaction('deleted', now);
     current.close();
@@ -88,8 +89,10 @@ test('SQLite legacy graph starts fresh with categories and seeds exactly once ac
     const projection = projectLedgerDocument(document);
     assert.equal(document.schemaVersion, 3);
     assert.equal(projection.categories.length > 0, true);
-    assert.equal(migrated.getSnapshot('2026-09').transactions.length, 0);
-    assert.equal(document.revisions.filter((item) => item.kind === 'transaction').length, 0);
+    assert.deepEqual(migrated.getSnapshot('2026-09').transactions.map(({ id }) => id), ['live']);
+    assert.equal(projection.transactions.find(({ id }) => id === 'deleted')?.deletedAt, now);
+    assert.equal(projection.budgets['2026-09'], '2000');
+    assert.equal(document.revisions.filter((item) => item.kind === 'transaction').length, 2);
     migrated.close();
     const reopened = new SQLiteLocalStore(file);
     assert.deepEqual(reopened.getLedgerDocument(), document);

@@ -36,7 +36,9 @@ test("SQLite binding failure rolls back graph and profile metadata while schema 
     baseUrl: "https://luna.example.test",
   };
   try {
-    source.mergeLedgerDocument(document);
+    const upgraded = source.mergeLedgerDocument(document);
+    assert.equal(upgraded.schemaVersion, 3);
+    assert.deepEqual(upgraded.workspace, document.workspace);
     probe.exec(
       "CREATE TRIGGER reject_binding BEFORE INSERT ON profile_metadata BEGIN SELECT RAISE(ABORT,'fixture failure'); END",
     );
@@ -47,7 +49,7 @@ test("SQLite binding failure rolls back graph and profile metadata while schema 
     assert.equal(destination.getProfileBinding(), null);
     probe.exec("DROP TRIGGER reject_binding");
     destination.bindProfile(document, binding, new AbortController().signal);
-    assert.deepEqual(destination.getLedgerDocument(), document);
+    assert.deepEqual(destination.getLedgerDocument(), upgraded);
     assert.deepEqual(destination.getProfileBinding(), binding);
     const original = new Database(path.join(directory, "source.sqlite"));
     try {
@@ -55,7 +57,7 @@ test("SQLite binding failure rolls back graph and profile metadata while schema 
     } finally {
       original.close();
     }
-    assert.deepEqual(source.getLedgerDocument(), document);
+    assert.deepEqual(source.getLedgerDocument(), upgraded);
   } finally {
     probe.close();
     source.close();

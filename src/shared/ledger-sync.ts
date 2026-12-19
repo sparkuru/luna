@@ -12,6 +12,7 @@ import {
 import type { StoredAttachmentDescriptor } from './attachment-contract';
 import {
   decodeCategoryCatalog,
+  defaultCategoryCatalog,
   validateCategoryCatalog,
   type CategoryCatalog,
   type CategoryDefinition,
@@ -132,18 +133,12 @@ export function mergeLedgerDocuments(left: LedgerDocument, right: LedgerDocument
           decodedRight.schemaVersion === LEDGER_DOCUMENT_V2_SCHEMA_VERSION
         ? LEDGER_DOCUMENT_V2_SCHEMA_VERSION
         : LEDGER_DOCUMENT_SCHEMA_VERSION;
-  const first =
-    targetVersion === LEDGER_DOCUMENT_V3_SCHEMA_VERSION
-      ? upgradeLedgerDocumentV3(decodedLeft, catalogFromDocument(decodedRight))
-      : targetVersion === LEDGER_DOCUMENT_V2_SCHEMA_VERSION
-        ? upgradeLedgerDocument(decodedLeft)
-      : decodedLeft;
-  const second =
-    targetVersion === LEDGER_DOCUMENT_V3_SCHEMA_VERSION
-      ? upgradeLedgerDocumentV3(decodedRight, catalogFromDocument(decodedLeft))
-      : targetVersion === LEDGER_DOCUMENT_V2_SCHEMA_VERSION
-        ? upgradeLedgerDocument(decodedRight)
-      : decodedRight;
+  // Only normalize transaction shapes. A v3 peer already supplies the
+  // catalog history, and its current head may differ from its original seed.
+  const normalize = (graph: LedgerDocument) =>
+    targetVersion >= 2 && graph.schemaVersion === 1 ? upgradeLedgerDocument(graph) : graph;
+  const first = normalize(decodedLeft);
+  const second = normalize(decodedRight);
   if (JSON.stringify(first.workspace) !== JSON.stringify(second.workspace)) fail('ledger-workspace-mismatch');
   const revisions = new Map(first.revisions.map((revision) => [revision.id, revision]));
   for (const revision of second.revisions) {
@@ -575,7 +570,9 @@ export function upgradeLedgerDocumentV3(
   }) as LedgerDocumentV3;
 }
 
-function catalogFromDocument(document: LedgerDocument): CategoryCatalog | undefined {
-  const projection = projectLedgerDocument(document);
-  return projection.categories.length === 0 ? undefined : { categories: projection.categories.map((category) => ({ ...category })) };
+/** Keep the workspace seed identical across devices regardless of display locale. */
+export function upgradeLocalLedger(ledger: LedgerDocument): LedgerDocumentV3 {
+  return ledger.schemaVersion === 3
+    ? ledger
+    : upgradeLedgerDocumentV3(ledger, defaultCategoryCatalog('en'));
 }

@@ -1,3 +1,5 @@
+import samples from '../../tests/fixtures/legacy-recovery.json';
+import { sha256Hex } from '../shared/attachment-contract';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { IDBDatabase as FakeIDBDatabase, IDBFactory, IDBObjectStore } from 'fake-indexeddb';
@@ -492,7 +494,7 @@ test('returned workspace, nested transactions, settings, and snapshots do not al
   assert.ok((await api.getSnapshot('2026-09')).transactions[0]?.deletedAt);
 });
 
-test('v1 migration starts a fresh category-based ledger and retains original bytes until a successful mutation', async (t) => {
+test('v1 migration preserves live rows, tombstones and original bytes through a failed write', async (t) => {
   const { api, storage, database } = fixture();
   const original = createTransaction('legacy-record', draft, 2, '2026-09-05T01:00:00.000Z');
   const deleted = tombstoneTransaction(original, '2026-09-05T02:00:00.000Z');
@@ -500,16 +502,17 @@ test('v1 migration starts a fresh category-based ledger and retains original byt
     schemaVersion: 1,
     settings: createDefaultSettings('legacy-device', 'en-US'),
     workspace: { id: 'legacy-workspace', name: 'Old ledger', currency: 'CNY', precision: 2, createdAt: '2026-09-01T00:00:00.000Z' },
-    transactions: [deleted], budgets: { '2026-08': '10000', '2026-09': '20000' },
+    transactions: [deleted, { ...original, id: 'active' }], budgets: { '2026-08': '10000', '2026-09': '20000' },
   });
   storage.setItem(WEB_LEGACY_STORAGE_KEY, legacy);
   const migrated = await api.getLedgerDocument();
   assert.ok(migrated);
   assert.deepEqual(migrated.revisions.map((revision) => revision.id), [
     'seed:budget:2026-08', 'seed:budget:2026-09', 'seed:category-catalog:legacy-workspace',
+    'seed:transaction:active', 'seed:transaction:legacy-record',
   ]);
-  assert.equal((await api.getSnapshot('2026-09')).summary?.totalExpenseMinor, '0');
-  assert.equal((await api.getSnapshot('2026-09')).transactions.length, 0);
+  assert.equal((await api.getSnapshot('2026-09')).summary?.totalExpenseMinor, '1234');
+  assert.equal((await api.getSnapshot('2026-09')).transactions.length, 2);
   assert.equal(await rawState(database), legacy);
   const put = t.mock.method(IDBObjectStore.prototype, 'put', () => { throw new DOMException('Quota', 'QuotaExceededError'); });
   await assert.rejects(api.setMonthlyBudget('2026-09', '30000'), /web-storage-write-failed/);
@@ -521,8 +524,11 @@ test('v1 migration starts a fresh category-based ledger and retains original byt
   assert.equal(storage.getItem(WEB_LEGACY_STORAGE_KEY), legacy);
   const reopened = createWebLedgerApi(storage, database);
   assert.equal((await reopened.getSnapshot('2026-09')).summary?.budgetMinor, '30000');
-  assert.equal((await reopened.getLedgerDocument())?.revisions.length, 4);
-  assert.equal((await reopened.getSnapshot('2026-09')).transactions.length, 0);
+  assert.equal((await reopened.getLedgerDocument())?.revisions.length, 6);
+  const snapshot = await reopened.getSnapshot('2026-09');
+  assert.equal(snapshot.transactions.length, 2);
+  assert.equal(snapshot.transactions.find(row => row.id === deleted.id)?.deletedAt, deleted.deletedAt);
+  assert.equal(snapshot.summary?.totalExpenseMinor, '1234');
 });
 
 test('a remote graph restores into an empty client without replacing its local settings', async () => {
@@ -836,4 +842,24 @@ test('category catalog restricts new records and supports rename, batch reassign
     api.createTransaction({ ...draft, splits: [{ category: sourceCategoryId, amountMinor: '1234' }] }),
     /LUNA_ERROR:invalid-category/,
   );
+});
+
+test('a v2 backup preserves images across reopen and replay after a catalog edit', async () => {
+  const { api, database, storage } = fixture();
+  const bytes = Buffer.from(samples.v2, 'base64');
+  const restore = async () => {
+    const { jobId } = await api.beginBackupImport(bytes.length, 'synthetic legacy recovery');
+    await api.appendBackupChunk(jobId, 0, bytes);
+    await api.finishBackupImport(jobId);
+  };
+  await restore();
+  const reopened = createWebLedgerApi(storage, database);
+  const snapshot = await reopened.getSnapshot('2026-01');
+  assert.equal(snapshot.summary?.totalExpenseMinor, '123');
+  const image = await reopened.readTransactionImage('meal', 'bc90d628-5e12-49b3-9039-f2df73116c6e');
+  assert.equal(await sha256Hex(image.bytes), '431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460');
+  await reopened.createCategory({ type: 'expense', name: 'Additional' }, snapshot.categoryHeadIds);
+  const edited = await reopened.getLedgerDocument();
+  await restore();
+  assert.deepEqual(await reopened.getLedgerDocument(), edited);
 });

@@ -93,6 +93,8 @@ import {
   mergeLedgerDocuments,
   projectLedgerDocument,
   seedLedgerDocumentV3,
+  seedLedgerDocument,
+  upgradeLocalLedger,
   type LedgerDocument,
 } from "../shared/ledger-sync";
 import {
@@ -875,7 +877,7 @@ export class WebLedgerApi implements LunaLedgerApi {
     return this.mutate((state) => {
       const merged =
         state.ledger === null
-          ? remote
+          ? upgradeLocalLedger(remote)
           : mergeLedgerDocuments(state.ledger, remote);
       validateAttachmentInventoryQuota(attachmentInventory(merged));
       state.ledger = merged;
@@ -952,7 +954,7 @@ export class WebLedgerApi implements LunaLedgerApi {
         )
           throw new FullBackupError("backup-workspace-mismatch");
         const merged =
-          current === null ? incoming : mergeLedgerDocuments(current, incoming);
+          current === null ? upgradeLocalLedger(incoming) : mergeLedgerDocuments(current, incoming);
         try {
           validateAttachmentInventoryQuota(attachmentInventory(merged));
         } catch (error) {
@@ -1077,7 +1079,7 @@ export class WebLedgerApi implements LunaLedgerApi {
       )
         throw new FullBackupError("backup-workspace-mismatch");
       const merged =
-        current === null ? incoming : mergeLedgerDocuments(current, incoming);
+        current === null ? upgradeLocalLedger(incoming) : mergeLedgerDocuments(current, incoming);
       try {
         validateAttachmentInventoryQuota(attachmentInventory(merged));
       } catch (error) {
@@ -1262,15 +1264,11 @@ function decodeWebState(value: unknown): WebLedgerState {
     )
       throw new Error("Invalid browser attachments.");
     const settings = decodeSettingsFile(value.settings);
-    const decodedLedger = decodeWebLedgerState(value.ledger, settings.portable.locale.value);
     return {
       schemaVersion: WEB_STATE_SCHEMA_VERSION,
       settings,
-      ledger: decodedLedger.ledger,
-      // Legacy ledger graphs are intentionally reset to a fresh catalog, so
-      // staged/committed attachment blobs from those discarded records must
-      // not remain as unreachable browser state.
-      attachments: decodedLedger.legacy ? [] : value.attachments.map(decodeWebAttachment),
+      ledger: decodeWebLedgerState(value.ledger),
+      attachments: value.attachments.map(decodeWebAttachment),
       remotePayloadVersions: decodeRemotePayloadVersions(
         value.remotePayloadVersions,
       ),
@@ -1284,12 +1282,11 @@ function decodeWebState(value: unknown): WebLedgerState {
     )
       throw new Error("Invalid browser attachments.");
     const settings = decodeSettingsFile(value.settings);
-    const decodedLedger = decodeWebLedgerState(value.ledger, settings.portable.locale.value);
     return {
       schemaVersion: WEB_STATE_SCHEMA_VERSION,
       settings,
-      ledger: decodedLedger.ledger,
-      attachments: decodedLedger.legacy ? [] : value.attachments.map(decodeWebAttachment),
+      ledger: decodeWebLedgerState(value.ledger),
+      attachments: value.attachments.map(decodeWebAttachment),
       remotePayloadVersions: {},
     };
   }
@@ -1299,7 +1296,7 @@ function decodeWebState(value: unknown): WebLedgerState {
     return {
       schemaVersion: WEB_STATE_SCHEMA_VERSION,
       settings,
-      ledger: decodeWebLedgerState(value.ledger, settings.portable.locale.value).ledger,
+      ledger: decodeWebLedgerState(value.ledger),
       attachments: [],
       remotePayloadVersions: {},
     };
@@ -1342,27 +1339,12 @@ function decodeWebState(value: unknown): WebLedgerState {
     ledger:
       workspace === null
         ? null
-        : seedLedgerDocumentV3(workspace, [], budgets, defaultCategoryCatalog(settings.portable.locale.value)),
+        : upgradeLocalLedger(seedLedgerDocument(workspace, transactions, budgets)),
   };
 }
 
-function decodeWebLedgerState(
-  value: unknown,
-  locale: import("../shared/settings").AppLocale,
-): { ledger: LedgerDocument | null; legacy: boolean } {
-  if (value === null) return { ledger: null, legacy: false };
-  const ledger = decodeLedgerDocument(value);
-  if (ledger.schemaVersion >= 3) return { ledger, legacy: false };
-  const projection = projectLedgerDocument(ledger);
-  return {
-    ledger: seedLedgerDocumentV3(
-      projection.workspace,
-      [],
-      projection.budgets,
-      defaultCategoryCatalog(locale),
-    ),
-    legacy: true,
-  };
+function decodeWebLedgerState(value: unknown): LedgerDocument | null {
+  return value === null ? null : upgradeLocalLedger(decodeLedgerDocument(value));
 }
 
 function normalizeBudget(value: string): string {

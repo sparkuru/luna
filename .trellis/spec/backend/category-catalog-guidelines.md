@@ -14,8 +14,8 @@ safe `AppSnapshot` projection and uses the typed category API.
   validation, category usage/delete flows, or ledger graph schema.
 - Scope: shared decoders, native/Web hosts, preload/API, sync/backup and
   renderer settings/entry surfaces.
-- The current graph contract is schema v3. v1/v2 local development data is
-  handled by the explicit fresh-reset path; it is not guessed into new names.
+- The current graph contract is schema v3. Upgrade v1/v2 graphs without
+  discarding history or inferring new split IDs from labels.
 
 ### 2. Signatures
 
@@ -63,11 +63,14 @@ rewrites transaction history.
   unique selection. All transaction revisions and pending graph operations
   commit atomically; source/target splits are merged without changing the
   transaction total.
-- Native and Web v1/v2 local ledgers reset old transactions, splits, revisions,
-  tombstones, pending operations, conflicts and attachments when the new v3
-  catalog is initialized. Existing monthly budget values are retained. A
-  legacy source byte is preserved until its host's normal successful migration
-  boundary.
+- For local adoption and reopening, `upgradeLocalLedger` adds the same English
+  default catalog on all hosts so a workspace seed ID has identical contents.
+  Keep existing splits (including unfamiliar IDs), tombstones, conflict heads,
+  budgets and attachment ciphertext. Seed from legacy rows only when no graph
+  exists. Reject an over-limit upgrade before publishing it.
+- When merging v1/v2 into v3, use the v3 side's catalog history unchanged.
+  Reconstructing its seed from the current catalog after a rename or addition
+  causes a revision collision when the same backup is replayed.
 - Backup/crypto/remote version handling accepts v3 while retaining explicit
   v1/v2 decoder compatibility. No category label is taken from a remote
   renderer payload or free-text transaction form.
@@ -83,7 +86,7 @@ rewrites transaction history.
 | delete finds active references | `category-in-use`; no tombstone, usage list remains queryable |
 | reassignment target is disabled, deleted, different type, or same source | `invalid-category`; every selected transaction unchanged |
 | selected transaction revision/head is stale or missing | `stale-revision`/`category-stale`; batch rolls back completely |
-| v1/v2 local graph is opened during development reset | fresh v3 catalog and empty transaction history; budgets preserved |
+| v1/v2 local graph opens | retain all revisions and blobs, add the v3 catalog once |
 
 ### 5. Good/Base/Bad Cases
 
@@ -99,7 +102,7 @@ rewrites transaction history.
 ### 6. Tests Required
 
 - Shared graph tests assert v3 seed/projection, category-head merge/conflict,
-  catalog validation, tombstones, ID stability, and v1/v2 fresh-reset shape.
+  catalog validation, tombstones, ID stability, and v1/v2 history preservation.
 - Native/Web host tests assert locale-aware seeding, type/enabled checks,
   rename/disable/delete, usage lookup, batch reassignment, source/target
   merging, stale rollback and backup/sync round trips.

@@ -113,7 +113,10 @@ localStorage migration source is never overwritten.
 ### 3. Contracts
 
 - `src/shared/ledger-crypto.ts` uses native WebCrypto, without Node/SDK imports.
-  Envelope format `luna-ledger-envelope`, version1, payloadSchemaVersion1;
+  Envelope format `luna-ledger-envelope` requires matching `version`,
+  `payloadSchemaVersion` and decrypted graph `schemaVersion` (1, 2 or 3).
+  V1 carries transactions and budgets, v2 adds attachment descriptors,
+  and v3 adds category catalog revisions. The envelope omits blob bytes.
   PBKDF2-SHA256 exactly600000 iterations, random16-byte salt, AES256-GCM,
   random12-byte IV,128-bit tag. Strict canonical base64 stores ciphertext with
   tag. All metadata is authenticated in fixed-order UTF8 JSON AAD.
@@ -124,6 +127,15 @@ localStorage migration source is never overwritten.
 - Plaintext graph <=8MiB, encrypted JSON <=12MiB. Reject unknown envelope
   versions/parameters and oversized content before KDF. Downloads count actual
   streamed bytes and cancel on overflow; Content-Length is not sufficient.
+  The graph allows up to 10,000 revisions and 100,000 parent links.
+- `src/shared/full-backup.ts` writes a separate `LUNABK02` container with
+  manifest version 2. Export upgrades v1 graphs to v2 with empty attachment
+  lists and preserves v2/v3. Import accepts only v2/v3 graphs inside this
+  container. Preserve all historical attachment references, including those
+  on unresolved branches. Limits in `attachment-contract.ts` apply together:
+  9 images per transaction, 2 MiB per normalized image plus a 16-byte tag,
+  10,000 distinct blobs and 512 MiB of ciphertext per ledger, 16 MiB of
+  manifest plaintext, 544 MiB per file and 1 MiB per bridge chunk.
 - `src/sync/` owns the portable AWS SDK transport and session orchestration;
   Web/Android use the browser runtime, Electron uses it in main only. The
   renderer never receives an SDK client, credential projection or local path.
