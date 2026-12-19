@@ -40,6 +40,7 @@ export const IPC_CHANNELS = {
   resolveLedgerConflict: "luna:resolve-ledger-conflict",
   getSnapshot: "luna:get-snapshot",
   createWorkspace: "luna:create-workspace",
+  saveFinance: "luna:save-finance",
   importTransactions: "luna:import-transactions",
   undoImport: "luna:undo-import",
   createTransaction: "luna:create-transaction",

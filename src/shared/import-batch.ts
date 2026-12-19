@@ -1,3 +1,4 @@
+import { projectAccountBook } from './account-book';
 import {
   createTransaction, decodeTransactionDraft, DomainError, tombstoneTransaction,
   type Transaction, type TransactionDraft,
@@ -49,7 +50,17 @@ export function prepareImport(graph: LedgerDocument, input: ImportBatchInput) {
   const projection = projectLedgerDocument(graph);
   const categories = new Map(projection.categories.map(item => [item.id, item]));
   const keys = new Set(projection.transactions.filter(row => !row.deletedAt).map(importDuplicateKey));
+  if (graph.schemaVersion === 4) {
+    for (const row of projectAccountBook(graph).transactions) keys.add(importDuplicateKey(row));
+  }
   for (const conflict of projection.conflicts) {
+    if (conflict.kind === 'finance') {
+      for (const { value } of conflict.heads) {
+        if (value.deletedAt || !value.splits.length) continue;
+        const total = value.splits.reduce((n, split) => n + BigInt(split.amountMinor), 0n);
+        keys.add(importDuplicateKey({ date: value.date, type: total < 0n ? 'expense' : 'income', amountMinor: String(total) }));
+      }
+    }
     if (conflict.kind === 'transaction') {
       for (const { value } of conflict.heads) if (!value.deletedAt) keys.add(importDuplicateKey(value));
     }

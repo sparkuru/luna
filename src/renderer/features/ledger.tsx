@@ -534,6 +534,12 @@ export function LedgerHome({
       }),
     );
   }
+  function canEditEntry(tx: Transaction) {
+    if (!tx.financeHeadId) return true;
+    const record = snapshot.finance?.entries.find(item => item.id === tx.id && item.headId === tx.financeHeadId);
+    return record?.movements.length === 1 && !record.attachments.length &&
+      snapshot.finance?.accounts.some(account => !account.archived && account.id === record.movements[0]?.accountId);
+  }
   const detail = detailTransaction && (
     <Stack id="transaction-detail-dialog">
       <header className={styles.detailHeader}>
@@ -587,6 +593,14 @@ export function LedgerHome({
             <dd>{detailTransaction.merchant}</dd>
           </div>
         )}
+        {detailTransaction.financeHeadId && (
+          <div>
+            <dt>{locale === "zh-CN" ? "资金账户" : "Funding account"}</dt>
+            <dd>{snapshot.finance?.entries.find(item => item.id === detailTransaction.id)?.movements
+              .map(move => snapshot.finance?.accounts.find(account => account.id === move.accountId)?.name)
+              .filter(Boolean).join(" · ")}</dd>
+          </div>
+        )}
         {detailTransaction.paymentMethod && (
           <div>
             <dt>{m("paymentMethod")}</dt>
@@ -633,6 +647,7 @@ export function LedgerHome({
       <div className="transaction-detail-actions">
         <Button
           id="transaction-detail-edit"
+          disabled={!canEditEntry(detailTransaction)}
           type="button"
           variant="outline"
           onClick={() => editTransactionFromDetail(detailTransaction)}
@@ -775,7 +790,9 @@ export function LedgerHome({
     setError("");
     try {
       const fresh = await mutation.mutateAsync({
-        write: () => window.lunaLedger.deleteTransaction(tx.id, tx.revision),
+        write: () => tx.financeHeadId
+          ? window.lunaLedger.saveFinance({ kind: "delete", id: tx.id, headId: tx.financeHeadId })
+          : window.lunaLedger.deleteTransaction(tx.id, tx.revision),
         saved: () => {},
       });
       if (fresh) {
@@ -1201,6 +1218,7 @@ export function LedgerHome({
                                   )}
                                 <Button
                                   id={`edit-transaction-${tx.id}`}
+                                  disabled={!canEditEntry(tx)}
                                   variant="subtle"
                                   px="xs"
                                   aria-label={m("editRecordLabel", {

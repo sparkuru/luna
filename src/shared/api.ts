@@ -1,3 +1,4 @@
+import type { FinanceCommand } from "./account-book";
 import type { ImportBatchInput } from "./import-batch";
 import type {
   AppSnapshot,
@@ -108,6 +109,7 @@ export interface LunaLedgerApi {
   resolveLedgerConflict(input: LedgerConflictChoice): Promise<void>;
   getSnapshot(month: string): Promise<AppSnapshot>;
   createWorkspace(input: WorkspaceSetupInput): Promise<Workspace>;
+  saveFinance(command: FinanceCommand): Promise<void>;
   importTransactions(input: ImportBatchInput): Promise<string>;
   undoImport(batchId: string): Promise<void>;
   createTransaction(input: TransactionDraft): Promise<Transaction>;

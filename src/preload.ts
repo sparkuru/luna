@@ -109,6 +109,7 @@ const api: LunaLedgerApi = {
   getSnapshot: (month) => ipcRenderer.invoke(IPC_CHANNELS.getSnapshot, month),
   createWorkspace: (input: WorkspaceSetupInput) =>
     ipcRenderer.invoke(IPC_CHANNELS.createWorkspace, input),
+  saveFinance: (command) => ipcRenderer.invoke(IPC_CHANNELS.saveFinance, command),
   importTransactions: (input) => ipcRenderer.invoke(IPC_CHANNELS.importTransactions, input),
   undoImport: (batchId) => ipcRenderer.invoke(IPC_CHANNELS.undoImport, batchId),
   createTransaction: (input: TransactionDraft) =>

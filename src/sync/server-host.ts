@@ -220,6 +220,7 @@ export class ServerHost implements LunaServerApi {
         ).apply(profile.api, args);
         const committedLocalWrite = [
           "createWorkspace",
+          "saveFinance",
           "importTransactions",
           "undoImport",
           "createTransaction",
@@ -252,6 +253,7 @@ export class ServerHost implements LunaServerApi {
         }
         if (
           [
+            "saveFinance",
             "importTransactions",
             "undoImport",
             "createTransaction",
@@ -358,6 +360,7 @@ export class ServerHost implements LunaServerApi {
         invoke("createWorkspace", input) as ReturnType<
           LunaLedgerApi["createWorkspace"]
         >,
+      saveFinance: (command) => invoke("saveFinance", command) as Promise<void>,
       importTransactions: (input) => invoke("importTransactions", input) as Promise<string>,
       undoImport: (id) => invoke("undoImport", id) as Promise<void>,
       createTransaction: (input) =>

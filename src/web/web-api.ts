@@ -1,3 +1,5 @@
+import { reassignFinanceCategories } from "../shared/finance-category";
+import { applyFinance, projectAccountBook, type FinanceCommand } from "../shared/account-book";
 import { prepareImport, prepareUndoImport, type ImportBatchInput } from "../shared/import-batch";
 import { readRecordHead } from "../shared/ledger-head";
 import {
@@ -511,8 +513,11 @@ export class WebLedgerApi implements LunaLedgerApi {
     const projection =
       state.ledger === null ? null : projectLedgerDocument(state.ledger);
     const workspace = projection?.workspace ?? null;
+    const finance = state.ledger?.schemaVersion === 4 ? projectAccountBook(state.ledger) : undefined;
+    const transactions = [...(projection?.transactions ?? []), ...(finance?.transactions ?? [])];
     return {
       workspace,
+      ...(finance && { finance }),
       conflictCount: projection?.conflicts.length ?? 0,
       budgetHeadIds:
         state.ledger === null ? [] : budgetHeadIds(state.ledger, selectedMonth),
@@ -522,12 +527,12 @@ export class WebLedgerApi implements LunaLedgerApi {
       // Keep tombstones in the public snapshot for migration/conflict
       // inspection. Financial summaries and the renderer query layer exclude
       // deleted records from visible totals and results.
-      transactions: projection?.transactions ?? [],
+      transactions,
       summary:
         projection === null
           ? null
           : calculateMonthlySummary(
-              projection.transactions,
+              transactions,
               selectedMonth,
               this.readBudget(projection.budgets, selectedMonth),
             ),
@@ -559,6 +564,12 @@ export class WebLedgerApi implements LunaLedgerApi {
         [localMonthFromTimestamp(now)]: normalized.monthlyBudgetMinor,
       }, defaultCategoryCatalog(state.settings.portable.locale.value));
       return workspace;
+    });
+  }
+
+  async saveFinance(command: FinanceCommand): Promise<void> {
+    await this.mutate((state) => {
+      state.ledger = applyFinance(this.requireLedger(state), command);
     });
   }
 
@@ -790,7 +801,9 @@ export class WebLedgerApi implements LunaLedgerApi {
         throw new Error("LUNA_ERROR:invalid-category");
       const projection = projectLedgerDocument(ledger);
       const updates: Array<{ next: Transaction; value: Transaction | StoredTransaction }> = [];
-      for (const transactionId of decoded.transactionIds) {
+      const reassigned = reassignFinanceCategories(ledger, decoded);
+      state.ledger = reassigned.graph;
+      for (const transactionId of reassigned.ordinary) {
         const transaction = projection.transactions.find(
           (item) => item.id === transactionId && item.deletedAt === null,
         );
@@ -1403,7 +1416,8 @@ function categoryUsageFromDocument(
   document: LedgerDocument,
   categoryId: string,
 ): CategoryUsage[] {
-  return projectLedgerDocument(document).transactions
+  const linked = document.schemaVersion === 4 ? projectAccountBook(document).transactions : [];
+  return [...projectLedgerDocument(document).transactions, ...linked]
     .filter((transaction) => transaction.deletedAt === null)
     .flatMap((transaction) => {
       const matching = transaction.splits.filter((split) => split.category === categoryId);
@@ -1413,6 +1427,7 @@ function categoryUsageFromDocument(
         .toString();
       return [{
         transactionId: transaction.id,
+        ...(transaction.financeHeadId && { financeHeadId: transaction.financeHeadId }),
         revision: transaction.revision,
         date: transaction.date,
         type: transaction.type,

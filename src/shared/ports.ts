@@ -1,3 +1,4 @@
+import type { FinanceCommand } from "./account-book";
 import type { ImportBatchInput } from "./import-batch";
 import type {
   AppSnapshot,
@@ -139,6 +140,7 @@ export interface LocalStore {
     now: string,
     locale?: AppLocale,
   ): Workspace;
+  saveFinance(command: FinanceCommand): void;
   importTransactions(input: ImportBatchInput): string;
   undoImport(batchId: string): void;
   createTransaction(input: TransactionDraft, id: string, now: string): Transaction;

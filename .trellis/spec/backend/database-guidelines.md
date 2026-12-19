@@ -228,3 +228,21 @@ Check month, category and count against committed data on Web and native hosts.
 
 Build one validated candidate. Calling the single-row create operation in a
 renderer loop would publish partial results and complicate lossless retry.
+
+## Account operations and derived spending
+
+- `LunaLedgerApi.saveFinance(command: FinanceCommand): Promise<void>` accepts open,
+  archive, post, adjust and delete. Validate against the graph inside the same
+  SQLite transaction or browser store mutation. Check the head ID for edits,
+  deletes and archiving. A stale command must fail without changing either side.
+- Opening balances apply before the first day’s activity. Reject earlier entries
+  and new use of archived accounts. An adjustment requires a reason and a signed
+  nonzero delta. Use the deterministic equity account only for its counter-entry.
+- Exclude unresolved movements as a whole and expose incomplete totals. Never
+  persist derived spending rows to the ordinary transaction table. For example,
+  a transfer changes two balances and creates no monthly expense.
+- Category replacement of linked entries requires the observed finance head,
+  preserves movements and attachment descriptors, and runs atomically with
+  ordinary edits. Include linked spending in duplicate detection.
+- Exercise opening dates, archival, offline conflicts, stale changes, exact
+  balance sums and category reassignment on SQLite and IndexedDB.

@@ -28,6 +28,7 @@ export interface CategoryUpdateInput {
 }
 
 export interface CategoryUsage {
+  financeHeadId?: string;
   transactionId: string;
   revision: number;
   date: string;
@@ -39,6 +40,7 @@ export interface CategoryUsage {
 }
 
 export interface CategoryReassignmentInput {
+  financeHeads?: Record<string, string>;
   sourceCategoryId: string;
   targetCategoryId: string;
   transactionIds: string[];
@@ -194,7 +196,8 @@ export function decodeCategoryUpdateInput(value: unknown): CategoryUpdateInput {
 }
 
 export function decodeCategoryReassignmentInput(value: unknown): CategoryReassignmentInput {
-  if (!isRecord(value) || Object.keys(value).length !== 5 ||
+  if (!isRecord(value) || Object.keys(value).length !== (Object.hasOwn(value, "financeHeads") ? 6 : 5) ||
+      (Object.hasOwn(value, "financeHeads") && !isRecord(value.financeHeads)) ||
       !Object.hasOwn(value, "sourceCategoryId") || !Object.hasOwn(value, "targetCategoryId") ||
       !Object.hasOwn(value, "transactionIds") || !Object.hasOwn(value, "expectedRevisions") ||
       !Object.hasOwn(value, "expectedHeadIds")) {
@@ -224,6 +227,10 @@ export function decodeCategoryReassignmentInput(value: unknown): CategoryReassig
     targetCategoryId: decodeId(value.targetCategoryId, "target category id"),
     transactionIds,
     expectedRevisions,
+    ...(isRecord(value.financeHeads) && {
+      financeHeads: Object.fromEntries(Object.entries(value.financeHeads).map(([id, head]) =>
+        [decodeId(id), decodeId(head)])),
+    }),
     expectedHeadIds: value.expectedHeadIds.map((id) => decodeId(id, "category head id")),
   };
 }

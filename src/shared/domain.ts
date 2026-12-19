@@ -1,3 +1,4 @@
+import type { FinanceSnapshot } from './account-book';
 import {
   decodeAttachmentMetadata,
   type AttachmentMetadata,
@@ -59,6 +60,8 @@ export interface Split {
 }
 
 export interface Transaction {
+  /** Present only on derived account entries in application snapshots. */
+  financeHeadId?: string;
   id: string;
   revision: number;
   type: TransactionType;
@@ -110,6 +113,7 @@ export interface SyncStatus {
 }
 
 export interface AppSnapshot {
+  finance?: FinanceSnapshot;
   conflictCount?: number;
   /** Heads of the effective budget for the requested month, including inherited limits. */
   budgetHeadIds?: string[];

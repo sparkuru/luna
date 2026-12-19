@@ -63,6 +63,7 @@ export function createNativeLedgerApi(
       const { locale } = await config.getRendererSettings();
       return store.createWorkspace(input, randomUUID(), new Date().toISOString(), locale);
     },
+    saveFinance: async (command) => store.saveFinance(command),
     importTransactions: async (input) => store.importTransactions(input),
     undoImport: async (id) => store.undoImport(id),
     createTransaction: async (input) =>

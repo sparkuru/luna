@@ -234,6 +234,8 @@ export function Categories() {
           targetCategoryId: target,
           transactionIds: ids,
           expectedRevisions: revisions,
+          financeHeads: Object.fromEntries(rows.flatMap(row =>
+            row.financeHeadId ? [[row.transactionId, row.financeHeadId]] : [])),
           expectedHeadIds: [...usageHeadIds.current],
         }),
       app.message("categoryReassigned"),

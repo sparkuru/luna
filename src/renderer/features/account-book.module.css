@@ -1,0 +1,10 @@
+.book {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.item {
+  border-top: 1px solid var(--mantine-color-default-border);
+  padding-block-start: var(--mantine-spacing-sm);
+  min-width: 0;
+}

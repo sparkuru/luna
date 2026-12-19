@@ -166,6 +166,10 @@ export function registerIpcHandlers(
   handle(IPC_CHANNELS.createWorkspace, (input) =>
     api.createWorkspace(decodeWorkspaceSetup(input)),
   );
+  // The store validates commands against the current graph within the write.
+  handle(IPC_CHANNELS.saveFinance, (input) =>
+    api.saveFinance(input as Parameters<LunaLedgerApi["saveFinance"]>[0]),
+  );
   handle(IPC_CHANNELS.importTransactions, (input) => api.importTransactions(decodeImportBatch(input)));
   handle(IPC_CHANNELS.undoImport, (id) => api.undoImport(decodeId(id, "batch id")));
   handle(IPC_CHANNELS.createTransaction, (input) =>

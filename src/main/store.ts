@@ -1,3 +1,5 @@
+import { reassignFinanceCategories } from "../shared/finance-category";
+import { applyFinance, projectAccountBook, type FinanceCommand } from "../shared/account-book";
 import { prepareImport, prepareUndoImport, type ImportBatchInput } from "../shared/import-batch";
 import { readRecordHead } from "../shared/ledger-head";
 import Database from "better-sqlite3";
@@ -357,7 +359,8 @@ export class SQLiteLocalStore implements LocalStore {
     const projection =
       document === null ? null : projectLedgerDocument(document);
     const workspace = projection?.workspace ?? null;
-    const transactions = (projection?.transactions ?? []).filter(
+    const finance = document?.schemaVersion === 4 ? projectAccountBook(document) : undefined;
+    const transactions = [...(projection?.transactions ?? []), ...(finance?.transactions ?? [])].filter(
       (item) => item.deletedAt === null,
     );
     const budgetMonth = Object.keys(projection?.budgets ?? {})
@@ -371,6 +374,7 @@ export class SQLiteLocalStore implements LocalStore {
 
     return {
       workspace,
+      ...(finance && { finance }),
       conflictCount: projection?.conflicts.length ?? 0,
       budgetHeadIds: document === null ? [] : budgetHeadIds(document, month),
       categories: projection?.categories ?? [],
@@ -1027,6 +1031,13 @@ export class SQLiteLocalStore implements LocalStore {
     return workspace;
   }
 
+  saveFinance(command: FinanceCommand): void {
+    this.database.transaction(() => {
+      this.assertMigrationWritable();
+      this.persistGraph(applyFinance(this.requireLedgerDocument(), command));
+    }).immediate();
+  }
+
   importTransactions(input: ImportBatchInput): string {
     return this.database.transaction(() => {
       this.assertMigrationWritable();
@@ -1311,7 +1322,9 @@ export class SQLiteLocalStore implements LocalStore {
 
         const projection = projectLedgerDocument(document);
         const updates: Array<{ next: Transaction; stored: StoredTransaction }> = [];
-        for (const transactionId of decoded.transactionIds) {
+        const reassigned = reassignFinanceCategories(document, decoded);
+        if (reassigned.graph !== document) this.persistGraph(reassigned.graph);
+        for (const transactionId of reassigned.ordinary) {
           const transaction = projection.transactions.find(
             (item) => item.id === transactionId && item.deletedAt === null,
           );
@@ -1451,7 +1464,8 @@ export class SQLiteLocalStore implements LocalStore {
     categoryId: string,
   ): CategoryUsage[] {
     const projection = projectLedgerDocument(document);
-    return projection.transactions
+    const linked = document.schemaVersion === 4 ? projectAccountBook(document).transactions : [];
+    return [...projection.transactions, ...linked]
       .filter((transaction) => transaction.deletedAt === null)
       .flatMap((transaction) => {
         const matching = transaction.splits.filter((split) => split.category === categoryId);
@@ -1461,6 +1475,7 @@ export class SQLiteLocalStore implements LocalStore {
           .toString();
         return [{
           transactionId: transaction.id,
+          ...(transaction.financeHeadId && { financeHeadId: transaction.financeHeadId }),
           revision: transaction.revision,
           date: transaction.date,
           type: transaction.type,

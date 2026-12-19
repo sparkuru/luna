@@ -179,6 +179,13 @@ export function TransactionDialog({
   const isWebSurface = getClientSurface() === "web";
   const isMobileSurface = getClientSurface() === "mobile";
   const original = entry.transaction;
+  const zh = app.locale === "zh-CN";
+  const activeAccounts = snapshot.finance?.accounts.filter(account => !account.archived) ?? [];
+  const source = original?.financeHeadId
+    ? snapshot.finance?.entries.find(item => item.id === original.id && item.headId === original.financeHeadId)
+    : undefined;
+  const initialAccount = useRef(source?.movements[0]?.accountId ?? "");
+  const [accountId, setAccountId] = useState(initialAccount.current);
   const {
     draft,
     patchDraft,
@@ -237,7 +244,7 @@ export function TransactionDialog({
     .map((item) => item.id)
     .join("|");
   const attachmentKey = attachments.map((item) => item.metadata.id).join("|");
-  const dirty = fieldsDirty || attachmentKey !== initialAttachmentKey;
+  const dirty = fieldsDirty || accountId !== initialAccount.current || attachmentKey !== initialAttachmentKey;
   useEffect(() => {
     app.setDirty("entry", dirty);
     return () => app.setDirty("entry", false);
@@ -544,9 +551,28 @@ export function TransactionDialog({
         // the field intentionally preserves existing attachments at the host.
         attachments: attachments.map((item) => item.ref),
       };
+      const account = activeAccounts.find(item => item.id === accountId);
+      if ((original?.financeHeadId && (!source || source.movements.length !== 1 || !account)) ||
+          (accountId && (!account || attachments.length || (original && !original.financeHeadId)))) {
+        setError(zh ? "账户或记录已变更，请重新打开。" : "Account or record changed. Reopen the entry.");
+        return;
+      }
+      if (account && draft.date < account.openingDate) {
+        setError(zh ? `日期不得早于账户期初 ${account.openingDate}` : `Choose a date on or after ${account.openingDate}.`, "date");
+        document.getElementById("transaction-date")?.focus();
+        return;
+      }
+      const signed = (minor: string) => draft.type === "expense" ? "-" + minor : minor;
       const refreshed = await mutation.mutateAsync({
-        write: () =>
-          original
+        write: () => account
+          ? window.lunaLedger.saveFinance({
+              kind: "post",
+              ...(source ? { id: source.id, headId: source.headId } : {}),
+              date: value.date, notes: value.notes, merchant: value.merchant, paymentMethod: value.paymentMethod,
+              movements: [{ accountId, amountMinor: signed(amountMinor) }],
+              splits: value.splits.map(row => ({ ...row, amountMinor: signed(row.amountMinor) })),
+            })
+          : original
             ? window.lunaLedger.updateTransaction(
                 original.id,
                 value,
@@ -971,6 +997,22 @@ export function TransactionDialog({
                   onChange={(value) => change("date", value)}
                 />
               </div>
+              {(!original || original.financeHeadId) && activeAccounts.length > 0 && (
+                <NativeSelect
+                  id="transaction-account"
+                  label={zh ? "资金账户" : "Funding account"}
+                  value={accountId}
+                  disabled={attachments.length > 0}
+                  description={accountId || attachments.length
+                    ? zh ? "关联账户的记录暂不支持图片。" : "Images are unavailable for account entries."
+                    : undefined}
+                  onChange={event => setAccountId(event.currentTarget.value)}
+                  data={[
+                    ...(!original ? [{ value: "", label: zh ? "不关联账户" : "No account" }] : []),
+                    ...activeAccounts.map(account => ({ value: account.id, label: account.name })),
+                  ]}
+                />
+              )}
               {splitting && (
                 <div className={styles.fields} role="group" aria-label={m("splitEntry")}>
                   {draft.splits.map((row, index) => {
@@ -1120,9 +1162,9 @@ export function TransactionDialog({
                     />
                   </div>
                 </div>
-                {isMobileSurface && attachmentPicker}
+                {isMobileSurface && !accountId && attachmentPicker}
               </div>
-              {!isMobileSurface && attachmentPicker}
+              {!isMobileSurface && !accountId && attachmentPicker}
             </fieldset>
             {original && (
               <Button
