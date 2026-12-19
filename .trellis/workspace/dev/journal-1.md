@@ -766,3 +766,25 @@ Completed the opt-in editable trial ledger, responsive settings and ledger, unif
 ### Status
 
 [OK] **Completed**
+
+
+## Session 28: P1 model
+<!-- trellis-session: v=2 fp=3e58daabdc09449c -->
+
+**Date**: 2026-12-19
+**Task**: P1 model
+**Branch**: `moonlight`
+
+### Summary
+
+整笔资金修订、v4 协商和旧版保护通过三端合成验证。后续账户冲突时不得只计转账一端。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `72d2eef` | feat(ledger): persist atomic account movements and enforce v4 sync compatibility |
+
+### Status
+
+[OK] **Completed**

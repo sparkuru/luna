@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 27
+- **Total Sessions**: 28
 - **Last Active**: 2026-12-19
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~768 | Active |
+| `journal-1.md` | ~790 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 28 | 2026-12-19 | P1 model | `72d2eef` | `moonlight` |
 | 27 | 2026-12-19 | P0 旧账兼容与恢复基线 | `379ac05` | `moonlight` |
 | 26 | 2026-12-17 | Web 账单精修归档与个人资产管理规划 | `8f3c417` | `moonlight` |
 | 25 | 2026-12-16 | Web trial and responsive interface refinements | `85c104d` | `paycheck-to-paycheck` |
