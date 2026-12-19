@@ -744,3 +744,25 @@ Completed the opt-in editable trial ledger, responsive settings and ledger, unif
 ### Status
 
 [OK] **Completed**
+
+
+## Session 27: P0 旧账兼容与恢复基线
+<!-- trellis-session: v=2 fp=70e8f71008449586 -->
+
+**Date**: 2026-12-19
+**Task**: P0 旧账兼容与恢复基线
+**Branch**: `moonlight`
+
+### Summary
+
+保留旧账历史与图片，修复分类修订冲突和超限绑定。233 项测试、同步、Web、Electron、Android 16 离线恢复通过，仅使用合成数据。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `379ac05` | fix(ledger): preserve legacy history and images through upgrade and restore |
+
+### Status
+
+[OK] **Completed**

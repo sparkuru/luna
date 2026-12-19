@@ -1,5 +1,9 @@
 # Luna 项目主线
 
+## 2026-12-19 P0 已归档
+
+用户授权自行实施、测试、验收、回归、提交与归档。工作提交 `379ac05`，归档 `fb67a83`。[P0 验收记录](tasks/archive/2026-12/12-17-finance-compat/validation.md)涵盖旧账恢复、失败保护与三端实测。未发布。主线仍按 guided 推进，下一项 [P1 交易、账户变动与版本契约](tasks/12-17-finance-model/prd.md) 前置已满足，尚未启动。
+
 ## 2026-12-19 启动 P0
 
 规划与用户更新的 Trellis 0.6.17 已合并提交于 `0f8079d`。按用户确认启动 [P0 旧账兼容与恢复基线](tasks/archive/2026-12/12-17-finance-compat/prd.md)，按用户要求直接在主分支 `moonlight` 上作业。仅使用合成数据，P1–P7 仍待启动。
