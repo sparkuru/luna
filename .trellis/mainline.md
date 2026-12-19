@@ -1,5 +1,9 @@
 # Luna 项目主线
 
+## 2026-12-19 拆分自动合计已完成
+
+[验收记录](tasks/archive/2026-12/12-19-split-auto-total/validation.md)。工作提交 `c9e0af6`，52 个定向用例通过。SSH 转发验证通过，预览使用自签名 HTTPS。未部署。
+
 ## 2026-12-19 个人资产管理已完成
 
 [验收汇总](tasks/archive/2026-12/12-17-personal-finance/validation.md)工作提交 `28d348e`，父任务归档 `34db187`。P0–P7 及父任务均为 completed，九项清单与归档链接核验通过。本次串行授权范围完成，无当前任务。未推送、未部署，未接触真实账本。
