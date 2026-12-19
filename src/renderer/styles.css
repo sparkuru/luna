@@ -2937,6 +2937,15 @@ html[data-client-surface="web"] .primary-record-button {
   box-shadow: 0 4px 12px rgba(64, 93, 230, 0.16);
 }
 
+html[data-client-surface="web"] .transaction-day-group {
+  gap: var(--space-1);
+}
+
+html[data-client-surface="web"] .transaction-day-group + .transaction-day-group {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
 html[data-client-surface="web"] .transaction-day-list {
   gap: 0;
 }
@@ -3203,7 +3212,17 @@ html[data-client-surface="web"] {
   --display-font: system-ui, sans-serif;
 }
 
-html[data-client-surface="web"] .transaction-day-heading h3,
+html[data-client-surface="web"] .transaction-day-heading h3 {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+html[data-client-surface="web"] .transaction-day-heading {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
 html[data-client-surface="web"] .transaction-amount {
   font-size: 1rem;
   font-weight: 600;
