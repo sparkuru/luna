@@ -1,5 +1,26 @@
 # Luna 项目主线
 
+## 2026-12-20 个人资产管理体验重整
+
+- parent task: .trellis/tasks/12-20-finance-ux
+- objective: 让日常记账保持轻量、资金去向可追溯。
+- owner decision: 依据 .trellis/tasks/12-19-frontend-polish/research/finance-ux-review.md 与 DESIGN.md。用户在 2026-12-20 确认评审后要求创建父子任务并依次推进。仅在 moonlight 开发，限合成账本与本地验证，不部署、不推送，不改变账务算法、存储格式、权限或同步边界。
+- mode: serial
+- serial authorization: 仅限下列八项，依次验收提交归档。原 frontend-polish 暂停，保留已完成内容与研究。
+- next pulse: after archive
+
+| 顺序 | 子任务 | 状态 | 前置 |
+|---|---|---|---|
+| 1 | 12-20-ux-01-quick · 恢复轻量记账体验 | in_progress | 无 |
+| 2 | 12-20-ux-02-rows · 优化账单阅读宽度 | planning | 12-20-ux-01-quick |
+| 3 | 12-20-ux-03-trace · 贯通交易详情与资金流水 | planning | 12-20-ux-02-rows |
+| 4 | 12-20-ux-04-accounts · 独立账户管理入口 | planning | 12-20-ux-03-trace |
+| 5 | 12-20-ux-05-money · 简化借还、垫付与换汇 | planning | 12-20-ux-04-accounts |
+| 6 | 12-20-ux-06-reports · 整理预算与资产趋势 | planning | 12-20-ux-05-money |
+| 7 | 12-20-ux-07-recovery · 优化首次使用、导入和异常恢复 | planning | 12-20-ux-06-reports |
+| 8 | 12-20-ux-08-consistency · 全局视觉与跨端验收 | planning | 12-20-ux-07-recovery |
+
+
 ## 2026-12-19 拆分自动合计已完成
 
 [验收记录](tasks/archive/2026-12/12-19-split-auto-total/validation.md)。工作提交 `c9e0af6`，52 个定向用例通过。SSH 转发验证通过，预览使用自签名 HTTPS。未部署。
