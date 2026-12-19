@@ -126,7 +126,7 @@ export function Setup({ navigate }: { navigate: (to: string) => void }) {
           {m(mobile ? "mobileSetupWelcome" : "setupWelcome")}
         </h1>
         {!mobile && <p>{m("setupDescription")}</p>}
-        {!mobile && recoveryActions}
+        {recoveryActions}
       </section>
       <section className="setup-card" aria-labelledby="setup-title">
         <h2 id="setup-title">{m("setupTitle")}</h2>
@@ -230,7 +230,6 @@ export function Setup({ navigate }: { navigate: (to: string) => void }) {
         </form>
         {!mobile && <p className="setup-note">{m("setupLocalNote")}</p>}
       </section>
-      {mobile && recoveryActions}
     </div>
   );
 }

@@ -178,14 +178,14 @@ for (const locale of ["en", "zh-CN"] as const) {
     await ready(page, locale);
     await settings(page);
     await expect(page.locator(".settings-navigation")).toHaveCount(0);
-    await expect(page.locator(".settings-overview-card")).toHaveCount(7);
+    await expect(page.locator(".settings-overview-card")).toHaveCount(8);
     await expect(page.locator('[data-settings-area="advanced"]')).toHaveCount(0);
     for (const width of [320, 375, 457]) {
       await page.setViewportSize({ width, height: 999 });
       await noOverflow(page);
       await page.screenshot({ path: `captures/mobile-redesign-browser/settings-${locale}-${width}.png`, fullPage: true });
     }
-    for (const area of ["ledgers", "categories", "preferences", "account", "sync", "backup", "conflicts"]) {
+    for (const area of ["funds", "ledgers", "categories", "preferences", "account", "sync", "backup", "conflicts"]) {
       await page.locator(`[data-settings-area="${area}"]`).click();
       await expect(page).toHaveURL(new RegExp(`/settings/${area}(?:\\?.*)?$`));
       await expect(page.locator("#settings-back")).toBeVisible();

@@ -94,7 +94,13 @@ test('encrypted backup downloads and restores through setup UI without storing i
     await context.setOffline(true);
     await restored.locator("#setup-restore").click();
     await expect(restored.locator('#workspace-form')).toHaveCount(0);
+    await restored.locator('#ledger-import-file').setInputFiles({
+      name: 'Luna-Demo.ZIP', mimeType: 'application/zip', buffer: Buffer.from('PK'),
+    });
+    await expect(restored.locator('#backup-zip-help')).toContainText('.luna-backup');
+    await expect(restored.locator('#ledger-import-submit')).toBeDisabled();
     await importBackup(restored, raw, 'this is a wrong password');
+    await expect(restored.locator('#backup-zip-help')).toHaveCount(0);
     await expect(restored.locator('#ledger-tools-alert')).toContainText(/password|damaged/i);
     await expect(restored.locator('#workspace-form')).toHaveCount(0);
     expect(await readLedgerDocument(restored, password)).toBeNull();

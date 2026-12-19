@@ -29,10 +29,12 @@ test("history import confirms suspected duplicates and undoes only the selected 
     "date,type,amount,category,notes\n2026-02-01,expense,586,expense:0,second\n2026-03-01,income,8000,income:0,salary";
   await text.fill(csv.replace("8000", "0.001"));
   await preview.click();
+  await expect(page.locator("#history-counts")).toContainText("Invalid 1");
   await expect(submit).toBeDisabled();
   await expect(page.locator("#history-confirm")).toBeDisabled();
   await text.fill(csv);
   await preview.click();
+  await expect(page.locator("#history-counts")).toContainText("New 1 · Possible duplicates 1 · Invalid 0");
   await expect(page.locator("#history-duplicates")).not.toBeChecked();
   await page.locator("#history-duplicates").check();
   await page.locator("#history-confirm").check();

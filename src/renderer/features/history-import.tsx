@@ -91,12 +91,14 @@ export function HistoryImport() {
   const [confirmedRows, setConfirmed] = useState<typeof rows | null>(null);
   const allow = rows === allowedRows;
   const confirmed = rows === confirmedRows;
-  const duplicates = rows.some((row) => "draft" in row && row.duplicate);
+  const duplicateCount = rows.filter((row) => "draft" in row && row.duplicate).length;
+  const duplicates = duplicateCount > 0;
   const selected = rows.flatMap((row) =>
     "draft" in row && (!row.duplicate || allow) ? [row] : [],
   );
   const drafts = selected.map((row) => row.draft);
-  const invalid = rows.some((row) => "error" in row);
+  const rejected = rows.filter((row) => "error" in row).length;
+  const invalid = rejected > 0;
   const workspace = snapshot.workspace;
   if (!workspace) return null;
   const money = (amount: string | bigint) =>
@@ -234,10 +236,16 @@ export function HistoryImport() {
         disabled={busy}
         onClick={() => setOpen(!open)}
       >
-        {t("Import history & review batches", "导入历史流水与批次对账")}
+        {t("Import CSV / TSV & review batches", "导入表格流水与批次对账")}
       </Button>
       {open && (
         <Stack gap="sm">
+          <p>
+            {t(
+              "Preview records before adding them to this ledger. Suspected duplicates are skipped by default. Undo a batch under Imported batches below.",
+              "预览后再添加到当前账本。默认跳过疑似重复行，可在下方「已导入批次」撤回整批。",
+            )}
+          </p>
           <p>
             {t(
               "Paste CSV or tab-separated text with headers. Use YYYY-MM-DD, income or expense, positive amounts and existing category names.",
@@ -324,6 +332,11 @@ export function HistoryImport() {
               )}
               {rows.length > 0 && (
                 <>
+                  <p id="history-counts" role="status">
+                    {t("New", "新增")} {rows.length - duplicateCount - rejected} ·{" "}
+                    {t("Possible duplicates", "疑似重复")} {duplicateCount} ·{" "}
+                    {t("Invalid", "无效")} {rejected}
+                  </p>
                   <ol className={styles.rows} aria-label={t("Preview", "预览")}>
                     {rows.map((row, i) => (
                       <li key={i}>

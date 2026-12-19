@@ -148,6 +148,7 @@ export function LedgerTools({
   const connectionRef = useRef<HTMLFormElement>(null);
   const exportRef = useRef<HTMLFormElement>(null);
   const [fileName, setFileName] = useState("");
+  const isZip = /\.zip$/i.test(fileName);
   const downloads = useRef(new Map<string, TrackedDownload>());
   const trackDownload = (
     url: string,
@@ -590,7 +591,7 @@ export function LedgerTools({
       aria-busy={busy}
     >
       <Title id="ledger-tools-title">
-        {m(
+        {page === "backup" && workspace ? app.message("backupNav") : m(
           page === "backup"
             ? "backupTitle"
             : page === "conflicts"
@@ -742,6 +743,7 @@ export function LedgerTools({
           )}
         </>
       )}
+      {page === "backup" && workspace && <HistoryImport key={workspace.id} />}
       {visible("backup") && (
         <div id="ledger-backup-details" className={styles.stack}>
           {!splitBackup && (
@@ -884,7 +886,7 @@ export function LedgerTools({
               onSubmit={(e) => {
                 e.preventDefault();
                 const form = e.currentTarget;
-                if (!checkPassword(form, "ledger-import-password")) return;
+                if (isZip || !checkPassword(form, "ledger-import-password")) return;
                 void perform(
                   () => importBackup(form),
                   workspace ? "imported" : "restored",
@@ -910,8 +912,8 @@ export function LedgerTools({
                 }}
                 onChange={(file) => {
                   setFileName(file?.name ?? "");
-                  if (errorCode(error) === "ledger-file-invalid")
-                    setError(undefined);
+                  setError(undefined);
+                  clearPasswordError("ledger-import-password");
                 }}
               >
                 {(props) => (
@@ -941,6 +943,11 @@ export function LedgerTools({
               <span id="ledger-import-name" role="status">
                 {fileName}
               </span>
+              {isZip && (
+                <p role="alert" id="backup-zip-help" className="form-alert">
+                  {m("zipHelp")}
+                </p>
+              )}
               <TextInput
                 id="ledger-import-password"
                 error={passwordError?.field === "ledger-import-password"}
@@ -974,7 +981,7 @@ export function LedgerTools({
                 className={styles.submit!}
                 id="ledger-import-submit"
                 type="submit"
-                disabled={busy}
+                disabled={busy || isZip}
               >
                 {m(workspace ? "importBackup" : "restoreBackup")}
               </Button>
@@ -982,7 +989,6 @@ export function LedgerTools({
           </div>
         </div>
       )}
-      {page === "backup" && workspace && <HistoryImport key={workspace.id} />}
       {mobile && showSyncTools && (
         <div id="ledger-sync-advanced" className={styles.stack}>
           <Button
