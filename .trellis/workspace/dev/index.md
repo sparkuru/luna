@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 25
-- **Last Active**: 2026-12-16
+- **Total Sessions**: 26
+- **Last Active**: 2026-12-17
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~725 | Active |
+| `journal-1.md` | ~746 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 26 | 2026-12-17 | Web 账单精修归档与个人资产管理规划 | `8f3c417` | `moonlight` |
 | 25 | 2026-12-16 | Web trial and responsive interface refinements | `85c104d` | `paycheck-to-paycheck` |
 | 24 | 2026-12-16 | Luna 前端分阶段迁移与三端验证 | `31dcd1d`, `762e99d`, `2237bff`, `5299f2f`, `0c1545d`, `ed973c2`, `fdb42b4`, `ffa236c` | `paycheck-to-paycheck` |
 | 23 | 2026-10-22 | 安全补丁任务归档收尾 | `d9404c0` | `paycheck-to-paycheck` |

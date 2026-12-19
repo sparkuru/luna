@@ -1,7 +1,12 @@
 # Luna 项目主线
+
+## 2026-12-17 个人资产管理规划
+
+用户授权整理[五轮文字问答](../docs/README.md)并建立[父任务与 P0–P7 子任务](tasks/12-17-personal-finance/prd.md)。九项均为 planning，按 guided 推进。首项为[旧账兼容与恢复基线](tasks/12-17-finance-compat/prd.md)。本次不启动实施、不导入真实数据、不发布。
+
 ## 2026-12-17 Web 账单与统计精修
 
-[精修任务](tasks/archive/2026-12/12-17-ledger-stats-polish/prd.md)已完成归档，工作提交 `8f3c417`。用户已确认方案，本地实施和 [Web 专项验证](tasks/archive/2026-12/12-17-ledger-stats-polish/validation.md)完成。用户随后授权发布，luna.majo.im 已更新至 trial-ae71598-e6204f67，API 和存储保持原版本。
+[精修任务](tasks/archive/2026-12/12-17-ledger-stats-polish/prd.md)已完成归档，工作提交 `8f3c417`，归档提交 `786ddb0`。用户已确认方案，本地实施和 [Web 专项验证](tasks/archive/2026-12/12-17-ledger-stats-polish/validation.md)完成。用户随后授权发布，luna.majo.im 已更新至 trial-ae71598-e6204f67，API 和存储保持原版本。
 
 ## 2026-12-16 Web 试用版
 

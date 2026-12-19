@@ -1,0 +1,7 @@
+{"file": ".trellis/spec/trellis-plus/index.md", "reason": "规划、数据兼容及验收边界"}
+{"file": ".trellis/spec/trellis-plus/development-principles.md", "reason": "规划、数据兼容及验收边界"}
+{"file": ".trellis/spec/trellis-plus/continuity.md", "reason": "规划、数据兼容及验收边界"}
+{"file": ".trellis/spec/trellis-plus/commit-policy.md", "reason": "规划、数据兼容及验收边界"}
+{"file": ".trellis/spec/backend/database-guidelines.md", "reason": "规划、数据兼容及验收边界"}
+{"file": ".trellis/spec/backend/ledger-sync-guidelines.md", "reason": "规划、数据兼容及验收边界"}
+{"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "规划、数据兼容及验收边界"}

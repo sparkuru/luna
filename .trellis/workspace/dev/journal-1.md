@@ -723,3 +723,24 @@ Completed the opt-in editable trial ledger, responsive settings and ledger, unif
 ### Status
 
 [OK] **Completed**
+
+
+## Session 26: Web 账单精修归档与个人资产管理规划
+
+**Date**: 2026-12-17
+**Task**: Web 账单精修归档与个人资产管理规划
+**Branch**: `moonlight`
+
+### Summary
+
+核对已记录的 28 项 Web 专项和发布验证，归档 ledger-stats-polish。整理五轮文字问答并建立资产管理父任务和八个规划子任务。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `8f3c417` | (see git log) |
+
+### Status
+
+[OK] **Completed**
