@@ -854,3 +854,25 @@ Completed the opt-in editable trial ledger, responsive settings and ledger, unif
 ### Status
 
 [OK] **Completed**
+
+
+## Session 32: P5 reports
+<!-- trellis-session: v=2 fp=1bbd3f4b144daa70 -->
+
+**Date**: 2026-12-19
+**Task**: P5 reports
+**Branch**: `moonlight`
+
+### Summary
+
+分类预算和六个月趋势通过三端验收，净资产 82,600，首次分类限额写入启用 v5。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `c032355` | feat(ledger): add monthly category limits and six-month balance reports |
+
+### Status
+
+[OK] **Completed**

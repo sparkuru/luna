@@ -1,5 +1,9 @@
 # Luna 项目主线
 
+## 2026-12-19 P5 已归档
+
+[P5 验收](tasks/archive/2026-12/12-17-finance-reports/validation.md)通过，工作提交 `c032355`，归档 `bec1167`。分类预算和六个月趋势通过三端验收，净资产 82,600，首次分类限额写入启用 v5。
+
 按无人值守授权启动 [P5](tasks/archive/2026-12/12-17-finance-reports/prd.md)。
 
 ## 2026-12-19 P4 已归档
