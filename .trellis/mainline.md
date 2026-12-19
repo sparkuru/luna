@@ -1,6 +1,6 @@
 # Luna 项目主线
 
-按无人值守授权启动 [P2](tasks/12-17-finance-import/prd.md)。
+按无人值守授权启动 [P2](tasks/archive/2026-12/12-17-finance-import/prd.md)。
 
 ## 2026-12-19 P1 已归档
 

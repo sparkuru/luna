@@ -1,6 +1,6 @@
 # P2 执行顺序
 
-1. 核对前置阶段（P1）与当前代码，按[父计划](../12-17-personal-finance/implement.md)补齐启动检查。
+1. 核对前置阶段（P1）与当前代码，按[父计划](../../../12-17-personal-finance/implement.md)补齐启动检查。
 2. 先用合成表格定义映射和去重，后接拆分编辑与批次写入。真实来源列名和格式待脱敏样本确认。
 3. 针对 src/renderer/features/entry.tsx、src/shared/ledger-query.ts 执行父计划的分层检查及 `git diff --check`。记录以下验收结果和未测边界。
 
