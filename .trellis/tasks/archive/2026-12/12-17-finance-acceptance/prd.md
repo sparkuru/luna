@@ -1,6 +1,6 @@
 # P7 六类账例与三端升级验收
 
-[父任务](../12-17-personal-finance/prd.md) · 前置阶段 P0–P6
+[父任务](../../../12-17-personal-finance/prd.md) · 前置阶段 P0–P6
 
 ## 现状与目标
 
