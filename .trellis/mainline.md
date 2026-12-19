@@ -1,13 +1,13 @@
 # Luna 项目主线
 
-## 2026-12-20 个人资产管理体验重整
+## 2026-12-20 个人资产管理体验重整（已完成）
 
-- parent task: .trellis/tasks/12-20-finance-ux
+- parent task: .trellis/tasks/archive/2026-12/12-20-finance-ux
 - objective: 让日常记账保持轻量、资金去向可追溯。
 - owner decision: 依据 .trellis/tasks/12-19-frontend-polish/research/finance-ux-review.md 与 DESIGN.md。用户在 2026-12-20 确认评审后要求创建父子任务并依次推进。仅在 moonlight 开发，限合成账本与本地验证，不部署、不推送，不改变账务算法、存储格式、权限或同步边界。
-- mode: serial
+- mode: paused
 - serial authorization: 仅限下列八项，依次验收提交归档。原 frontend-polish 暂停，保留已完成内容与研究。
-- next pulse: after archive
+- next pulse: none，八项已验收归档
 
 | 顺序 | 子任务 | 状态 | 前置 |
 |---|---|---|---|
