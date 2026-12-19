@@ -24,6 +24,7 @@ import {
   ActionIcon,
   Button,
   Checkbox,
+  CloseButton,
   Drawer,
   Fieldset,
   Modal,
@@ -552,30 +553,19 @@ export function LedgerHome({
   }
   const detail = detailTransaction && (
     <Stack id="transaction-detail-dialog">
-      <header className={styles.detailHeader}>
-        <div>
-          {!mobile && <span className="kicker">{m("recentLedger")}</span>}
-          {sideBySide && (
-            <Title order={3} id="transaction-detail-title">
-              {m("transactionDetails")}
-            </Title>
-          )}
-          <Text id="transaction-detail-description">
-            {transactionTitle(detailTransaction, snapshot.categories)}
-          </Text>
-        </div>
-        <Button
-          id="close-transaction-detail"
-          type="button"
-          variant="outline"
-          onClick={() => closeTransactionDetail()}
-        >
-          {m("closeMenu")}
-        </Button>
-      </header>
-      <dl
-        className={sideBySide ? styles.detailList : "transaction-detail-grid"}
-      >
+      {sideBySide && (
+        <header className={styles.detailHeader}>
+          <Title order={3} id="transaction-detail-title">
+            {m("transactionDetails")}
+          </Title>
+          <CloseButton
+            id="close-transaction-detail"
+            aria-label={m("closeMenu")}
+            onClick={() => closeTransactionDetail()}
+          />
+        </header>
+      )}
+      <dl id="transaction-detail-description" className={styles.detailList}>
         <div>
           <dt>{m("amount")}</dt>
           <dd className={`transaction-detail-amount ${detailTransaction.type}`}>
@@ -586,15 +576,17 @@ export function LedgerHome({
           <dt>{m("date")}</dt>
           <dd>{formatDate(locale, detailTransaction.date)}</dd>
         </div>
-        <div className="full">
+        <div>
           <dt>{m("category")}</dt>
           <dd>
-            {detailTransaction.splits
-              .map(
-                (split) =>
-                  `${labelCategory(snapshot.categories, split.category)} · ${money(split.amountMinor)}`,
-              )
-              .join(" / ")}
+            {detailTransaction.splits.map((split, index) => (
+              <div key={index} className={styles.detailSplit}>
+                <span>{labelCategory(snapshot.categories, split.category)}</span>
+                {detailTransaction.splits.length > 1 && (
+                  <strong>{money(split.amountMinor)}</strong>
+                )}
+              </div>
+            ))}
           </dd>
         </div>
         {detailTransaction.merchant && (
@@ -612,14 +604,14 @@ export function LedgerHome({
           </div>
         )}
         {multiAccount(detailTransaction) && (
-          <div>
+          <div className={styles.detailNote}>
             <dt>{locale === "zh-CN" ? "整笔流水" : "Full transaction"}</dt>
             <dd>{locale === "zh-CN" ? "这里只显示计入收支的部分。请到账户流水查看或删除整笔交易。" :
               "Only the income or expense portion is shown here. View or delete the whole transaction in account history."}</dd>
           </div>
         )}
         {linkedClaim(detailTransaction) && (
-          <div>
+          <div className={styles.detailNote}>
             <dt>{locale === "zh-CN" ? "关联核销" : "Linked settlement"}</dt>
             <dd>{locale === "zh-CN" ? "请先到账本设置中的账户流水撤销核销。" :
               "Undo the settlement in ledger settings before changing the original record."}</dd>
@@ -631,11 +623,11 @@ export function LedgerHome({
             <dd>{detailTransaction.paymentMethod}</dd>
           </div>
         )}
-        {(!mobile || detailTransaction.notes) && (
-          <div id="transaction-detail-notes" className="full">
+        {detailTransaction.notes && (
+          <div id="transaction-detail-notes" className={styles.detailNote}>
             <dt>{m("notes")}</dt>
             <dd className="transaction-detail-notes">
-              {detailTransaction.notes || m("emptyValue")}
+              {detailTransaction.notes}
             </dd>
           </div>
         )}
@@ -1304,7 +1296,10 @@ export function LedgerHome({
             opened={!!transactionDetail}
             onClose={() => closeTransactionDetail()}
             returnFocus={false}
-            withCloseButton={false}
+            closeButtonProps={{
+              id: "close-transaction-detail",
+              "aria-label": m("closeMenu"),
+            }}
             title={m("transactionDetails")}
             transitionProps={{ duration: 0 }}
             trapFocus={!imageViewer}

@@ -321,6 +321,7 @@ export function TransactionDialog({
   const calculatorTarget = splitting && (
     <NativeSelect
       id="calculator-target"
+      classNames={{ input: styles.choice! }}
       aria-label={zh ? "计算器当前分项" : "Calculator target"}
       value={String(activeSplit)}
       onChange={event => setActiveSplit(Number(event.currentTarget.value))}
@@ -869,6 +870,7 @@ export function TransactionDialog({
                       <div key={index} className={styles.splitRow}>
                         <NativeSelect
                           id={`split-category-${index}`}
+                          classNames={{ input: styles.choice! }}
                           label={`${m("category")} ${index + 1}`}
                           value={row.category}
                           required
@@ -908,9 +910,12 @@ export function TransactionDialog({
                         </ActionIcon>
                       </div>
                   ))}
-                  <Text role="status" fw={600} ta="right" className={styles.value!}>
-                    {m("splitSubtotal")} · {formatMinorUnits(splitTotal.toString(), workspace.precision)}
-                  </Text>
+                  <Paper role="status" aria-atomic="true" withBorder p="sm" className={styles.subtotal!}>
+                    <Text component="span" size="sm" c="dimmed">{m("splitSubtotal")}</Text>
+                    <Text component="span" fw={600} size="xl" className={styles.value!}>
+                      {formatMinorUnits(splitTotal.toString(), workspace.precision)}
+                    </Text>
+                  </Paper>
                   <Button id="add-split" variant="light" disabled={draft.splits.length >= 20} onClick={addSplit}>
                     {m("addSplit")}
                   </Button>
@@ -1075,6 +1080,7 @@ export function TransactionDialog({
               {(!original || original.financeHeadId) && activeAccounts.length > 0 && (
                 <NativeSelect
                   id="transaction-account"
+                  classNames={{ input: styles.choice! }}
                   label={zh ? "资金账户" : "Funding account"}
                   value={accountId}
                   disabled={attachments.length > 0}

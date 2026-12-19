@@ -36,3 +36,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.fieldLabel {
+  margin-block-end: var(--entry-label-gap, 0);
+}

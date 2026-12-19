@@ -153,6 +153,11 @@
 
 .entryForm {
   container: entry / inline-size;
+  --entry-label-gap: 8px;
+  --entry-date-align: center;
+  --entry-date-start: min(36px, 16%);
+  --entry-date-justify: center;
+  --entry-date-inset: 40px;
 }
 
 @container entry (max-width: 26rem) {
@@ -180,4 +185,25 @@
   .mobile .modes {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+
+.mobile .entryForm {
+  --entry-label-gap: 4px;
+}
+
+.choice {
+  text-align: center;
+  text-align-last: center;
+  padding-inline-start: var(--input-right-section-size);
+}
+
+.subtotal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }

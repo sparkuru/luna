@@ -43,21 +43,44 @@
 }
 
 .detailList {
-  display: grid;
-  gap: 12px;
-  margin-block: 16px;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .detailList > div {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+.detailList > div:first-child {
+  padding-top: 0;
 }
 .detailList dt {
-  color: var(--mantine-color-dimmed);
+  color: var(--color-muted);
   font-size: var(--mantine-font-size-sm);
 }
 .detailList dd {
+  min-width: 0;
+  flex: 1 1 9rem;
+  text-align: end;
   margin: 0;
-  overflow-wrap: anywhere;
+}
+.detailList .detailNote dd {
+  flex-basis: 100%;
+  text-align: start;
+}
+.detailSplit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.detailSplit + .detailSplit {
+  margin-top: 8px;
 }
 .header {
   display: flex;

@@ -515,7 +515,8 @@ label:not(:where([class*="mantine-"])) {
   position: absolute;
   right: 40px;
   bottom: 0;
-  left: 12px;
+  left: var(--entry-date-inset, 12px);
+  justify-content: var(--entry-date-justify, flex-start);
   z-index: 2;
   display: none;
   height: 48px;
@@ -764,37 +765,8 @@ html[data-client-surface="mobile"] .date-picker-field--mobile-value input[type="
   width: min(620px, calc(100vw - 32px));
 }
 
-.transaction-detail-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-  margin: 0;
-}
-
-.transaction-detail-grid > div {
-  min-width: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-muted);
-}
-
-.transaction-detail-grid > .full {
-  grid-column: 1 / -1;
-}
-
-.transaction-detail-grid dt {
-  color: var(--color-muted);
-  font-size: 0.8rem;
-  font-weight: 750;
-}
-
-.transaction-detail-grid dd {
-  margin: var(--space-1) 0 0;
-  overflow-wrap: anywhere;
-}
-
 .transaction-detail-amount {
-  font-size: 1.25rem;
+  font-size: 2rem;
   font-variant-numeric: tabular-nums;
   font-weight: 800;
 }
@@ -1318,15 +1290,6 @@ html[data-client-surface="mobile"] .date-picker-field--mobile-value input[type="
 
   .transaction-detail-dialog {
     max-height: calc(100dvh - 24px);
-  }
-
-  .transaction-detail-grid {
-    grid-template-columns: 1fr;
-    gap: var(--space-2);
-  }
-
-  .transaction-detail-grid > .full {
-    grid-column: auto;
   }
 
   .transaction-detail-actions {
@@ -2743,12 +2706,6 @@ html[data-client-surface="mobile"] #transaction-alert:empty { display: none; }
 html[data-client-surface="mobile"] #transaction-alert { flex: 0 0 auto; }
 html[data-client-surface="mobile"] .category-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 html[data-client-surface="mobile"] .category-option { width: 100%; white-space: normal; overflow-wrap: anywhere; }
-html[data-client-surface="mobile"] .transaction-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
-html[data-client-surface="mobile"] .transaction-detail-grid > div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: transparent; }
-html[data-client-surface="mobile"] .transaction-detail-grid dt { color: var(--color-muted); flex-shrink: 0; font-size: 14px; }
-html[data-client-surface="mobile"] .transaction-detail-grid dd { margin: 0; text-align: right; overflow-wrap: anywhere; min-width: 0; }
-html[data-client-surface="mobile"] .transaction-detail-grid > div:first-child { display: block; }
-html[data-client-surface="mobile"] .transaction-detail-amount { display: block; font-size: 32px; font-variant-numeric: tabular-nums; }
 html[data-client-surface="mobile"] .transaction-detail-actions button { min-height: 48px; }
 html[data-client-surface="mobile"] .mobile-filter-footer { position: sticky; bottom: -16px; padding-top: 12px; background: var(--color-surface); }
 html[data-client-surface="mobile"] .mobile-filter-footer button { width: 100%; }

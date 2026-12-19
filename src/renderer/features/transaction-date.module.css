@@ -1,4 +1,6 @@
 .input {
+  text-align: var(--entry-date-align, start);
+  padding-inline-start: var(--entry-date-start, var(--input-padding-inline-start));
   min-height: 44px;
   font-size: var(--mantine-font-size-md);
 }
