@@ -1,6 +1,6 @@
 # P4 执行顺序
 
-1. 核对前置阶段（P3）与当前代码，按[父计划](../../../12-17-personal-finance/implement.md)补齐启动检查。
+1. 核对前置阶段（P3）与当前代码，按[父计划](../12-17-personal-finance/implement.md)补齐启动检查。
 2. 按本金、利息和代垫区分变动，再实现关联核销，核对跨月、撤销和超额核销。
 3. 针对 src/shared/ledger-statistics.ts、ledger-sync.ts 执行父计划的分层检查及 `git diff --check`。记录以下验收结果和未测边界。
 

@@ -4,7 +4,7 @@
 
 区分原币、账户实扣、统计本币。保存成交金额及汇率，单独记录估值日期和汇率，支持离线手填。
 
-重点核对 src/shared/domain.ts、ledger-statistics.ts。遵循[整体契约](../../../12-17-personal-finance/design.md)，以整笔交易为一致性边界。保留原始副本，升级或恢复校验失败时停止替换，不降级重写未知字段。
+重点核对 src/shared/domain.ts、ledger-statistics.ts。遵循[整体契约](../12-17-personal-finance/design.md)，以整笔交易为一致性边界。保留原始副本，升级或恢复校验失败时停止替换，不降级重写未知字段。
 
 ## 本阶段实施约定
 

@@ -1,6 +1,6 @@
 # P3 账户、期初余额与内部转账
 
-[父任务](../../../12-17-personal-finance/prd.md) · 前置阶段 P1
+[父任务](../12-17-personal-finance/prd.md) · 前置阶段 P1
 
 ## 现状与目标
 

@@ -1,6 +1,6 @@
 # P2 分类拆分、历史导入与对账
 
-[父任务](../../../12-17-personal-finance/prd.md) · 前置阶段 P1
+[父任务](../12-17-personal-finance/prd.md) · 前置阶段 P1
 
 ## 现状与目标
 

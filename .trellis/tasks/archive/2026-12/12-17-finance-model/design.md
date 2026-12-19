@@ -4,7 +4,7 @@
 
 定义可选账户引用、收支分项、资金变动、币种精度和整笔修订的持久化及同步协议。
 
-重点核对 src/shared/domain.ts、ledger-sync.ts、ledger-crypto.ts。遵循[整体契约](../../../12-17-personal-finance/design.md)，以整笔交易为一致性边界。保留原始副本，升级或恢复校验失败时停止替换，不降级重写未知字段。
+重点核对 src/shared/domain.ts、ledger-sync.ts、ledger-crypto.ts。遵循[整体契约](../12-17-personal-finance/design.md)，以整笔交易为一致性边界。保留原始副本，升级或恢复校验失败时停止替换，不降级重写未知字段。
 
 ## v4 兼容边界
 

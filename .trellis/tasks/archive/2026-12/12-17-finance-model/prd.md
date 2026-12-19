@@ -1,6 +1,6 @@
 # P1 交易、账户变动与版本契约
 
-[父任务](../../../12-17-personal-finance/prd.md) · 前置阶段 P0
+[父任务](../12-17-personal-finance/prd.md) · 前置阶段 P0
 
 ## 现状与目标
 

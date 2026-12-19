@@ -4,4 +4,4 @@
 
 建立合成旧账、加密备份、附件及冲突样本，记录各版本支持范围和失败恢复办法。
 
-重点核对 src/shared/full-backup.ts、ledger-sync.ts。遵循[整体契约](../../../12-17-personal-finance/design.md)，以整笔交易为一致性边界。保留原始副本，升级或恢复校验失败时停止替换，不降级重写未知字段。
+重点核对 src/shared/full-backup.ts、ledger-sync.ts。遵循[整体契约](../12-17-personal-finance/design.md)，以整笔交易为一致性边界。保留原始副本，升级或恢复校验失败时停止替换，不降级重写未知字段。

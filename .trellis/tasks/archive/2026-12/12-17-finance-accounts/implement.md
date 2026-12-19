@@ -1,6 +1,6 @@
 # P3 执行顺序
 
-1. 核对前置阶段（P1）与当前代码，按[父计划](../../../12-17-personal-finance/implement.md)补齐启动检查。
+1. 核对前置阶段（P1）与当前代码，按[父计划](../12-17-personal-finance/implement.md)补齐启动检查。
 2. 先实现期初与余额投影，再接转账和单独列示的调整记录，核对编辑、删除和离线合并。
 3. 针对 src/shared/domain.ts、src/renderer/features/entry.tsx 执行父计划的分层检查及 `git diff --check`。记录以下验收结果和未测边界。
 

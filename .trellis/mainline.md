@@ -1,6 +1,6 @@
 # Luna 项目主线
 
-按无人值守授权启动 [个人资产管理收尾](tasks/12-17-personal-finance/prd.md)。
+按无人值守授权启动 [个人资产管理收尾](tasks/archive/2026-12/12-17-personal-finance/prd.md)。
 
 ## 2026-12-19 P7 已归档
 
@@ -44,7 +44,7 @@
 
 ## 2026-12-19 无人值守推进
 
-用户要求「自行推进，后续无人值守」，沿用自行实现、测试、验收、回归、本地提交和归档授权。模式 serial，范围为 [个人资产管理](tasks/12-17-personal-finance/prd.md) 已建 P1–P7 及父任务收尾。P0 已归档，启动 [P1](tasks/archive/2026-12/12-17-finance-model/prd.md)。按父计划顺序及前置推进，P2 来源未确认时仅用合成样例。遇到不可消除的数据风险、缺失依赖或新产品决策时保留证据，未通过的任务不归档。不触碰真实数据、不推送、不部署。
+用户要求「自行推进，后续无人值守」，沿用自行实现、测试、验收、回归、本地提交和归档授权。模式 serial，范围为 [个人资产管理](tasks/archive/2026-12/12-17-personal-finance/prd.md) 已建 P1–P7 及父任务收尾。P0 已归档，启动 [P1](tasks/archive/2026-12/12-17-finance-model/prd.md)。按父计划顺序及前置推进，P2 来源未确认时仅用合成样例。遇到不可消除的数据风险、缺失依赖或新产品决策时保留证据，未通过的任务不归档。不触碰真实数据、不推送、不部署。
 
 ## 2026-12-19 P0 已归档
 
@@ -56,7 +56,7 @@
 
 ## 2026-12-17 个人资产管理规划
 
-用户授权整理[五轮文字问答](../docs/README.md)并建立[父任务与 P0–P7 子任务](tasks/12-17-personal-finance/prd.md)。九项均为 planning，按 guided 推进。首项为[旧账兼容与恢复基线](tasks/archive/2026-12/12-17-finance-compat/prd.md)。本次不启动实施、不导入真实数据、不发布。
+用户授权整理[五轮文字问答](../docs/README.md)并建立[父任务与 P0–P7 子任务](tasks/archive/2026-12/12-17-personal-finance/prd.md)。九项均为 planning，按 guided 推进。首项为[旧账兼容与恢复基线](tasks/archive/2026-12/12-17-finance-compat/prd.md)。本次不启动实施、不导入真实数据、不发布。
 
 ## 2026-12-17 Web 账单与统计精修
 

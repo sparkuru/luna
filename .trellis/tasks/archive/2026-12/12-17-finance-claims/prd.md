@@ -1,6 +1,6 @@
 # P4 信用卡、借贷和垫付核销
 
-[父任务](../../../12-17-personal-finance/prd.md) · 前置阶段 P3
+[父任务](../12-17-personal-finance/prd.md) · 前置阶段 P3
 
 ## 现状与目标
 

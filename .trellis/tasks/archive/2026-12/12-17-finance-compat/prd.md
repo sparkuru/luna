@@ -1,6 +1,6 @@
 # P0 旧账兼容与恢复基线
 
-[父任务](../../../12-17-personal-finance/prd.md) · 前置阶段 无
+[父任务](../12-17-personal-finance/prd.md) · 前置阶段 无
 
 ## 现状与目标
 
