@@ -172,6 +172,20 @@ for (const locale of ["en", "zh-CN"] as const) {
     expect(month[1]!.right).toBeLessThanOrEqual(month[2]!.left);
   });
 
+  test(`${locale}: entry fields stay usable when the window expands`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await createLedger(page, locale);
+    await page.locator("#primary-record").click();
+    await page.locator("#transaction-amount").fill("1234567890.12");
+    await page.setViewportSize({ width: 1280, height: 850 });
+    for (const id of ["transaction-amount", "choose-category"]) {
+      const field = page.locator("#" + id);
+      await expect(field).toBeInViewport();
+      expect(await field.evaluate((el) => el.clientWidth)).toBeGreaterThanOrEqual(140);
+    }
+    await expect(page.locator("#transaction-amount")).toHaveValue("1234567890.12");
+  });
+
   test(`${locale}: reduced motion keeps entry focus and dismissal stable`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await createLedger(page, locale);

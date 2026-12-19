@@ -50,6 +50,9 @@
   flex-direction: column;
   overflow: hidden;
 }
+.windowed.windowed {
+  width: min(100%, var(--modal-size));
+}
 .mobile.mobile {
   width: 100vw;
   height: 100vh;

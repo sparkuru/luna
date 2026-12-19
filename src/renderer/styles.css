@@ -2222,7 +2222,8 @@ html[data-client-surface="web"] .settings-navigation-icon {
 
   html[data-client-surface="web"] .summary-grid {
     grid-template-columns: 1fr;
-    margin-bottom: 1.25rem;
+    /* The funds action now separates the summary from the first bill. */
+    margin-bottom: 0.25rem;
   }
 
   html[data-client-surface="web"] .summary-card {

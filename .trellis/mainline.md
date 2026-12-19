@@ -18,7 +18,7 @@
 | 5 | 12-20-ux-05-money · 简化借还、垫付与换汇 | completed (4d89c74) | 12-20-ux-04-accounts |
 | 6 | 12-20-ux-06-reports · 整理预算与资产趋势 | completed (1c4be59) | 12-20-ux-05-money |
 | 7 | 12-20-ux-07-recovery · 优化首次使用、导入和异常恢复 | completed (0e304fa) | 12-20-ux-06-reports |
-| 8 | 12-20-ux-08-consistency · 全局视觉与跨端验收 | planning | 12-20-ux-07-recovery |
+| 8 | 12-20-ux-08-consistency · 全局视觉与跨端验收 | in_progress | 12-20-ux-07-recovery |
 
 
 ## 2026-12-19 拆分自动合计已完成
