@@ -21,7 +21,7 @@ test("foreign balances require dated valuation and exchange fees stay fixed afte
       openingMinor: "0",
     });
   });
-  await page.goto("/settings/ledgers");
+  await page.goto("/settings/funds");
   const action = (id: string) => page.locator("#fx-" + id);
   const save = async () => {
     await action("save").click();

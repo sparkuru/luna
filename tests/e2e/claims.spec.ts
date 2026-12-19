@@ -20,7 +20,7 @@ async function startAdvance(page: Page) {
         openingMinor: "0",
       });
   });
-  await page.goto("/settings/ledgers");
+  await page.goto("/settings/funds");
 }
 
 test("an advance supports partial collection, undo and a personal write-off", async ({

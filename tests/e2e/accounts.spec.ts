@@ -13,7 +13,10 @@ test("accounts preserve net balance across transfers and keep archived history",
       monthlyBudgetMinor: null,
     });
   });
-  await page.goto("/settings/ledgers");
+  await page.goto("/luna");
+  await page.locator("#ledger-funds").click();
+  await expect(page).toHaveURL(/settings\/funds/);
+  await expect(page.locator("#ledger-directory-title")).toHaveCount(0);
   const amount = page.locator("#account-amount");
   const save = page.locator("#account-save");
   const net = page.locator("#account-net");

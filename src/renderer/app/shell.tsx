@@ -1,3 +1,4 @@
+import { AccountBook } from "../features/account-book";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   useBlocker,
@@ -560,7 +561,9 @@ export function App() {
                 changeMonth={setMonth}
               />
             ) : primarySection === "settings" ? (
-              settingsSubpage === "ledgers" ? (
+              settingsSubpage === "funds" ? (
+                <AccountBook key={workspace.id} />
+              ) : settingsSubpage === "ledgers" ? (
                 <LedgerDirectoryPanel />
               ) : settingsSubpage === "categories" ? (
                 <Categories />

@@ -32,7 +32,7 @@ test("settings catalog keeps the shared grouped task order", () => {
       group.areas.map((area) => area.key),
     ]),
     [
-      ["workspace", ["ledgers", "categories", "preferences", "budget"]],
+      ["workspace", ["funds", "ledgers", "categories", "preferences", "budget"]],
       ["access", ["account", "sync", "advanced"]],
       ["data", ["backup", "conflicts"]],
     ],
@@ -43,7 +43,7 @@ test("settings catalog keeps the shared grouped task order", () => {
       group.areas.map((area) => area.key),
     ]),
     [
-      ["workspace", ["ledgers", "categories", "preferences"]],
+      ["workspace", ["funds", "ledgers", "categories", "preferences"]],
       ["access", ["account", "sync", "advanced"]],
       ["data", ["backup", "conflicts"]],
     ],

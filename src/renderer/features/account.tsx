@@ -1,4 +1,3 @@
-import { AccountBook } from "./account-book";
 import { useDisclosure } from "@mantine/hooks";
 import { useEffect, useState, type ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -130,7 +129,6 @@ export function LedgerDirectoryPanel() {
         <p className={styles.help}>
           {app.message("localLedger")}: {app.scope.profileId}
         </p>
-        {app.snapshot.workspace && <AccountBook key={app.snapshot.workspace.id} />}
       </section>
     );
   const removeProfile = async (id: string) => {
@@ -233,7 +231,6 @@ export function LedgerDirectoryPanel() {
         ))}
       </ul>
       {profiles.data?.length === 0 && <p>{m("local")}</p>}
-      {app.snapshot.workspace && <AccountBook key={app.snapshot.workspace.id} />}
     </section>
   );
 }

@@ -22,7 +22,7 @@ export function webOfflinePlugin(): Plugin {
         .filter((name) => !name.endsWith('.map')).sort();
       const body = `
 const ASSETS = ${JSON.stringify(assets.map((name) => `/${name}`))};
-const APP_ROUTES = new Set(['/','/index.html','/setup','/luna','/statistics','/budget','/settings','/settings/account','/settings/sync','/settings/backup','/settings/conflicts','/settings/ledgers','/settings/categories','/settings/preferences','/settings/sync/advanced']);
+const APP_ROUTES = new Set(['/','/index.html','/setup','/luna','/statistics','/budget','/settings','/settings/account','/settings/sync','/settings/backup','/settings/conflicts','/settings/funds','/settings/ledgers','/settings/categories','/settings/preferences','/settings/sync/advanced']);
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
 });

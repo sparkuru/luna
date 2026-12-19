@@ -193,7 +193,7 @@ for (const locale of ["en", "zh-CN"] as const) {
   test(`${locale}: every Web route has a clear page title and remains usable with enlarged text`, async ({ page }) => {
     await createLedger(page, locale);
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const route of ["/luna", "/statistics", "/budget", "/settings", "/settings/preferences", "/settings/account", "/settings/sync", "/settings/backup", "/settings/conflicts", "/settings/categories", "/settings/ledgers", "/settings/sync/advanced"]) {
+    for (const route of ["/luna", "/statistics", "/budget", "/settings", "/settings/preferences", "/settings/account", "/settings/sync", "/settings/backup", "/settings/conflicts", "/settings/categories", "/settings/ledgers", "/settings/funds", "/settings/sync/advanced"]) {
       await page.goto(route);
       const title = page.locator("main h1:visible");
       await expect(title).toHaveCount(1);

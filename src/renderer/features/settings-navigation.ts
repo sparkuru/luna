@@ -2,6 +2,7 @@ import type { MessageKey } from "../i18n";
 
 export type SettingsAreaKey =
   | "settings"
+  | "funds"
   | "ledgers"
   | "categories"
   | "preferences"
@@ -36,6 +37,13 @@ export const SETTINGS_HOME_ITEM: SettingsNavigationItem = {
 };
 
 export const SETTINGS_AREA_DEFINITIONS = [
+  {
+    key: "funds",
+    path: "/settings/funds",
+    titleKey: "fundsTitle",
+    helpKey: "fundsHelp",
+    group: "workspace",
+  },
   {
     key: "ledgers",
     path: "/settings/ledgers",
@@ -110,7 +118,7 @@ const SETTINGS_AREA_GROUPS: readonly {
   {
     key: "workspace",
     labelKey: "settingsGroupWorkspace",
-    areaKeys: ["ledgers", "categories", "preferences", "budget"],
+    areaKeys: ["funds", "ledgers", "categories", "preferences", "budget"],
   },
   {
     key: "access",
@@ -151,7 +159,7 @@ export function mobileSettingsAreaGroups(): {
   areas: SettingsAreaDefinition[];
 }[] {
   const groups: { key: string; labelKey: MessageKey; keys: SettingsAreaDefinition["key"][] }[] = [
-    { key: "workspace", labelKey: "mobileSettingsLedger", keys: ["ledgers", "categories"] },
+    { key: "workspace", labelKey: "mobileSettingsLedger", keys: ["funds", "ledgers", "categories"] },
     { key: "access", labelKey: "settingsGroupAccess", keys: ["account", "sync"] },
     { key: "data", labelKey: "mobileSettingsBackup", keys: ["backup", "conflicts"] },
     { key: "preferences", labelKey: "preferencesTitle", keys: ["preferences"] },

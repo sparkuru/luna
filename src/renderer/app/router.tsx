@@ -23,6 +23,7 @@ const paths = [
   "/settings/sync",
   "/settings/backup",
   "/settings/conflicts",
+  "/settings/funds",
   "/settings/ledgers",
   "/settings/categories",
   "/settings/preferences",

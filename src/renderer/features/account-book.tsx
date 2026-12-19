@@ -170,8 +170,8 @@ export function AccountBook() {
     )
     .sort((a, b) => b.date.localeCompare(a.date));
   return (
-    <Stack className={styles.book!}>
-      <h2>{t("Money accounts", "资金账户")}</h2>
+    <Stack component="section" className={`panel ${styles.book}`}>
+      <h1>{app.message("fundsTitle")}</h1>
       {!accounts.length ? (
         <Text>
           {t(
@@ -193,6 +193,179 @@ export function AccountBook() {
           )}
         </Text>
       )}
+      {accounts.map((a) => (
+        <Stack key={a.id} gap="xs" className={styles.item!} data-account={a.id}>
+          <Text fw={600}>
+            {a.name} ·{" "}
+            {formatMoney(locale, a.balanceMinor, a.currency, a.precision)}
+          </Text>
+          <Text size="sm">
+            {kinds[a.kind]} · {a.openingDate} · {t("Opening", "期初")}{" "}
+            {formatMoney(locale, a.openingMinor, a.currency, a.precision)}{" "}
+            {a.archived && t("Archived", "已归档")}
+          </Text>
+          {a.currency !== currency && (
+            <Text size="sm">
+              {a.currency} ·{" "}
+              {a.baseBalanceMinor == null
+                ? t(
+                    "Missing rate · excluded from net worth",
+                    "缺少汇率，未计入净资产",
+                  )
+                : money(a.baseBalanceMinor)}
+              {a.valuations?.map((v) => (
+                <span key={v.date}>
+                  {" "}
+                  · {v.date} · 1 {a.currency} = {v.rate} {currency}
+                </span>
+              ))}
+            </Text>
+          )}
+          <Group>
+            <Button
+              variant="light"
+              aria-expanded={a.id === focus}
+              onClick={() => setFocus(a.id === focus ? "" : a.id)}
+            >
+              {t("History", "流水")}
+            </Button>
+            {!mode && a.archived && (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() =>
+                  save({ kind: "reopen", accountId: a.id, headId: a.headId })
+                }
+              >
+                {t("Reopen account", "恢复账户")}
+              </Button>
+            )}
+            {!mode && !a.archived && (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      a.name +
+                        t(
+                          " — Archive this account? History and balances remain. New entries will be disabled.",
+                          "：归档后保留流水和余额，停止新增。确认归档？",
+                        ),
+                    )
+                  )
+                    save({
+                      kind: "archive",
+                      accountId: a.id,
+                      headId: a.headId,
+                    });
+                }}
+              >
+                {t("Archive", "归档")}
+              </Button>
+            )}
+          </Group>
+          {a === selected &&
+            (!history.length ? (
+              <Text>{t("No activity yet.", "暂无流水。")}</Text>
+            ) : (
+              history.map((e) => {
+                const change = e.movements.find((m) => m.accountId === a.id)!;
+                const other = e.movements.find((m) => m.accountId !== a.id);
+                const adjustment = other?.accountId === ADJUSTMENT_ID;
+                const linked = book?.claims.find((c) => c.originId === e.id);
+                const settlement = isSettlement(e.id);
+                const transfer =
+                  !e.fx &&
+                  !e.splits.length &&
+                  e.movements.length === 2 &&
+                  !adjustment &&
+                  !settlement;
+                const peer = accounts.find((x) => x.id === other?.accountId);
+                return (
+                  <Stack gap="xs" key={e.id} className={styles.item!}>
+                    <Text>
+                      {e.date} ·{" "}
+                      {adjustment
+                        ? t("Adjustment", "校准")
+                        : transfer
+                          ? titles.transfer
+                          : BigInt(change.amountMinor) > 0
+                            ? t("Inflow", "流入")
+                            : t("Outflow", "流出")}{" "}
+                      {peer?.name} ·{" "}
+                      {formatMoney(
+                        locale,
+                        change.amountMinor,
+                        a.currency,
+                        a.precision,
+                      )}
+                    </Text>
+                    {e.fx && <FxDetails entry={e} />}
+                    {e.notes && <Text>{e.notes}</Text>}
+                    {!mode &&
+                      !a.archived &&
+                      !settlement &&
+                      !linked?.settlementIds.length &&
+                      (e.fx ||
+                        adjustment ||
+                        ((transfer || (linked && e.movements.length > 1)) &&
+                          peer &&
+                          !peer.archived)) &&
+                      !e.attachments.length && (
+                        <Group>
+                          {transfer && (
+                            <Button
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() => begin("transfer", e)}
+                            >
+                              {t("Edit transfer", "编辑转账")}
+                            </Button>
+                          )}
+                          <Button
+                            variant="outline"
+                            color="red.8"
+                            disabled={busy}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  [
+                                    a.name,
+                                    peer?.name,
+                                    e.date,
+                                    formatMoney(
+                                      locale,
+                                      change.amountMinor,
+                                      a.currency,
+                                      a.precision,
+                                    ),
+                                    t(
+                                      "Delete this entire entry?",
+                                      "确认删除整笔流水？",
+                                    ),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · "),
+                                )
+                              )
+                                save({
+                                  kind: "delete",
+                                  id: e.id,
+                                  headId: e.headId,
+                                });
+                            }}
+                          >
+                            {t("Delete", "删除")}
+                          </Button>
+                        </Group>
+                      )}
+                  </Stack>
+                );
+              })
+            ))}
+        </Stack>
+      ))}
       {!mode && (
         <Group>
           <Button
@@ -374,179 +547,6 @@ export function AccountBook() {
       {problem && <Text role="alert">{problem}</Text>}
       <FxPanel />
       {book && <Claims book={book} />}
-      {accounts.map((a) => (
-        <Stack key={a.id} gap="xs" className={styles.item!} data-account={a.id}>
-          <Text fw={600}>
-            {a.name} ·{" "}
-            {formatMoney(locale, a.balanceMinor, a.currency, a.precision)}
-          </Text>
-          <Text size="sm">
-            {kinds[a.kind]} · {a.openingDate} · {t("Opening", "期初")}{" "}
-            {formatMoney(locale, a.openingMinor, a.currency, a.precision)}{" "}
-            {a.archived && t("Archived", "已归档")}
-          </Text>
-          {a.currency !== currency && (
-            <Text size="sm">
-              {a.currency} ·{" "}
-              {a.baseBalanceMinor == null
-                ? t(
-                    "Missing rate · excluded from net worth",
-                    "缺少汇率，未计入净资产",
-                  )
-                : money(a.baseBalanceMinor)}
-              {a.valuations?.map((v) => (
-                <span key={v.date}>
-                  {" "}
-                  · {v.date} · 1 {a.currency} = {v.rate} {currency}
-                </span>
-              ))}
-            </Text>
-          )}
-          <Group>
-            <Button
-              variant="light"
-              aria-expanded={a.id === focus}
-              onClick={() => setFocus(a.id === focus ? "" : a.id)}
-            >
-              {t("History", "流水")}
-            </Button>
-            {!mode && a.archived && (
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() =>
-                  save({ kind: "reopen", accountId: a.id, headId: a.headId })
-                }
-              >
-                {t("Reopen account", "恢复账户")}
-              </Button>
-            )}
-            {!mode && !a.archived && (
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      a.name +
-                        t(
-                          " — Archive this account? History and balances remain. New entries will be disabled.",
-                          "：归档后保留流水和余额，停止新增。确认归档？",
-                        ),
-                    )
-                  )
-                    save({
-                      kind: "archive",
-                      accountId: a.id,
-                      headId: a.headId,
-                    });
-                }}
-              >
-                {t("Archive", "归档")}
-              </Button>
-            )}
-          </Group>
-          {a === selected &&
-            (!history.length ? (
-              <Text>{t("No activity yet.", "暂无流水。")}</Text>
-            ) : (
-              history.map((e) => {
-                const change = e.movements.find((m) => m.accountId === a.id)!;
-                const other = e.movements.find((m) => m.accountId !== a.id);
-                const adjustment = other?.accountId === ADJUSTMENT_ID;
-                const linked = book?.claims.find((c) => c.originId === e.id);
-                const settlement = isSettlement(e.id);
-                const transfer =
-                  !e.fx &&
-                  !e.splits.length &&
-                  e.movements.length === 2 &&
-                  !adjustment &&
-                  !settlement;
-                const peer = accounts.find((x) => x.id === other?.accountId);
-                return (
-                  <Stack gap="xs" key={e.id} className={styles.item!}>
-                    <Text>
-                      {e.date} ·{" "}
-                      {adjustment
-                        ? t("Adjustment", "校准")
-                        : transfer
-                          ? titles.transfer
-                          : BigInt(change.amountMinor) > 0
-                            ? t("Inflow", "流入")
-                            : t("Outflow", "流出")}{" "}
-                      {peer?.name} ·{" "}
-                      {formatMoney(
-                        locale,
-                        change.amountMinor,
-                        a.currency,
-                        a.precision,
-                      )}
-                    </Text>
-                    {e.fx && <FxDetails entry={e} />}
-                    {e.notes && <Text>{e.notes}</Text>}
-                    {!mode &&
-                      !a.archived &&
-                      !settlement &&
-                      !linked?.settlementIds.length &&
-                      (e.fx ||
-                        adjustment ||
-                        ((transfer || (linked && e.movements.length > 1)) &&
-                          peer &&
-                          !peer.archived)) &&
-                      !e.attachments.length && (
-                        <Group>
-                          {transfer && (
-                            <Button
-                              variant="outline"
-                              disabled={busy}
-                              onClick={() => begin("transfer", e)}
-                            >
-                              {t("Edit transfer", "编辑转账")}
-                            </Button>
-                          )}
-                          <Button
-                            variant="outline"
-                            color="red.8"
-                            disabled={busy}
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  [
-                                    a.name,
-                                    peer?.name,
-                                    e.date,
-                                    formatMoney(
-                                      locale,
-                                      change.amountMinor,
-                                      a.currency,
-                                      a.precision,
-                                    ),
-                                    t(
-                                      "Delete this entire entry?",
-                                      "确认删除整笔流水？",
-                                    ),
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · "),
-                                )
-                              )
-                                save({
-                                  kind: "delete",
-                                  id: e.id,
-                                  headId: e.headId,
-                                });
-                            }}
-                          >
-                            {t("Delete", "删除")}
-                          </Button>
-                        </Group>
-                      )}
-                  </Stack>
-                );
-              })
-            ))}
-        </Stack>
-      ))}
     </Stack>
   );
 }

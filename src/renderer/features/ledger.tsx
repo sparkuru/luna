@@ -1,3 +1,5 @@
+import { useNavigate } from "@tanstack/react-router";
+import { Wallet } from "lucide-react";
 import { TransactionTrace } from "./transaction-trace";
 import { TransactionDate } from "./transaction-date";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -424,6 +426,7 @@ export function LedgerHome({
   toggle,
 }: LedgerHomeProps) {
   const app = useApp();
+  const navigate = useNavigate();
   const { snapshot, month, locale, message: m, announce, errorMessage } = app;
   const mobile = getClientSurface() === "mobile";
   const [filterOpen, setFilterOpen] = useState(false);
@@ -914,6 +917,14 @@ export function LedgerHome({
           </article>
         ))}
       </section>
+      <Button
+        id="ledger-funds"
+        variant="subtle"
+        leftSection={<Wallet size={18} aria-hidden="true" />}
+        onClick={() => void navigate({ to: "/settings/funds", search: true })}
+      >
+        {m(snapshot.finance?.accounts.length ? "fundsTitle" : "fundsStart")}
+      </Button>
       <div className={styles.workspace} data-split={!!(sideBySide && detail)}>
         <section
           className="panel transactions-panel"

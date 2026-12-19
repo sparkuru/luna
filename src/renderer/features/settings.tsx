@@ -470,6 +470,7 @@ export function Settings({
 }
 
 const areaIcons = {
+  funds: Wallet,
   ledgers: BookOpen,
   categories: Tags,
   preferences: SlidersHorizontal,
