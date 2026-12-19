@@ -36,6 +36,11 @@ a task just to carry context. Keep this project-authored section outside the
 Trellis-managed block when reconciling updates.
 <!-- TRELLIS-PLUS:PROJECT-END -->
 
+## Git 分支管理
+
+禁止创建本地或远程 Git 分支。主代理、子代理和自动化工具只能在主分支 `moonlight` 上开发和提交。
+Trellis 提示任务分支与基准分支相同时，按[归档规约](.trellis/spec/trellis-plus/commit-policy.md)处理，禁止为通过校验而新建分支。
+
 ## diy
 
 1. use browseros-neo for web testing

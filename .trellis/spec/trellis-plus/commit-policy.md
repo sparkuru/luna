@@ -15,6 +15,16 @@ receive this task-level trailer. Preserve the user's Git identity and explicit
 attribution decisions. This supersedes the old substantial-work-commit rule;
 historical commits remain unchanged.
 
+## Branch policy
+
+Never create local or remote Git branches. Develop and commit only on the
+main branch, `moonlight`.
+This rule applies to agents, sub-agents and automation. A Trellis warning
+about identical task and base branches does not authorize branch creation.
+For a task that has never had a pull request and whose task and base branches
+are identical, use `task.py archive TASK-DIR --no-commit --skip-branch-validation`
+in step 2 below. Preserve the actual branch metadata.
+
 ## Verified Trellis 0.6.14 route
 
 The installed task archive parser supports `--no-commit`, with no custom message
