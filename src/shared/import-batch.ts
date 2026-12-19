@@ -50,7 +50,7 @@ export function prepareImport(graph: LedgerDocument, input: ImportBatchInput) {
   const projection = projectLedgerDocument(graph);
   const categories = new Map(projection.categories.map(item => [item.id, item]));
   const keys = new Set(projection.transactions.filter(row => !row.deletedAt).map(importDuplicateKey));
-  if (graph.schemaVersion === 4) {
+  if (graph.schemaVersion >= 4) {
     for (const row of projectAccountBook(graph).transactions) keys.add(importDuplicateKey(row));
   }
   for (const conflict of projection.conflicts) {

@@ -180,7 +180,7 @@ test("full backup refuses missing or extra attachment frames", async () => {
   );
 });
 
-test("v4 keeps historical finance images and legacy rows in the v2 container", async () => {
+for (const version of [4, 5]) test(`v${version} keeps historical finance images and legacy rows in the v2 container`, async () => {
   const image = await createEncryptedAttachment(PNG_1X1, workspace.id, "image/png", 1, 1);
   const legacy = seedLedgerDocument(workspace, [fixtureTransaction("legacy")], {});
   const base = upgradeLocalLedger(legacy);
@@ -200,12 +200,16 @@ test("v4 keeps historical finance images and legacy rows in the v2 container", a
   const edited = appendLedgerRevision(withImage, {
     id: "edit", entityId: value.id, kind: "finance", value: { ...value, attachments: [] },
   });
-  await assert.rejects(encodeFullBackup(edited, [], PASSWORD), errorCode("backup-attachment-missing"));
-  const bytes = await encodeFullBackup(edited, [image], PASSWORD);
+  const graph = version === 4 ? edited : appendLedgerRevision(
+    { ...edited, schemaVersion: 5 },
+    { kind: "budget", entityId: "category:2026-01:expense:0", id: "set-limit", value: "3000" },
+  );
+  await assert.rejects(encodeFullBackup(graph, [], PASSWORD), errorCode("backup-attachment-missing"));
+  const bytes = await encodeFullBackup(graph, [image], PASSWORD);
   assert.equal(new TextDecoder().decode(bytes.subarray(0, 8)), "LUNABK02");
   const restored = await decodeFullBackup(bytes, PASSWORD);
-  assert.equal(restored.graph.schemaVersion, 4);
-  assert.deepEqual(restored.graph, edited);
+  assert.equal(restored.graph.schemaVersion, version);
+  assert.deepEqual(restored.graph, graph);
   assert.deepEqual(restored.attachments[0]?.ciphertext, image.ciphertext);
   assert.deepEqual(projectLedgerDocument(restored.graph).transactions, projectLedgerDocument(legacy).transactions);
 });

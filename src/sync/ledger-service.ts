@@ -569,7 +569,7 @@ export class LedgerSyncSession {
     const reader = this.local.getRemotePayloadVersion;
     if (reader === undefined) return null;
     const version = await reader.call(this.local, targetId);
-    return version === 1 || version === 2 || version === 3 || version === 4 ? version : null;
+    return version === 1 || version === 2 || version === 3 || version === 4 || version === 5 ? version : null;
   }
 
   private async observeRemotePayloadVersion(

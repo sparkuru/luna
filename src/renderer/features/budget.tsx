@@ -1,3 +1,4 @@
+import { FinanceReports } from "./finance-reports";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
@@ -308,6 +309,7 @@ export function BudgetEditor({
           {m("removeLimitHelp")}
         </span>
       </div>
+      <FinanceReports key={month} />
     </section>
   );
 }

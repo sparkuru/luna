@@ -335,7 +335,7 @@ test(
   },
 );
 
-test("v4 migration requires both capabilities and verifies the encrypted account round trip", { timeout: 30000 }, async () => {
+for (const version of [4, 5]) test(`v${version} migration requires both capabilities and verifies the encrypted account round trip`, { timeout: 30000 }, async () => {
   const database = await openTestDatabase();
   const username = `finance_${randomUUID().slice(0, 8)}`;
   const password = "fixture-account-password";
@@ -348,7 +348,7 @@ test("v4 migration requires both capabilities and verifies the encrypted account
     const response = await fetch(input, init);
     if (!missing || !(input as Request).url.endsWith("/api/v1/meta")) return response;
     const meta = await response.json() as Record<string, unknown>;
-    meta[missing] = [1, 2, 3];
+    meta[missing] = [1, 2, 3, 4].slice(0, version - 1);
     return Response.json(meta);
   });
   try {
@@ -358,13 +358,17 @@ test("v4 migration requires both capabilities and verifies the encrypted account
     const source = await profiles.open("legacy-local");
     const original = await source.readDurable();
     assert.ok(original);
-    const upgraded = appendLedgerRevision(original, {
+    const account = appendLedgerRevision(original, {
       id: "create-cash", kind: "account", entityId: "cash",
       value: {
         id: "cash", name: "Cash", currency: "CNY", precision: 2, kind: "asset",
         openingDate: "2026-01-01", openingMinor: "123", archived: false,
       },
     });
+    const upgraded = version === 4 ? account : appendLedgerRevision(
+      { ...account, schemaVersion: 5 },
+      { id: "food-limit", kind: "budget", entityId: "category:2026-01:expense:0", value: "10000" },
+    );
     await source.ledger.mergeLedgerDocument(upgraded);
     const login = { baseUrl, username, password, deviceLabel: "finance" };
     const connect = {
@@ -385,7 +389,7 @@ test("v4 migration requires both capabilities and verifies the encrypted account
     assert.equal(status.connected, true);
     const destination = await profiles.open(status.profile.id);
     assert.deepEqual(await destination.readDurable(), upgraded);
-    assert.equal(database.sqlite.prepare("SELECT min_payload_version FROM ledgers").pluck().get(), 4);
+    assert.equal(database.sqlite.prepare("SELECT min_payload_version FROM ledgers").pluck().get(), version);
   } finally {
     await host.dispose();
     await app.close();

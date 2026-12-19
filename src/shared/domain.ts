@@ -113,6 +113,7 @@ export interface SyncStatus {
 }
 
 export interface AppSnapshot {
+  categoryBudgets?: import('./ledger-sync').CategoryBudget[];
   finance?: FinanceSnapshot;
   conflictCount?: number;
   /** Heads of the effective budget for the requested month, including inherited limits. */

@@ -1,5 +1,7 @@
 # Luna 项目主线
 
+按无人值守授权启动 [P5](tasks/12-17-finance-reports/prd.md)。
+
 ## 2026-12-19 P4 已归档
 
 [P4 验收](tasks/archive/2026-12/12-17-finance-claims/validation.md)通过，工作提交 `a2714c5`，归档 `9de8d1f`。四组核销账例通过三端验收，利息单列，已归档账户可恢复。

@@ -49,7 +49,7 @@ export function decodeServerCapabilities(value: unknown): ServerCapabilities {
     if (!Array.isArray(candidate)) return [1];
     const versions = candidate.filter(
       (version): version is number =>
-        Number.isSafeInteger(version) && version >= 1 && version <= 4,
+        Number.isSafeInteger(version) && version >= 1 && version <= 5,
     );
     return versions.length > 0 ? [...new Set(versions)].sort() : [1];
   };

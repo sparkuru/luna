@@ -1,16 +1,17 @@
 import { isSettlement, projectClaims, settlementPost, type Claim, type SettlementCommand } from './claims';
-import { DomainError, decodeId, type Split, type Transaction } from './domain';
+import { DomainError, decodeId, decodeMonth, type Split, type Transaction } from './domain';
 import {
   decodeFinanceAccount, decodeFinanceTransaction, type AccountMovement, type FinanceAccount,
   type PublicFinanceTransaction,
 } from './finance';
-import { appendLedgerRevision, projectLedgerDocument, type LedgerDocument } from './ledger-sync';
+import { appendLedgerRevision, projectLedgerDocument, upgradeLocalLedger, type LedgerDocument } from './ledger-sync';
 import { secureRandomUuid } from './secure-random';
 
 export const ADJUSTMENT_ID = 'system:opening-equity';
 
 export type FinanceCommand =
   | SettlementCommand
+  | { kind: 'category-budget'; category: string; month: string; limitMinor: string | null; headIds: string[] }
   | { kind: 'open'; name: string; accountKind: FinanceAccount['kind']; openingDate: string; openingMinor: string }
   | { kind: 'reopen'; accountId: string; headId: string }
   | { kind: 'archive'; accountId: string; headId: string }
@@ -85,6 +86,16 @@ function stale(): never {
 export function applyFinance(graph: LedgerDocument, input: unknown): LedgerDocument {
   const request = input as FinanceCommand;
   if (!request || typeof request !== 'object' || 'attachments' in request) invalid();
+  if (request.kind === 'category-budget') {
+    const category = projectLedgerDocument(graph).categories.find(row => row.id === request.category);
+    if (!category || category.type !== 'expense' || !Array.isArray(request.headIds) ||
+        (request.limitMinor !== null && (!category.enabled || category.deletedAt ||
+          typeof request.limitMinor !== 'string' || !/^[1-9]\d*$/.test(request.limitMinor)))) invalid();
+    return appendLedgerRevision({ ...upgradeLocalLedger(graph), schemaVersion: 5 }, {
+      id: secureRandomUuid(), kind: 'budget', entityId: 'category:' + decodeMonth(request.month) + ':' + category.id,
+      value: request.limitMinor,
+    }, request.headIds);
+  }
   const book = projectAccountBook(graph);
   const command: Exclude<FinanceCommand, SettlementCommand> =
     request.kind === 'settle' ? settlementPost(book, request) : request;

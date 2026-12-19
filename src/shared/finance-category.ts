@@ -7,7 +7,7 @@ import { secureRandomUuid } from './secure-random';
 /** Only replace split labels. Preserve original movements, descriptors and all other fields. */
 export function reassignFinanceCategories(graph: LedgerDocument, input: CategoryReassignmentInput) {
   const ordinary: string[] = [];
-  const entries = new Map(graph.schemaVersion === 4
+  const entries = new Map(graph.schemaVersion >= 4
     ? projectAccountBook(graph).entries.map(entry => [entry.id, entry]) : []);
   for (const id of input.transactionIds) {
     const entry = entries.get(id);

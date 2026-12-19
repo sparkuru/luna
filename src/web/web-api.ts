@@ -95,6 +95,7 @@ import {
   decodeLedgerDocument,
   LedgerSyncError,
   mergeLedgerDocuments,
+  categoryBudgetsForMonth,
   projectLedgerDocument,
   seedLedgerDocumentV3,
   seedLedgerDocument,
@@ -513,11 +514,14 @@ export class WebLedgerApi implements LunaLedgerApi {
     const projection =
       state.ledger === null ? null : projectLedgerDocument(state.ledger);
     const workspace = projection?.workspace ?? null;
-    const finance = state.ledger?.schemaVersion === 4 ? projectAccountBook(state.ledger) : undefined;
+    const finance = state.ledger && state.ledger.schemaVersion >= 4 ? projectAccountBook(state.ledger) : undefined;
     const transactions = [...(projection?.transactions ?? []), ...(finance?.transactions ?? [])];
     return {
       workspace,
       ...(finance && { finance }),
+      ...(state.ledger?.schemaVersion === 5 && {
+        categoryBudgets: categoryBudgetsForMonth(state.ledger, month),
+      }),
       conflictCount: projection?.conflicts.length ?? 0,
       budgetHeadIds:
         state.ledger === null ? [] : budgetHeadIds(state.ledger, selectedMonth),
@@ -1416,7 +1420,7 @@ function categoryUsageFromDocument(
   document: LedgerDocument,
   categoryId: string,
 ): CategoryUsage[] {
-  const linked = document.schemaVersion === 4 ? projectAccountBook(document).transactions : [];
+  const linked = document.schemaVersion >= 4 ? projectAccountBook(document).transactions : [];
   return [...projectLedgerDocument(document).transactions, ...linked]
     .filter((transaction) => transaction.deletedAt === null)
     .flatMap((transaction) => {
@@ -1528,7 +1532,7 @@ function decodeRemotePayloadVersions(value: unknown): Record<string, LedgerDocum
   const result: Record<string, LedgerDocumentSchemaVersion> = {};
   for (const [targetId, version] of Object.entries(value)) {
     validateRemoteTargetId(targetId);
-    if (version !== 1 && version !== 2 && version !== 3 && version !== 4)
+    if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== 5)
       throw new Error("Invalid browser remote checkpoint version.");
     result[targetId] = version;
   }

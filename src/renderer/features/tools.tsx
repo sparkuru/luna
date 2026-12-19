@@ -1063,7 +1063,10 @@ export function LedgerTools({
                   >
                     <legend>
                       {conflict.kind === "budget"
-                        ? `${m("budgetConflict")} · ${formatMonth(app.locale, conflict.entityId)}`
+                        ? `${m("budgetConflict")} · ${conflict.entityId.startsWith("category:")
+                            ? formatMonth(app.locale, conflict.entityId.slice(9, 16)) + " · " +
+                              (app.snapshot.categories?.find(c => c.id === conflict.entityId.slice(17))?.name ?? conflict.entityId.slice(17))
+                            : formatMonth(app.locale, conflict.entityId)}`
                         : conflict.kind === "category-catalog"
                           ? m("categoryConflict")
                           : conflict.kind === "account" ? m("accountConflict") : m("transactionConflict")}

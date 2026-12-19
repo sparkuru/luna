@@ -511,3 +511,23 @@ payments. Undo through a tombstone. Preserve linked originals while settlements
 exist. Concurrent excess or missing origins must signal incomplete reconciliation
 and retain the settlement evidence. Test partial collection, cross-month credit,
 interest-only expense, undo, concurrent overpayment and encrypted restore.
+
+## Category budgets in v5
+
+`saveFinance({kind: 'category-budget', category, month, limitMinor, headIds})`
+writes a budget revision keyed by `category:YYYY-MM:<categoryId>`. Only this
+operation promotes an older local ledger to v5. A positive limit applies to
+that month alone. Null removes it and retains the head, including when the
+category is now inactive. Reject stale heads, unknown categories and income
+categories. Existing total limits still use a month key with inheritance.
+
+Keep category limits separate from the monthly SQL table and total-budget
+projection. A conflict yields a null category limit with explicit conflicting
+heads. Never silently choose one. Calculate consumption from signed splits,
+and rebuild assets from opening balances and movements through each month end.
+Include receivables once and show negative balances as debt.
+
+Negotiate envelope and payload v5 before writing. Keep the previous checkpoint
+on failed upgrades. Verify old fixtures, encrypted attachment restore, conflict
+resolution, inherited totals, both persistence adapters and HTTP downgrade
+rejection with a fresh ETag.
