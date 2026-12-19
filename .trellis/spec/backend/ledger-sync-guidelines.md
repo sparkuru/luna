@@ -114,9 +114,9 @@ localStorage migration source is never overwritten.
 
 - `src/shared/ledger-crypto.ts` uses native WebCrypto, without Node/SDK imports.
   Envelope format `luna-ledger-envelope` requires matching `version`,
-  `payloadSchemaVersion` and decrypted graph `schemaVersion` (1, 2 or 3).
+  `payloadSchemaVersion` and decrypted graph `schemaVersion` (1, 2, 3 or 4).
   V1 carries transactions and budgets, v2 adds attachment descriptors,
-  and v3 adds category catalog revisions. The envelope omits blob bytes.
+  v3 adds category catalog revisions and v4 adds accounts and finance records. The envelope omits blob bytes.
   PBKDF2-SHA256 exactly600000 iterations, random16-byte salt, AES256-GCM,
   random12-byte IV,128-bit tag. Strict canonical base64 stores ciphertext with
   tag. All metadata is authenticated in fixed-order UTF8 JSON AAD.
@@ -130,7 +130,7 @@ localStorage migration source is never overwritten.
   The graph allows up to 10,000 revisions and 100,000 parent links.
 - `src/shared/full-backup.ts` writes a separate `LUNABK02` container with
   manifest version 2. Export upgrades v1 graphs to v2 with empty attachment
-  lists and preserves v2/v3. Import accepts only v2/v3 graphs inside this
+  lists and preserves v2–v4. Import accepts only v2–v4 graphs inside this
   container. Preserve all historical attachment references, including those
   on unresolved branches. Limits in `attachment-contract.ts` apply together:
   9 images per transaction, 2 MiB per normalized image plus a 16-byte tag,
@@ -437,3 +437,57 @@ if (result.sync.code === "synced") await refreshCurrentProfile();
 
 The host may use a marker poll for discovery, but only the normal encrypted
 sync path may acknowledge the marker and publish the new local projection.
+
+## Scenario: optional finance records in v4
+
+### 1. Scope / trigger
+
+Ordinary ledgers stay at v3. The first account or finance revision promotes
+the whole graph to v4. Retain the original independent backup before adoption.
+
+### 2. Signatures
+
+`appendLedgerRevision(document, input, expectedHeadIds?)` accepts `account`
+and `finance` revisions. See `src/shared/finance.ts` for the wire fields.
+`projectLedgerDocument` returns `accounts` and `financeTransactions` separately
+from legacy `transactions`. Only the host handles stored image descriptors.
+
+### 3. Contracts
+
+Each movement has an account ID and signed integer minor units. Each split
+has a category ID and signed minor units. Use BigInt to compare their sums.
+The graph retains every historical account reference. Movement currency and
+precision follow the workspace in this version. Payment method is descriptive.
+A conflicted account has no effective definition. Balance readers must avoid
+counting a partial transfer when a referenced account is unresolved.
+
+The v4 graph, authenticated envelope and declared payload versions match.
+Check both server capability arrays before publication. Existing HTTP ledger
+metadata raises its minimum version atomically with the object update. SQLite
+widens the target checkpoint constraint transactionally and preserves rows.
+The S3 adapter relies on compatible clients reading before conditional writes.
+An independent bucket writer does not have the HTTP service's version guard.
+
+### 4. Validation and errors
+
+Missing accounts, duplicate legs, mixed currencies and unbalanced transfers
+reject the candidate. Unresolved finance heads and tombstones contribute no
+effective movements. Resolution selects one entire candidate with all observed
+heads. Stale decisions reject. A lower HTTP version fails even with a fresh
+ETag. An older client must stop on unreadable data and retain its own copy.
+
+### 5. Examples
+
+A bank debit of 1003 and wallet credit of 1000 require a separate expense
+split of -3. Without the fee the movements must sum to zero.
+
+### 6. Regression checks
+
+Run finance graph, full backup, finance store, HTTP downgrade, server-sync and
+ledger-tools conflict tests. Verify P0 samples, both merge orders, quota or
+SQL rollback, encrypted attachments, selection and reopen.
+
+### 7. Write boundary
+
+Use one finance revision containing all legs. Two independent expense and
+income revisions can diverge during conflict resolution and inflate totals.

@@ -228,5 +228,5 @@ function fail(code: LedgerCryptoErrorCode): never {
 }
 
 function isLedgerVersion(value: unknown): value is LedgerDocumentSchemaVersion {
-  return value === 1 || value === 2 || value === 3;
+  return value === 1 || value === 2 || value === 3 || value === 4;
 }

@@ -250,6 +250,10 @@ export class LedgerSyncSession {
               );
         assertCurrent();
         if (document === null) throw new LedgerSessionError("ledger-empty");
+        // The adapter may have merged a newer local edit during the download.
+        assertRemotePayloadVersion(checkpoint, document.schemaVersion);
+        if (document.schemaVersion !== candidate?.schemaVersion)
+          this.preflightDocument?.(document);
         const canonical = JSON.stringify(document);
         const attachments = await this.syncAttachments(
           document,
@@ -565,7 +569,7 @@ export class LedgerSyncSession {
     const reader = this.local.getRemotePayloadVersion;
     if (reader === undefined) return null;
     const version = await reader.call(this.local, targetId);
-    return version === 1 || version === 2 || version === 3 ? version : null;
+    return version === 1 || version === 2 || version === 3 || version === 4 ? version : null;
   }
 
   private async observeRemotePayloadVersion(
@@ -622,7 +626,7 @@ function throwIfAborted(signal: AbortSignal): void {
   if (signal.aborted) throw new LedgerSessionError("ledger-sync-cancelled");
 }
 
-function assertRemotePayloadVersion(
+export function assertRemotePayloadVersion(
   observed: LedgerDocumentSchemaVersion | null,
   candidate: LedgerDocumentSchemaVersion,
 ): void {

@@ -5,3 +5,11 @@
 {"file": ".trellis/spec/backend/database-guidelines.md", "reason": "规划、数据兼容及验收边界"}
 {"file": ".trellis/spec/backend/ledger-sync-guidelines.md", "reason": "规划、数据兼容及验收边界"}
 {"file": ".trellis/spec/backend/quality-guidelines.md", "reason": "规划、数据兼容及验收边界"}
+{"file": ".trellis/spec/backend/http-api-guidelines.md", "reason": "v4 同步与宿主兼容"}
+{"file": ".trellis/spec/backend/category-catalog-guidelines.md", "reason": "v4 同步与宿主兼容"}
+{"file": ".trellis/spec/frontend/web-host-and-validation.md", "reason": "v4 同步与宿主兼容"}
+{"file": ".trellis/spec/frontend/android-runtime.md", "reason": "v4 同步与宿主兼容"}
+{"file": ".trellis/spec/trellis-plus/uupm-integration.md", "reason": "冲突候选兼容"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "冲突候选兼容"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "冲突候选兼容"}
+{"file": ".trellis/tasks/12-17-finance-model/design.md", "reason": "冲突候选兼容"}

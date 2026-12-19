@@ -197,3 +197,43 @@ test('multiple real conflicts remain independent until each explicit decision is
   await expect(page.locator('#ledger-conflicts-empty')).toBeVisible();
   await expect(page.locator('.ledger-conflict')).toHaveCount(0);
 });
+
+test('finance conflict shows both transfer legs and resolves the entire edit against deletion', async ({ page }) => {
+  let graph = await seed(page);
+  for (const id of ['Wallet', 'Savings']) {
+    graph = appendLedgerRevision(graph, {
+      id: 'open-' + id, kind: 'account', entityId: id,
+      value: { id, name: id + ' account', kind: 'asset', currency: 'CNY', precision: 2,
+        openingDate: '2026-01-01', openingMinor: '0', archived: false },
+    });
+  }
+  const transfer = (id: string, amount: string, deletedAt: string | null) => ({
+    kind: 'finance' as const, entityId: 'transfer', id,
+    value: {
+      id: 'transfer', date: '2026-02-01', merchant: '', paymentMethod: '', notes: id,
+      deletedAt, splits: [], attachments: [],
+      movements: [{ accountId: 'Wallet', amountMinor: '-' + amount }, { accountId: 'Savings', amountMinor: amount }],
+    },
+  });
+  const base = appendLedgerRevision(graph, transfer('initial', '100', null));
+  const edited = appendLedgerRevision(base, transfer('edited', '525', null));
+  const deleted = appendLedgerRevision(base, transfer('deleted', '100', '2026-02-03T00:00:00.000Z'));
+  await importBackup(page, await encryptLedgerDocument(mergeLedgerDocuments(edited, deleted), password));
+  await page.locator('#open-secondary-menu').click();
+  await page.getByRole('link', { name: /Conflicts|冲突处理/ }).click();
+  const candidates = page.locator('.ledger-conflict-candidate');
+  await expect(candidates).toHaveCount(2);
+  const choice = candidates.filter({ hasText: 'edited' });
+  await expect(choice).toContainText(/Wallet account.*-.*5\.25/s);
+  await expect(choice).toContainText(/Savings account.*5\.25/s);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await choice.getByRole('button').press('Enter');
+  await expect(candidates).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#ledger-conflicts-empty')).toBeVisible();
+  const result = await readLedgerDocument(page, password);
+  const revision = result?.revisions.find(row => row.kind === 'finance' && row.parents.length === 2);
+  if (revision?.kind !== 'finance') throw new Error('Missing resolution');
+  expect(revision.value.deletedAt).toBeNull();
+  expect(revision.value.movements).toEqual(transfer('edited', '525', null).value.movements);
+});

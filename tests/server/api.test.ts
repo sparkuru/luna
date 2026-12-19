@@ -409,6 +409,30 @@ test("SQLite authentication, account isolation, CAS, replay, quotas and revocati
         assert.equal(rejected.statusCode, 409, rejected.body);
       },
     );
+    await t.test("v4 raises the durable floor and fences even current-ETag legacy writers", async () => {
+      const meta = (await app.inject({ url: "/api/v1/meta" })).json();
+      assert.deepEqual(meta.ledgerEnvelopeVersions, [1, 2, 3, 4]);
+      assert.deepEqual(meta.ledgerPayloadVersions, [1, 2, 3, 4]);
+      const previous = await app.inject({ url, headers: auth });
+      const v4 = { ...envelope, version: 4, payloadSchemaVersion: 4 };
+      const upgraded = await put({
+        "idempotency-key": key(), "if-match": String(previous.headers.etag),
+      }, v4);
+      assert.equal(upgraded.statusCode, 200, upgraded.body);
+      assert.equal(database.sqlite.prepare(
+        "SELECT min_payload_version FROM ledgers WHERE id = ?",
+      ).pluck().get(id), 4);
+      for (const version of [1, 2, 3]) {
+        const rejected = await put({
+          "idempotency-key": key(), "if-match": String(upgraded.headers.etag),
+        }, { ...envelope, version, payloadSchemaVersion: version });
+        assert.equal(rejected.statusCode, 409, rejected.body);
+        assert.match(rejected.body, /ledger-upgrade-required/);
+      }
+      const retained = await app.inject({ url, headers: auth });
+      assert.equal(retained.headers.etag, upgraded.headers.etag);
+      assert.deepEqual(retained.json(), v4);
+    });
     await t.test(
       "stored authentication contains only token digest and no password",
       async () => {

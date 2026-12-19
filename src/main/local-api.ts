@@ -3,6 +3,7 @@ import type { LunaLedgerApi } from "../shared/api";
 import type { LocalStore } from "../shared/ports";
 import type { ConfigSyncService } from "../sync/config-service";
 import { LedgerSyncSession } from "../sync/ledger-service";
+import { projectLedgerDocument } from "../shared/ledger-sync";
 import { projectLedgerConflicts } from "../shared/ledger-public";
 import {
   decryptLedgerDocument,
@@ -39,8 +40,12 @@ export function createNativeLedgerApi(
     configureLedgerSync: (input) => session.configure(input),
     syncLedgerNow: () => session.syncNow(),
     clearLedgerSync: async () => session.clear(),
-    getLedgerConflicts: async () =>
-      projectLedgerConflicts(store.getLedgerConflicts()),
+    getLedgerConflicts: async () => {
+      const ledger = store.getLedgerDocument();
+      if (ledger === null) return [];
+      const projection = projectLedgerDocument(ledger);
+      return projectLedgerConflicts(projection.conflicts, projection.accounts);
+    },
     resolveLedgerConflict: async (input) => {
       store.resolveLedgerConflict(input);
     },

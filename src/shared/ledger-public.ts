@@ -1,9 +1,12 @@
+import { projectFinanceTransaction, type FinanceAccount, type PublicFinanceTransaction } from './finance';
 import type { Transaction } from "./domain";
 import type { CategoryCatalog } from "./category-catalog";
 import { isStoredTransaction, storedTransactionToTransaction } from "./ledger-record";
 import type { LedgerConflict } from "./ledger-sync";
 
 export type PublicLedgerConflictHead =
+  | { id: string; kind: "account"; entityId: string; parents: string[]; value: FinanceAccount }
+  | { id: string; kind: "finance"; entityId: string; parents: string[]; value: PublicFinanceTransaction }
   | {
       id: string;
       kind: "transaction";
@@ -27,6 +30,8 @@ export type PublicLedgerConflictHead =
     };
 
 export type PublicLedgerConflict =
+  | { kind: "account"; entityId: string; heads: Extract<PublicLedgerConflictHead, { kind: "account" }>[] }
+  | { kind: "finance"; entityId: string; heads: Extract<PublicLedgerConflictHead, { kind: "finance" }>[] }
   | {
       kind: "transaction";
       entityId: string;
@@ -46,8 +51,25 @@ export type PublicLedgerConflict =
 /** Recursively removes host-only attachment descriptors from conflict DTOs. */
 export function projectLedgerConflicts(
   conflicts: readonly LedgerConflict[],
+  accounts: readonly FinanceAccount[] = [],
 ): PublicLedgerConflict[] {
+  const names = new Map(accounts.map(account => [account.id, account.name]));
   return conflicts.map((conflict) => {
+    if (conflict.kind === "account") {
+      return { ...conflict, heads: conflict.heads.map(head => ({
+        ...head, parents: [...head.parents], value: { ...head.value },
+      })) };
+    }
+    if (conflict.kind === "finance") {
+      return { ...conflict, heads: conflict.heads.map(head => {
+        const value = projectFinanceTransaction(head.value);
+        for (const movement of value.movements) {
+          const name = names.get(movement.accountId);
+          if (name !== undefined) movement.accountName = name;
+        }
+        return { ...head, parents: [...head.parents], value };
+      }) };
+    }
     if (conflict.kind === "budget") {
       return {
         kind: "budget" as const,

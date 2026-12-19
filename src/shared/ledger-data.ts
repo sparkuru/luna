@@ -12,7 +12,7 @@ export function decodeBudgetUpdate(value: unknown): BudgetInput & { expectedHead
 }
 
 export interface LedgerConflictChoice {
-  kind: 'transaction' | 'budget' | 'category-catalog';
+  kind: 'transaction' | 'budget' | 'category-catalog' | 'account' | 'finance';
   entityId: string;
   selectedHeadId: string;
   expectedHeadIds: string[];
@@ -25,7 +25,8 @@ export function decodeLedgerConflictChoice(value: unknown): LedgerConflictChoice
   const input = value as Record<string, unknown>;
   const keys = ['kind', 'entityId', 'selectedHeadId', 'expectedHeadIds'];
   if (Object.keys(input).length !== keys.length || keys.some((key) => !(key in input)) ||
-      (input.kind !== 'transaction' && input.kind !== 'budget' && input.kind !== 'category-catalog') ||
+      (input.kind !== 'transaction' && input.kind !== 'budget' && input.kind !== 'category-catalog' &&
+        input.kind !== 'account' && input.kind !== 'finance') ||
       !Array.isArray(input.expectedHeadIds) || input.expectedHeadIds.length < 2 ||
       input.expectedHeadIds.length > 10_000) {
     throw new LedgerSyncError('ledger-invalid-document');
@@ -56,6 +57,10 @@ export function resolveLedgerChoice(
   if (conflict === undefined) throw new LedgerSyncError('ledger-stale-heads');
   const selected = conflict.heads.find((head) => head.id === choice.selectedHeadId);
   if (selected === undefined) throw new LedgerSyncError('ledger-stale-heads');
+  if (selected.kind === 'account' || selected.kind === 'finance') {
+    const { parents, ...candidate } = selected;
+    return resolveLedgerConflict(document, { ...candidate, id: revisionId }, choice.expectedHeadIds);
+  }
   if (selected.kind === 'budget') {
     return resolveLedgerConflict(document, {
       id: revisionId, kind: 'budget', entityId: selected.entityId, value: selected.value,

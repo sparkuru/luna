@@ -5,7 +5,7 @@ import type {
   Workspace,
   WorkspaceSetupInput,
 } from './domain';
-import type { LedgerConflict, LedgerDocument } from './ledger-sync';
+import type { LedgerConflict, LedgerDocument, LedgerDocumentSchemaVersion } from './ledger-sync';
 import type { LedgerConflictChoice } from './ledger-data';
 import type {
   AttachmentBytes,
@@ -117,10 +117,10 @@ export interface LocalStore {
     descriptor: StoredAttachmentDescriptor,
     ciphertext: Uint8Array,
   ): Promise<void>;
-  getRemotePayloadVersion?(targetId: string): 1 | 2 | 3 | null | Promise<1 | 2 | 3 | null>;
+  getRemotePayloadVersion?(targetId: string): LedgerDocumentSchemaVersion | null | Promise<LedgerDocumentSchemaVersion | null>;
   setRemotePayloadVersion?(
     targetId: string,
-    version: 1 | 2 | 3,
+    version: LedgerDocumentSchemaVersion,
   ): void | Promise<void>;
   getMigrationLease?(): MigrationLease | null | Promise<MigrationLease | null>;
   acquireMigrationLease?(lease: MigrationLease): void | Promise<void>;

@@ -1,3 +1,4 @@
+import type { LedgerDocumentSchemaVersion } from "../../shared/ledger-sync";
 import { randomUUID } from "node:crypto";
 import type { ServerDatabase } from "./database";
 import { authorize, digest, type Identity } from "../auth";
@@ -153,7 +154,7 @@ export function requireLedger(
 export function assertLedgerPayloadVersion(
   database: ServerDatabase,
   ledgerId: string,
-  payloadVersion: 1 | 2 | 3,
+  payloadVersion: LedgerDocumentSchemaVersion,
 ): void {
   const row = database.sqlite
     .prepare("SELECT min_payload_version FROM ledgers WHERE id = ?")
@@ -726,7 +727,7 @@ export async function putObject(
   preferences: boolean,
   body: Buffer,
   condition: ObjectCondition,
-  payloadVersion?: 1 | 2 | 3,
+  payloadVersion?: LedgerDocumentSchemaVersion,
   signal?: AbortSignal,
 ): Promise<StoredResult> {
   const kind = preferences ? "preference" : "ledger";

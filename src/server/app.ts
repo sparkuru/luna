@@ -1,3 +1,4 @@
+import type { LedgerDocumentSchemaVersion } from "../shared/ledger-sync";
 import Fastify, { type FastifyRequest, type FastifySchema } from "fastify";
 import swagger from "@fastify/swagger";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -279,8 +280,8 @@ export async function createApp(options: AppOptions) {
         instanceId: result.instance_id,
         apiVersion: 1,
         limits: LIMITS,
-        ledgerEnvelopeVersions: [1, 2, 3],
-        ledgerPayloadVersions: [1, 2, 3],
+        ledgerEnvelopeVersions: [1, 2, 3, 4],
+        ledgerPayloadVersions: [1, 2, 3, 4],
         attachmentProtocolVersion: 1,
       };
     },
@@ -932,7 +933,7 @@ export async function createApp(options: AppOptions) {
       async (request, reply) => {
         try {
           const body = rawBody(request);
-          let ledgerPayloadVersion: 1 | 2 | 3 | undefined;
+          let ledgerPayloadVersion: LedgerDocumentSchemaVersion | undefined;
           try {
             if (preferences) decodeConfigEnvelopeBytes(body);
             else {

@@ -15,9 +15,9 @@ import {
 import {
   decodeLedgerDocument,
   upgradeLedgerDocument,
+  revisionAttachments,
   type LedgerDocument,
 } from "./ledger-sync";
-import { isStoredTransaction } from "./ledger-record";
 import { LedgerCryptoError, validateLedgerPassword } from "./ledger-crypto";
 
 /**
@@ -819,9 +819,7 @@ function validateGraphInventory(
 ): Map<string, StoredAttachmentDescriptor> {
   const inventory = new Map<string, StoredAttachmentDescriptor>();
   for (const revision of graph.revisions) {
-    if (revision.kind !== "transaction") continue;
-    if (!isStoredTransaction(revision.value)) fail("backup-invalid-container");
-    for (const descriptor of revision.value.attachments) {
+    for (const descriptor of revisionAttachments(revision)) {
       try {
         validateAttachmentDescriptor(descriptor);
       } catch (error) {
@@ -915,7 +913,7 @@ function decodeManifest(value: unknown): FullBackupManifest {
   let graph: LedgerDocument;
   try {
     const decodedGraph = decodeLedgerDocument(value.graph);
-    if (decodedGraph.schemaVersion !== 2 && decodedGraph.schemaVersion !== 3)
+    if (decodedGraph.schemaVersion === 1)
       fail("backup-invalid-container");
     graph = decodedGraph;
   } catch (error) {

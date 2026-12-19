@@ -1064,7 +1064,7 @@ export function LedgerTools({
                         ? `${m("budgetConflict")} · ${formatMonth(app.locale, conflict.entityId)}`
                         : conflict.kind === "category-catalog"
                           ? m("categoryConflict")
-                          : m("transactionConflict")}
+                          : conflict.kind === "account" ? m("accountConflict") : m("transactionConflict")}
                     </legend>
                     <div className={styles.columns}>
                       {conflict.heads.map((head, index) => {
@@ -1085,6 +1085,28 @@ export function LedgerTools({
                                     String(head.value.categories.length),
                                   ],
                                 ]
+                              : head.kind === "account"
+                                ? [
+                                    ["accountName", head.value.name],
+                                    ["type", m(head.value.kind)],
+                                    ["date", formatDate(app.locale, head.value.openingDate)],
+                                    ["opening", formatMoney(app.locale, head.value.openingMinor, head.value.currency, head.value.precision)],
+                                    ["accountStatus", m(head.value.archived ? "archived" : "inUse")],
+                                  ]
+                                : head.kind === "finance"
+                                  ? [
+                                      ["date", formatDate(app.locale, head.value.date)],
+                                      ["movements", head.value.movements.map(row =>
+                                        `${row.accountName ?? row.accountId} · ${money(row.amountMinor)}`
+                                      ).join("\n")],
+                                      ["splits", head.value.splits.map(row =>
+                                        `${row.category} · ${money(row.amountMinor)}`
+                                      ).join("\n")],
+                                      ["merchant", head.value.merchant],
+                                      ["payment", head.value.paymentMethod],
+                                      ["notes", head.value.notes],
+                                      ["deletion", m(head.value.deletedAt === null ? "active" : "deleted")],
+                                    ]
                               : [
                                   [
                                     "date",
@@ -1133,7 +1155,7 @@ export function LedgerTools({
                               variant="outline"
                               disabled={busy}
                               color={
-                                head.kind === "transaction" &&
+                                (head.kind === "transaction" || head.kind === "finance") &&
                                 head.value.deletedAt !== null
                                   ? "red.8"
                                   : "indigo"

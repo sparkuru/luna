@@ -168,10 +168,7 @@ export class HttpLedgerObjectStore implements LedgerObjectStore {
         putLedgerObject({
           client: this.client,
           path: { id: this.ledgerId },
-          // The generated v1 operation still describes the legacy envelope;
-          // the raw serializer carries the validated v1/v2 body until the
-          // server OpenAPI contract is regenerated for both versions.
-          body: envelope as never,
+          body: envelope,
           bodySerializer: () => body,
           headers,
           signal,

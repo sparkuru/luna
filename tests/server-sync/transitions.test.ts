@@ -8,7 +8,7 @@ import { openTestDatabase } from "../server/support";
 import { BrowserProfiles } from "../../src/web/profile-host";
 import { ServerHost } from "../../src/sync/server-host";
 import { serverProfileId } from "../../src/shared/server-api";
-import { seedLedgerDocumentV2 } from "../../src/shared/ledger-sync";
+import { appendLedgerRevision, seedLedgerDocumentV2 } from "../../src/shared/ledger-sync";
 
 const emptyStorage: Storage = {
   get length() {
@@ -334,3 +334,61 @@ test(
     }
   },
 );
+
+test("v4 migration requires both capabilities and verifies the encrypted account round trip", { timeout: 30000 }, async () => {
+  const database = await openTestDatabase();
+  const username = `finance_${randomUUID().slice(0, 8)}`;
+  const password = "fixture-account-password";
+  await setAccount(database, username, password);
+  const app = await createApp({ database });
+  const baseUrl = await app.listen({ host: "127.0.0.1", port: 0 });
+  const profiles = new BrowserProfiles(new IDBFactory(), emptyStorage);
+  let missing: string | null = null;
+  const host = new ServerHost(profiles, async (input, init) => {
+    const response = await fetch(input, init);
+    if (!missing || !(input as Request).url.endsWith("/api/v1/meta")) return response;
+    const meta = await response.json() as Record<string, unknown>;
+    meta[missing] = [1, 2, 3];
+    return Response.json(meta);
+  });
+  try {
+    await host.api.createWorkspace({
+      name: "Finance", currency: "CNY", precision: 2, monthlyBudgetMinor: null,
+    });
+    const source = await profiles.open("legacy-local");
+    const original = await source.readDurable();
+    assert.ok(original);
+    const upgraded = appendLedgerRevision(original, {
+      id: "create-cash", kind: "account", entityId: "cash",
+      value: {
+        id: "cash", name: "Cash", currency: "CNY", precision: 2, kind: "asset",
+        openingDate: "2026-01-01", openingMinor: "123", archived: false,
+      },
+    });
+    await source.ledger.mergeLedgerDocument(upgraded);
+    const login = { baseUrl, username, password, deviceLabel: "finance" };
+    const connect = {
+      passphrase: "fixture-ledger-passphrase",
+      sourceProfileId: "legacy-local",
+      allowLocalOnlyMigration: true,
+    };
+    for (missing of ["ledgerEnvelopeVersions", "ledgerPayloadVersions"]) {
+      await host.login(login);
+      await assert.rejects(host.connect(connect), /unsupported-version/);
+      assert.equal(database.sqlite.prepare("SELECT count(*) FROM ledgers").pluck().get(), 0);
+      assert.deepEqual(await source.readDurable(), upgraded);
+      await host.logout();
+    }
+    missing = null;
+    await host.login(login);
+    const status = await host.connect(connect);
+    assert.equal(status.connected, true);
+    const destination = await profiles.open(status.profile.id);
+    assert.deepEqual(await destination.readDurable(), upgraded);
+    assert.equal(database.sqlite.prepare("SELECT min_payload_version FROM ledgers").pluck().get(), 4);
+  } finally {
+    await host.dispose();
+    await app.close();
+    database.close();
+  }
+});

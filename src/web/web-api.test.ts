@@ -143,10 +143,12 @@ test('browser remote payload checkpoints persist per target and never downgrade'
   await api.setRemotePayloadVersion('s3:first', 1);
   await api.setRemotePayloadVersion('s3:second', 1);
   assert.equal(await api.getRemotePayloadVersion('s3:first'), 2);
+  await api.setRemotePayloadVersion('s3:first', 4);
+  await api.setRemotePayloadVersion('s3:first', 3);
   assert.equal(await api.getRemotePayloadVersion('s3:second'), 1);
 
   const reopened = createWebLedgerApi(storage, database);
-  assert.equal(await reopened.getRemotePayloadVersion('s3:first'), 2);
+  assert.equal(await reopened.getRemotePayloadVersion('s3:first'), 4);
   assert.equal(await reopened.getRemotePayloadVersion('s3:second'), 1);
   await assert.rejects(
     reopened.getRemotePayloadVersion(''),

@@ -7,7 +7,7 @@ import { resolveLedgerChoice } from '../shared/ledger-data';
 import { LedgerSessionError } from '../shared/ledger-session';
 import {
   appendLedgerRevision, attachmentInventory, decodeLedgerDocument, mergeLedgerDocuments, projectLedgerDocument,
-  seedLedgerDocument, seedLedgerDocumentV2, type LedgerDocument,
+  seedLedgerDocument, seedLedgerDocumentV2, type LedgerDocument, type LedgerDocumentSchemaVersion,
 } from '../shared/ledger-sync';
 import { storedTransactionFromTransaction } from '../shared/ledger-record';
 import type { ConfigureConfigSyncInput } from '../shared/settings';
@@ -60,15 +60,15 @@ class LocalGraph implements LedgerDataPort {
 }
 
 class CheckpointGraph extends LocalGraph {
-  readonly checkpoints = new Map<string, 1 | 2>();
+  readonly checkpoints = new Map<string, LedgerDocumentSchemaVersion>();
 
-  getRemotePayloadVersion(targetId: string): 1 | 2 | null {
+  getRemotePayloadVersion(targetId: string): LedgerDocumentSchemaVersion | null {
     return this.checkpoints.get(targetId) ?? null;
   }
 
-  setRemotePayloadVersion(targetId: string, version: 1 | 2): void {
+  setRemotePayloadVersion(targetId: string, version: LedgerDocumentSchemaVersion): void {
     const current = this.checkpoints.get(targetId);
-    if (current === 2 || current === version) return;
+    if (current !== undefined && current >= version) return;
     this.checkpoints.set(targetId, version);
   }
 }
@@ -364,6 +364,22 @@ test('remote payload checkpoints advance per target and reject a later downgrade
   assert.equal(local.checkpoints.size, 1);
   session.clear();
   otherSession.clear();
+});
+
+test('a v4 checkpoint blocks both stale downloads and recreation from an older local copy', async () => {
+  const base = initialDocument();
+  const local = new CheckpointGraph(base);
+  const remote = new CasRemote();
+  const session = new LedgerSyncSession(local);
+  session.configureTarget(remote, PASSWORD, 'ledger', 'v4-target');
+  local.setRemotePayloadVersion('v4-target', 4);
+  await assert.rejects(session.syncNow(), /ledger-remote-downgrade/);
+  remote.replace(await encryptLedgerDocument(base, PASSWORD));
+  await assert.rejects(session.syncNow(), /ledger-remote-downgrade/);
+  assert.equal(local.merges, 0);
+  assert.equal(remote.puts.length, 0);
+  assert.equal(local.getRemotePayloadVersion('v4-target'), 4);
+  session.clear();
 });
 
 test('attachment sync uses two workers, retries a transient upload, and reuses its idempotency key', async () => {

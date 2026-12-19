@@ -1,3 +1,4 @@
+import { readRecordHead } from "../shared/ledger-head";
 import {
   assertExpectedRevision,
   calculateMonthlySummary,
@@ -96,6 +97,7 @@ import {
   seedLedgerDocument,
   upgradeLocalLedger,
   type LedgerDocument,
+  type LedgerDocumentSchemaVersion,
 } from "../shared/ledger-sync";
 import {
   decodeBudgetUpdate,
@@ -135,7 +137,7 @@ interface WebLedgerState {
   settings: AppSettingsFileV1;
   ledger: LedgerDocument | null;
   attachments: WebAttachmentRecord[];
-  remotePayloadVersions: Record<string, 1 | 2 | 3>;
+  remotePayloadVersions: Record<string, LedgerDocumentSchemaVersion>;
 }
 
 /**
@@ -350,7 +352,7 @@ export class WebLedgerApi implements LunaLedgerApi {
     conflictHeadId?: string,
   ): Promise<AttachmentBytes> {
     const state = decodeStoredState(await this.store.read());
-    const record = readStoredTransactionFromLedger(
+    const record = readRecordHead(
       this.requireLedger(state),
       transactionId,
       conflictHeadId,
@@ -463,7 +465,7 @@ export class WebLedgerApi implements LunaLedgerApi {
   ): Promise<AttachmentMetadata> {
     await this.readTransactionImage(transactionId, attachmentId, conflictHeadId);
     const state = decodeStoredState(await this.store.read());
-    const transaction = readStoredTransactionFromLedger(
+    const transaction = readRecordHead(
       this.requireLedger(state),
       transactionId,
       conflictHeadId,
@@ -851,7 +853,7 @@ export class WebLedgerApi implements LunaLedgerApi {
     await this.store.releaseMigrationLease(leaseId);
   }
 
-  async getRemotePayloadVersion(targetId: string): Promise<1 | 2 | 3 | null> {
+  async getRemotePayloadVersion(targetId: string): Promise<LedgerDocumentSchemaVersion | null> {
     validateRemoteTargetId(targetId);
     const state = decodeStoredState(await this.store.read());
     return state.remotePayloadVersions[targetId] ?? null;
@@ -859,7 +861,7 @@ export class WebLedgerApi implements LunaLedgerApi {
 
   async setRemotePayloadVersion(
     targetId: string,
-    version: 1 | 2 | 3,
+    version: LedgerDocumentSchemaVersion,
   ): Promise<void> {
     validateRemoteTargetId(targetId);
     await this.mutate((state) => {
@@ -889,7 +891,7 @@ export class WebLedgerApi implements LunaLedgerApi {
     archive: FullBackupArchive,
   ): Promise<void> {
     const incoming = decodeLedgerDocument(archive.graph);
-    if (incoming.schemaVersion !== 2 && incoming.schemaVersion !== 3)
+    if (incoming.schemaVersion === 1)
       throw new FullBackupError("backup-invalid-container");
     const inventory = attachmentInventory(incoming);
     if (inventory.size !== archive.attachments.length)
@@ -1118,9 +1120,9 @@ export class WebLedgerApi implements LunaLedgerApi {
 
   async getLedgerConflicts(): Promise<PublicLedgerConflict[]> {
     const ledger = await this.getLedgerDocument();
-    return ledger === null
-      ? []
-      : projectLedgerConflicts(projectLedgerDocument(ledger).conflicts);
+    if (ledger === null) return [];
+    const projection = projectLedgerDocument(ledger);
+    return projectLedgerConflicts(projection.conflicts, projection.accounts);
   }
 
   async resolveLedgerConflict(
@@ -1490,13 +1492,13 @@ function decodeWebAttachment(value: unknown): WebAttachmentRecord {
   };
 }
 
-function decodeRemotePayloadVersions(value: unknown): Record<string, 1 | 2 | 3> {
+function decodeRemotePayloadVersions(value: unknown): Record<string, LedgerDocumentSchemaVersion> {
   if (!isRecord(value) || Object.keys(value).length > 1000)
     throw new Error("Invalid browser remote checkpoints.");
-  const result: Record<string, 1 | 2 | 3> = {};
+  const result: Record<string, LedgerDocumentSchemaVersion> = {};
   for (const [targetId, version] of Object.entries(value)) {
     validateRemoteTargetId(targetId);
-    if (version !== 1 && version !== 2 && version !== 3)
+    if (version !== 1 && version !== 2 && version !== 3 && version !== 4)
       throw new Error("Invalid browser remote checkpoint version.");
     result[targetId] = version;
   }
@@ -1593,36 +1595,10 @@ function withoutAttachmentMetadata(
   return financial;
 }
 
-function readStoredTransactionFromLedger(
-  ledger: LedgerDocument,
-  id: string,
-  conflictHeadId?: string,
-): StoredTransaction {
-  const transactionId = decodeId(id, "transaction id");
-  const parentIds = new Set(ledger.revisions.flatMap((revision) => revision.parents));
-  const heads = ledger.revisions.filter(
-    (revision) =>
-      revision.kind === "transaction" &&
-      revision.entityId === transactionId &&
-      !parentIds.has(revision.id),
-  );
-  const selected =
-    conflictHeadId === undefined
-      ? heads.length === 1
-        ? heads[0]
-        : heads.length > 1
-          ? (() => {
-              throw new LedgerSyncError("ledger-conflict");
-            })()
-          : undefined
-      : heads.find((head) => head.id === conflictHeadId);
-  if (selected === undefined || selected.kind !== "transaction") {
-    if (conflictHeadId !== undefined) throw new LedgerSyncError("ledger-stale-heads");
-    throw new Error("LUNA_ERROR:not-found");
-  }
-  return isStoredTransaction(selected.value)
-    ? selected.value
-    : storedTransactionFromTransaction(selected.value);
+function readStoredTransactionFromLedger(ledger: LedgerDocument, id: string): StoredTransaction {
+  const value = readRecordHead(ledger, id);
+  if ("movements" in value) throw new Error("LUNA_ERROR:not-found");
+  return value;
 }
 
 function assertAttachmentQuota(

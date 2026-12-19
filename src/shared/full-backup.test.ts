@@ -12,6 +12,8 @@ import {
   FullBackupError,
 } from "./full-backup";
 import {
+  appendLedgerRevision,
+  upgradeLocalLedger,
   projectLedgerDocument,
   seedLedgerDocument,
   seedLedgerDocumentV2,
@@ -176,4 +178,34 @@ test("full backup refuses missing or extra attachment frames", async () => {
     encodeFullBackup(graph, [extra], PASSWORD),
     errorCode("backup-attachment-extra"),
   );
+});
+
+test("v4 keeps historical finance images and legacy rows in the v2 container", async () => {
+  const image = await createEncryptedAttachment(PNG_1X1, workspace.id, "image/png", 1, 1);
+  const legacy = seedLedgerDocument(workspace, [fixtureTransaction("legacy")], {});
+  const base = upgradeLocalLedger(legacy);
+  const opened = appendLedgerRevision(base, {
+    kind: "account", entityId: "wallet", id: "open",
+    value: {
+      id: "wallet", name: "Cash", kind: "asset", currency: "CNY", precision: 2,
+      openingDate: "2026-01-01", openingMinor: "2500", archived: false,
+    },
+  });
+  const value = {
+    id: "meal", date: "2026-01-02", merchant: "", paymentMethod: "", notes: "",
+    deletedAt: null, movements: [{ accountId: "wallet", amountMinor: "-100" }],
+    splits: [{ category: "expense:0", amountMinor: "-100" }], attachments: [image.descriptor],
+  };
+  const withImage = appendLedgerRevision(opened, { id: "add", entityId: value.id, kind: "finance", value });
+  const edited = appendLedgerRevision(withImage, {
+    id: "edit", entityId: value.id, kind: "finance", value: { ...value, attachments: [] },
+  });
+  await assert.rejects(encodeFullBackup(edited, [], PASSWORD), errorCode("backup-attachment-missing"));
+  const bytes = await encodeFullBackup(edited, [image], PASSWORD);
+  assert.equal(new TextDecoder().decode(bytes.subarray(0, 8)), "LUNABK02");
+  const restored = await decodeFullBackup(bytes, PASSWORD);
+  assert.equal(restored.graph.schemaVersion, 4);
+  assert.deepEqual(restored.graph, edited);
+  assert.deepEqual(restored.attachments[0]?.ciphertext, image.ciphertext);
+  assert.deepEqual(projectLedgerDocument(restored.graph).transactions, projectLedgerDocument(legacy).transactions);
 });

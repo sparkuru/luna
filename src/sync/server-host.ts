@@ -46,6 +46,7 @@ import {
 } from "../shared/settings";
 import type { ProfileRepository, LocalProfile } from "./profile-port";
 import {
+  assertRemotePayloadVersion,
   httpLedgerTargetIdentity,
   LedgerSyncSession,
 } from "./ledger-service";
@@ -514,14 +515,10 @@ export class ServerHost implements LunaServerApi {
     account: Account,
     document: LedgerDocument,
   ): void {
+    const version = document.schemaVersion;
     if (
-      document.schemaVersion === 2 &&
-      !account.capabilities.supportsLedgerV2
-    )
-      throw new ServerTransportError("unsupported-version");
-    if (
-      document.schemaVersion >= 3 &&
-      !account.capabilities.ledgerPayloadVersions.includes(3)
+      !account.capabilities.ledgerEnvelopeVersions.includes(version) ||
+      !account.capabilities.ledgerPayloadVersions.includes(version)
     )
       throw new ServerTransportError("unsupported-version");
     if (
@@ -981,6 +978,7 @@ export class ServerHost implements LunaServerApi {
           oldBinding.instanceId !== a.instanceId)
       )
         throw new ServerTransportError("binding-mismatch");
+      const targetId = httpLedgerTargetIdentity(a.instanceId, a.id, ledgerId);
       const remote = new HttpLedgerObjectStore(a.client, ledgerId);
     try {
       await touchMigrationLease();
@@ -990,6 +988,9 @@ export class ServerHost implements LunaServerApi {
         ? await decryptLedgerDocument(object.body, input.passphrase)
         : null;
       this.assert(signal, a);
+      const checkpoint = await destination.ledger.getRemotePayloadVersion?.(targetId);
+      if (remoteDocument)
+        assertRemotePayloadVersion(checkpoint ?? null, remoteDocument.schemaVersion);
       const current = await destination.ledger.getLedgerDocument();
       let candidate = current;
       for (const document of [sourceDocument, remoteDocument])
@@ -998,6 +999,7 @@ export class ServerHost implements LunaServerApi {
             ? mergeLedgerDocuments(candidate, document)
             : document;
       if (!candidate) throw new ServerTransportError("empty");
+      assertRemotePayloadVersion(checkpoint ?? null, candidate.schemaVersion);
       this.assertServerCanAccept(a, candidate);
       await destination.ledger.mergeLedgerDocument(candidate, signal);
       await touchMigrationLease();
@@ -1020,7 +1022,7 @@ export class ServerHost implements LunaServerApi {
         remote,
         input.passphrase,
         "ledger-v1.enc.json",
-        httpLedgerTargetIdentity(a.instanceId, a.id, ledgerId),
+        targetId,
       );
       const abort = () => session.clear();
       signal.addEventListener("abort", abort, { once: true });
@@ -1095,7 +1097,7 @@ export class ServerHost implements LunaServerApi {
           new HttpLedgerObjectStore(a.client, ledgerId),
           input.passphrase,
           "ledger-v1.enc.json",
-          httpLedgerTargetIdentity(a.instanceId, a.id, ledgerId),
+          targetId,
         );
         await this.ledgerSession.syncNow();
         this.assert(signal, a);

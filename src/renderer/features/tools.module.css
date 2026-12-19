@@ -52,6 +52,7 @@
 }
 
 .data dd {
+  white-space: pre-line;
   margin: 0 0 8px;
 }
 

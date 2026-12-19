@@ -14,7 +14,7 @@ safe `AppSnapshot` projection and uses the typed category API.
   validation, category usage/delete flows, or ledger graph schema.
 - Scope: shared decoders, native/Web hosts, preload/API, sync/backup and
   renderer settings/entry surfaces.
-- The current graph contract is schema v3. Upgrade v1/v2 graphs without
+- The catalog is available from graph v3 onward. Upgrade v1/v2 graphs without
   discarding history or inferring new split IDs from labels.
 
 ### 2. Signatures
@@ -71,7 +71,7 @@ rewrites transaction history.
 - When merging v1/v2 into v3, use the v3 side's catalog history unchanged.
   Reconstructing its seed from the current catalog after a rename or addition
   causes a revision collision when the same backup is replayed.
-- Backup/crypto/remote version handling accepts v3 while retaining explicit
+- Backup/crypto/remote version handling accepts v3 and v4 while retaining explicit
   v1/v2 decoder compatibility. No category label is taken from a remote
   renderer payload or free-text transaction form.
 

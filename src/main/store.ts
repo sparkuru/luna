@@ -1,3 +1,4 @@
+import { readRecordHead } from "../shared/ledger-head";
 import Database from "better-sqlite3";
 import { decodeBinding, type ServerBinding } from "../shared/server-api";
 import { randomUUID } from "node:crypto";
@@ -44,6 +45,7 @@ import {
   LedgerSyncError,
   type LedgerConflict,
   type LedgerDocument,
+  type LedgerDocumentSchemaVersion,
   type LedgerRevisionInput,
 } from "../shared/ledger-sync";
 import {
@@ -292,18 +294,18 @@ export class SQLiteLocalStore implements LocalStore {
       .immediate();
   }
 
-  getRemotePayloadVersion(targetId: string): 1 | 2 | 3 | null {
+  getRemotePayloadVersion(targetId: string): LedgerDocumentSchemaVersion | null {
     validateRemoteTargetId(targetId);
     const row = this.database
       .prepare(
         "SELECT payload_version FROM ledger_target_versions WHERE target_id = @target_id",
       )
       .get({ target_id: targetId }) as { payload_version: number } | undefined;
-    return row?.payload_version === 1 || row?.payload_version === 2 || row?.payload_version === 3
+    return row?.payload_version === 1 || row?.payload_version === 2 || row?.payload_version === 3 || row?.payload_version === 4
       ? row.payload_version
       : null;
   }
-  setRemotePayloadVersion(targetId: string, version: 1 | 2 | 3): void {
+  setRemotePayloadVersion(targetId: string, version: LedgerDocumentSchemaVersion): void {
     validateRemoteTargetId(targetId);
     this.database
       .transaction(() => {
@@ -477,7 +479,7 @@ export class SQLiteLocalStore implements LocalStore {
     attachmentId: string,
     conflictHeadId?: string,
   ): Promise<AttachmentBytes> {
-    const record = this.readStoredTransaction(transactionId, conflictHeadId);
+    const record = readRecordHead(this.getLedgerDocument(), transactionId, conflictHeadId);
     const descriptor = record.attachments.find((item) => item.id === attachmentId);
     if (descriptor === undefined)
       throw new Error("LUNA_ERROR:attachment-not-found");
@@ -609,7 +611,7 @@ export class SQLiteLocalStore implements LocalStore {
     attachmentId: string,
     conflictHeadId?: string,
   ): Promise<AttachmentMetadata> {
-    const record = this.readStoredTransaction(transactionId, conflictHeadId);
+    const record = readRecordHead(this.getLedgerDocument(), transactionId, conflictHeadId);
     const descriptor = record.attachments.find((item) => item.id === attachmentId);
     if (descriptor === undefined)
       throw new Error("LUNA_ERROR:attachment-not-found");
@@ -648,7 +650,7 @@ export class SQLiteLocalStore implements LocalStore {
 
   async restoreFullBackup(archive: FullBackupArchive): Promise<void> {
     const incoming = decodeLedgerDocument(archive.graph);
-    if (incoming.schemaVersion !== 2 && incoming.schemaVersion !== 3)
+    if (incoming.schemaVersion === 1)
       throw new FullBackupError("backup-invalid-container");
     const inventory = attachmentInventory(incoming);
     if (inventory.size !== archive.attachments.length)
@@ -1454,7 +1456,7 @@ export class SQLiteLocalStore implements LocalStore {
         const workspace = this.readWorkspace();
         if (workspace === null) return;
         const current = this.getLedgerDocument();
-        if (current?.schemaVersion === 3) return;
+        if (current !== null && current.schemaVersion >= 3) return;
         this.assertMigrationWritable();
         // Only pre-graph SQLite databases need a seed. Existing causal history,
         // including disputed and deleted revisions, always takes precedence.
@@ -1475,7 +1477,7 @@ export class SQLiteLocalStore implements LocalStore {
     const row = this.database
       .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'ledger_target_versions'")
       .get() as { sql?: string } | undefined;
-    if (row?.sql === undefined || /payload_version[^)]*IN\s*\(\s*1\s*,\s*2\s*,\s*3\s*\)/i.test(row.sql)) return;
+    if (row?.sql === undefined || /payload_version[^)]*IN\s*\(\s*1\s*,\s*2\s*,\s*3\s*,\s*4\s*\)/i.test(row.sql)) return;
 
     try {
       this.database.transaction(() => {
@@ -1483,7 +1485,7 @@ export class SQLiteLocalStore implements LocalStore {
           ALTER TABLE ledger_target_versions RENAME TO ledger_target_versions_legacy;
           CREATE TABLE ledger_target_versions (
             target_id TEXT PRIMARY KEY NOT NULL,
-            payload_version INTEGER NOT NULL CHECK (payload_version IN (1, 2, 3))
+            payload_version INTEGER NOT NULL CHECK (payload_version IN (1, 2, 3, 4))
           );
           INSERT INTO ledger_target_versions(target_id, payload_version)
             SELECT target_id, payload_version FROM ledger_target_versions_legacy;
@@ -1607,7 +1609,7 @@ export class SQLiteLocalStore implements LocalStore {
 
           CREATE TABLE IF NOT EXISTS ledger_target_versions (
             target_id TEXT PRIMARY KEY NOT NULL,
-            payload_version INTEGER NOT NULL CHECK (payload_version IN (1, 2, 3))
+            payload_version INTEGER NOT NULL CHECK (payload_version IN (1, 2, 3, 4))
           );
 
           CREATE TABLE IF NOT EXISTS migration_lease (
@@ -1767,41 +1769,9 @@ export class SQLiteLocalStore implements LocalStore {
     return { ...value };
   }
 
-  private readStoredTransaction(
-    id: string,
-    conflictHeadId?: string,
-  ): StoredTransaction {
-    const transactionId = decodeId(id, "transaction id");
-    const document = this.getLedgerDocument();
-    if (document === null) throw new DomainError("not-found", "Transaction was not found.");
-    const parents = new Set(document.revisions.flatMap((revision) => revision.parents));
-    const heads = document.revisions.filter(
-      (revision) =>
-        revision.kind === "transaction" &&
-        revision.entityId === transactionId &&
-        !parents.has(revision.id),
-    );
-    const selected =
-      conflictHeadId === undefined
-        ? heads.length === 1
-          ? heads[0]
-          : heads.length > 1
-            ? (() => {
-                throw new LedgerSyncError("ledger-conflict");
-              })()
-            : undefined
-        : heads.find((head) => head.id === conflictHeadId);
-    if (selected === undefined || selected.kind !== "transaction") {
-      if (conflictHeadId === undefined) {
-        throw new DomainError("not-found", "Transaction was not found.");
-      }
-      throw new LedgerSyncError("ledger-stale-heads");
-    }
-    const value = isStoredTransaction(selected.value)
-      ? selected.value
-      : storedTransactionFromTransaction(selected.value);
-    if (value.attachments.some((attachment) => attachment.workspaceId !== document.workspace.id))
-      throw new Error("LUNA_ERROR:attachment-invalid-descriptor");
+  private readStoredTransaction(id: string): StoredTransaction {
+    const value = readRecordHead(this.getLedgerDocument(), id);
+    if ("movements" in value) throw new DomainError("not-found", "Transaction was not found.");
     return value;
   }
 

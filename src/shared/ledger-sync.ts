@@ -1,4 +1,8 @@
 import {
+  decodeFinanceAccount, decodeFinanceTransaction, projectFinanceTransaction,
+  type FinanceAccount, type FinanceTransaction, type PublicFinanceTransaction,
+} from './finance';
+import {
   canonicalMinorUnits, decodeId, decodeMonth, decodeTransaction, decodeWorkspace,
   type Transaction, type Workspace,
 } from './domain';
@@ -21,7 +25,8 @@ import {
 export const LEDGER_DOCUMENT_SCHEMA_VERSION = 1 as const;
 export const LEDGER_DOCUMENT_V2_SCHEMA_VERSION = 2 as const;
 export const LEDGER_DOCUMENT_V3_SCHEMA_VERSION = 3 as const;
-export type LedgerDocumentSchemaVersion = 1 | 2 | 3;
+export const LEDGER_DOCUMENT_V4_SCHEMA_VERSION = 4 as const;
+export type LedgerDocumentSchemaVersion = 1 | 2 | 3 | 4;
 export const MAX_LEDGER_DOCUMENT_BYTES = 8 * 1024 * 1024;
 export const MAX_LEDGER_REVISIONS = 10_000;
 export const MAX_LEDGER_PARENT_LINKS = 100_000;
@@ -39,6 +44,8 @@ export class LedgerSyncError extends Error {
 }
 
 export type LedgerRevisionValue =
+  | { kind: 'account'; entityId: string; value: FinanceAccount }
+  | { kind: 'finance'; entityId: string; value: FinanceTransaction }
   | { kind: 'transaction'; entityId: string; value: Transaction | StoredTransaction }
   | { kind: 'budget'; entityId: string; value: string | null }
   | { kind: 'category-catalog'; entityId: string; value: CategoryCatalog };
@@ -61,14 +68,23 @@ export interface LedgerDocumentV3 {
   workspace: Workspace;
   revisions: LedgerRevision[];
 }
-export type LedgerDocument = LedgerDocumentV1 | LedgerDocumentV2 | LedgerDocumentV3;
+export interface LedgerDocumentV4 {
+  schemaVersion: typeof LEDGER_DOCUMENT_V4_SCHEMA_VERSION;
+  workspace: Workspace;
+  revisions: LedgerRevision[];
+}
+export type LedgerDocument = LedgerDocumentV4 | LedgerDocumentV1 | LedgerDocumentV2 | LedgerDocumentV3;
 
 export type LedgerConflict =
+  | { kind: 'account'; entityId: string; heads: Extract<LedgerRevision, { kind: 'account' }>[] }
+  | { kind: 'finance'; entityId: string; heads: Extract<LedgerRevision, { kind: 'finance' }>[] }
   | { kind: 'transaction'; entityId: string; heads: Extract<LedgerRevision, { kind: 'transaction' }>[] }
   | { kind: 'budget'; entityId: string; heads: Extract<LedgerRevision, { kind: 'budget' }>[] }
   | { kind: 'category-catalog'; entityId: string; heads: Extract<LedgerRevision, { kind: 'category-catalog' }>[] };
 
 export interface LedgerProjection {
+  accounts: FinanceAccount[];
+  financeTransactions: PublicFinanceTransaction[];
   workspace: Workspace;
   /** Includes effective tombstones; excludes every unresolved transaction. */
   transactions: Transaction[];
@@ -89,7 +105,8 @@ export function decodeLedgerDocument(value: unknown): LedgerDocument {
     if (
       (value.schemaVersion !== LEDGER_DOCUMENT_SCHEMA_VERSION &&
         value.schemaVersion !== LEDGER_DOCUMENT_V2_SCHEMA_VERSION &&
-        value.schemaVersion !== LEDGER_DOCUMENT_V3_SCHEMA_VERSION) ||
+        value.schemaVersion !== LEDGER_DOCUMENT_V3_SCHEMA_VERSION &&
+        value.schemaVersion !== LEDGER_DOCUMENT_V4_SCHEMA_VERSION) ||
       !Array.isArray(value.revisions)
     ) {
       fail('ledger-invalid-document');
@@ -101,7 +118,7 @@ export function decodeLedgerDocument(value: unknown): LedgerDocument {
     const byId = new Map<string, LedgerRevision>();
     let links = 0;
     for (const raw of value.revisions) {
-      const revision = decodeRevision(raw, workspace.precision, schemaVersion >= LEDGER_DOCUMENT_V2_SCHEMA_VERSION, workspace.id, schemaVersion >= LEDGER_DOCUMENT_V3_SCHEMA_VERSION);
+      const revision = decodeRevision(raw, workspace, schemaVersion);
       links += revision.parents.length;
       if (links > MAX_LEDGER_PARENT_LINKS) fail('ledger-too-large');
       const existing = byId.get(revision.id);
@@ -111,6 +128,7 @@ export function decodeLedgerDocument(value: unknown): LedgerDocument {
       byId.set(revision.id, revision);
     }
     validateGraph(byId);
+    if (schemaVersion === 4) validateFinanceReferences(byId.values());
     return {
       schemaVersion,
       workspace,
@@ -125,14 +143,7 @@ export function decodeLedgerDocument(value: unknown): LedgerDocument {
 export function mergeLedgerDocuments(left: LedgerDocument, right: LedgerDocument): LedgerDocument {
   const decodedLeft = decodeLedgerDocument(left);
   const decodedRight = decodeLedgerDocument(right);
-  const targetVersion =
-    decodedLeft.schemaVersion === LEDGER_DOCUMENT_V3_SCHEMA_VERSION ||
-    decodedRight.schemaVersion === LEDGER_DOCUMENT_V3_SCHEMA_VERSION
-      ? LEDGER_DOCUMENT_V3_SCHEMA_VERSION
-      : decodedLeft.schemaVersion === LEDGER_DOCUMENT_V2_SCHEMA_VERSION ||
-          decodedRight.schemaVersion === LEDGER_DOCUMENT_V2_SCHEMA_VERSION
-        ? LEDGER_DOCUMENT_V2_SCHEMA_VERSION
-        : LEDGER_DOCUMENT_SCHEMA_VERSION;
+  const targetVersion = Math.max(decodedLeft.schemaVersion, decodedRight.schemaVersion);
   // Only normalize transaction shapes. A v3 peer already supplies the
   // catalog history, and its current head may differ from its original seed.
   const normalize = (graph: LedgerDocument) =>
@@ -241,12 +252,16 @@ export function seedLedgerDocumentV3(
 
 export function projectLedgerDocument(document: LedgerDocument): LedgerProjection {
   const decoded = decodeLedgerDocument(document);
-  const projection: LedgerProjection = { workspace: decoded.workspace, transactions: [], budgets: {}, categories: [], categoryHeadIds: [], conflicts: [] };
+  const projection: LedgerProjection = { workspace: decoded.workspace, transactions: [], accounts: [], financeTransactions: [], budgets: {}, categories: [], categoryHeadIds: [], conflicts: [] };
   for (const heads of entityHeads(decoded).values()) {
     const first = heads[0];
     if (first === undefined) continue;
     if (heads.length === 1) {
-      if (first.kind === 'transaction') {
+      if (first.kind === 'account') {
+        projection.accounts.push(first.value);
+      } else if (first.kind === 'finance') {
+        if (first.value.deletedAt === null) projection.financeTransactions.push(projectFinanceTransaction(first.value));
+      } else if (first.kind === 'transaction') {
         projection.transactions.push(
           isStoredTransaction(first.value)
             ? storedTransactionToTransaction(first.value)
@@ -262,6 +277,16 @@ export function projectLedgerDocument(document: LedgerDocument): LedgerProjectio
       projection.conflicts.push({
         kind: first.kind, entityId: first.entityId,
         heads: heads.filter((head): head is Extract<LedgerRevision, { kind: 'transaction' }> => head.kind === 'transaction'),
+      });
+    } else if (first.kind === 'account') {
+      projection.conflicts.push({
+        kind: first.kind, entityId: first.entityId,
+        heads: heads.filter((head): head is Extract<LedgerRevision, { kind: 'account' }> => head.kind === 'account'),
+      });
+    } else if (first.kind === 'finance') {
+      projection.conflicts.push({
+        kind: first.kind, entityId: first.entityId,
+        heads: heads.filter((head): head is Extract<LedgerRevision, { kind: 'finance' }> => head.kind === 'finance'),
       });
     } else if (first.kind === 'budget') {
       projection.budgets[first.entityId] = null;
@@ -281,7 +306,13 @@ export function projectLedgerDocument(document: LedgerDocument): LedgerProjectio
   return projection;
 }
 
-/** Validate and return the complete historical v2 attachment inventory. */
+export function revisionAttachments(revision: LedgerRevision): readonly StoredAttachmentDescriptor[] {
+  if (revision.kind === 'finance') return revision.value.attachments;
+  if (revision.kind === 'transaction' && isStoredTransaction(revision.value)) return revision.value.attachments;
+  return [];
+}
+
+/** Include history, tombstones and unresolved heads for both transaction kinds. */
 export function attachmentInventory(
   document: LedgerDocument,
 ): Map<string, StoredAttachmentDescriptor> {
@@ -289,8 +320,7 @@ export function attachmentInventory(
   const inventory = new Map<string, StoredAttachmentDescriptor>();
   if (decoded.schemaVersion < LEDGER_DOCUMENT_V2_SCHEMA_VERSION) return inventory;
   for (const revision of decoded.revisions) {
-    if (revision.kind !== 'transaction' || !isStoredTransaction(revision.value)) continue;
-    for (const descriptor of revision.value.attachments) {
+    for (const descriptor of revisionAttachments(revision)) {
       if (descriptor.workspaceId !== decoded.workspace.id)
         fail('ledger-workspace-mismatch');
       const existing = inventory.get(descriptor.id);
@@ -327,6 +357,9 @@ function addRevision(
   resolving: boolean,
 ): LedgerDocument {
   const decoded = decodeLedgerDocument(document);
+  if ((input.kind === 'account' || input.kind === 'finance') && decoded.schemaVersion < 4) {
+    return addRevision({ ...upgradeLocalLedger(decoded), schemaVersion: 4 }, input, expectedHeadIds, resolving);
+  }
   // Decode the supplied value before using its kind or entity identity.
   if (
     decoded.schemaVersion === LEDGER_DOCUMENT_SCHEMA_VERSION &&
@@ -349,10 +382,8 @@ function addRevision(
       : input;
   const revision = decodeRevision(
     { ...normalizedInput, parents: [] },
-    decoded.workspace.precision,
-    decoded.schemaVersion >= LEDGER_DOCUMENT_V2_SCHEMA_VERSION,
-    decoded.workspace.id,
-    decoded.schemaVersion >= LEDGER_DOCUMENT_V3_SCHEMA_VERSION,
+    decoded.workspace,
+    decoded.schemaVersion,
   );
   const heads = entityHeads(decoded).get(entityKey(revision)) ?? [];
   const parentIds = heads.map((head) => head.id).sort(compare);
@@ -372,19 +403,28 @@ function addRevision(
 
 function decodeRevision(
   value: unknown,
-  precision: number,
-  isV2: boolean,
-  workspaceId: string,
-  isV3: boolean,
+  workspace: Workspace,
+  version: LedgerDocumentSchemaVersion,
 ): LedgerRevision {
+  const { precision, id: workspaceId } = workspace;
   try {
     if (!isRecord(value)) fail('ledger-invalid-document');
     exactKeys(value, ['id', 'kind', 'entityId', 'parents', 'value']);
     const id = revisionId(value.id);
     const parents = decodeLedgerHeadIds(value.parents);
+    if (version === 4 && value.kind === 'account') {
+      const account = decodeFinanceAccount(value.value, workspace);
+      if (account.id !== value.entityId) fail('ledger-invalid-document');
+      return { id, kind: 'account', entityId: account.id, parents, value: account };
+    }
+    if (version === 4 && value.kind === 'finance') {
+      const finance = decodeFinanceTransaction(value.value, workspace);
+      if (finance.id !== value.entityId) fail('ledger-invalid-document');
+      return { id, kind: 'finance', entityId: finance.id, parents, value: finance };
+    }
     if (value.kind === 'transaction') {
       const entityId = decodeId(value.entityId);
-      const transaction = isV2
+      const transaction = version >= 2
         ? decodeStoredTransaction(value.value, precision)
         : decodeTransaction(value.value, precision);
       if (transaction.id !== entityId || !Number.isSafeInteger(transaction.revision)) fail('ledger-invalid-document');
@@ -397,7 +437,7 @@ function decodeRevision(
       if (budget?.startsWith('-')) fail('ledger-invalid-document');
       return { id, kind: 'budget', entityId, parents, value: budget };
     }
-    if (value.kind === 'category-catalog' && isV3) {
+    if (value.kind === 'category-catalog' && version >= 3) {
       const entityId = decodeId(value.entityId, 'category catalog workspace id');
       if (entityId !== workspaceId) fail('ledger-workspace-mismatch');
       return { id, kind: 'category-catalog', entityId, parents, value: decodeCategoryCatalog(value.value) };
@@ -438,6 +478,21 @@ export function categoryHeadIds(document: LedgerDocument): string[] {
 export function assertBudgetHeads(document: LedgerDocument, month: string, expected: string[] | undefined): void {
   if (expected !== undefined && JSON.stringify(decodeLedgerHeadIds(expected)) !== JSON.stringify(budgetHeadIds(document, month))) {
     fail('ledger-stale-budget');
+  }
+}
+
+function validateFinanceReferences(revisions: Iterable<LedgerRevision>): void {
+  const accounts = new Set<string>();
+  const transactions = new Set<string>();
+  const finance: FinanceTransaction[] = [];
+  for (const revision of revisions) {
+    if (revision.kind === 'account') accounts.add(revision.entityId);
+    if (revision.kind === 'transaction') transactions.add(revision.entityId);
+    if (revision.kind === 'finance') finance.push(revision.value);
+  }
+  for (const entry of finance) {
+    if (transactions.has(entry.id) || entry.movements.some(item => !accounts.has(item.accountId)))
+      fail('ledger-invalid-document');
   }
 }
 
@@ -528,6 +583,7 @@ function fail(code: LedgerSyncErrorCode): never {
 export function upgradeLedgerDocument(document: LedgerDocument): LedgerDocumentV2 {
   if (document.schemaVersion === LEDGER_DOCUMENT_V2_SCHEMA_VERSION)
     return document;
+  if (document.schemaVersion !== 1) fail('ledger-invalid-document');
   return decodeLedgerDocument({
     schemaVersion: LEDGER_DOCUMENT_V2_SCHEMA_VERSION,
     workspace: document.workspace,
@@ -571,8 +627,8 @@ export function upgradeLedgerDocumentV3(
 }
 
 /** Keep the workspace seed identical across devices regardless of display locale. */
-export function upgradeLocalLedger(ledger: LedgerDocument): LedgerDocumentV3 {
-  return ledger.schemaVersion === 3
+export function upgradeLocalLedger(ledger: LedgerDocument): LedgerDocumentV3 | LedgerDocumentV4 {
+  return ledger.schemaVersion === 3 || ledger.schemaVersion === 4
     ? ledger
     : upgradeLedgerDocumentV3(ledger, defaultCategoryCatalog('en'));
 }
