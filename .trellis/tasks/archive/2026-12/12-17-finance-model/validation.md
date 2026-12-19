@@ -2,7 +2,7 @@
 
 ## 范围
 
-2026-12-19，P0 已归档。按用户无人值守指令，用独立合成账本验证。普通账本仍写 v3，首次加入账户或资金记录后才写 v4。账户与资金记录独立投影，账户录入、余额与消费视图在后续阶段接入。跨币种尚不允许。协议见 [v4 规范](../../spec/backend/ledger-sync-guidelines.md#scenario-optional-finance-records-in-v4)。
+2026-12-19，P0 已归档。按用户无人值守指令，用独立合成账本验证。普通账本仍写 v3，首次加入账户或资金记录后才写 v4。账户与资金记录独立投影，账户录入、余额与消费视图在后续阶段接入。跨币种尚不允许。协议见 [v4 规范](../../../../spec/backend/ledger-sync-guidelines.md#scenario-optional-finance-records-in-v4)。
 
 ## 可复现结果
 
