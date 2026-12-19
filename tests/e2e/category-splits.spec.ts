@@ -1,25 +1,30 @@
 import { expect, test } from '@playwright/test';
 
-test('split entry validates totals, filters once and preserves every category through edits', async ({ page }) => {
+test('split entry derives totals, filters once and preserves every category through edits', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Ledger name').fill('Split fixture');
   await page.getByRole('button', { name: 'Create local ledger' }).click();
   await page.locator('#primary-record').click();
-  await page.locator('#transaction-amount').fill('586');
+  await page.locator('#transaction-amount').fill('236');
+  await page.locator('#split-entry').click();
+  await expect(page.locator('#split-amount-0')).toHaveValue(/^236(?:\.00)?$/);
   await page.locator('#transaction-advanced-toggle').click();
   await page.locator('#transaction-merchant').fill('Grocer');
-  await page.locator('#split-entry').click();
   await page.locator('#add-split').click();
   for (const [index, amount] of ['236', '180', '170'].entries()) {
     await page.locator(`#split-category-${index}`).selectOption(`expense:${index}`);
     await page.locator(`#split-amount-${index}`).fill(amount);
   }
   const save = page.locator('#save-transaction');
-  for (const amount of ['169.99', '170.01']) {
+  const total = page.locator('#transaction-dialog').getByRole('status').filter({ hasText: 'Split total' });
+  for (const [amount, sum] of [['169.99', '585.99'], ['170.01', '586.01']] as const) {
+    await page.locator('#split-amount-2').fill(amount);
+    await expect(total).toContainText(sum);
+  }
+  for (const amount of ['0', '-1', 'oops']) {
     await page.locator('#split-amount-2').fill(amount);
     await save.click();
-    await expect(page.locator('#transaction-alert')).toContainText('add up exactly');
-    await expect(page.locator('#transaction-dialog')).toBeVisible();
+    await expect(page.locator('#split-amount-2')).toBeFocused();
   }
   await page.locator('#split-amount-2').fill('170');
   await save.click();
@@ -39,7 +44,8 @@ test('split entry validates totals, filters once and preserves every category th
   await row.getByRole('button', { name: 'Edit Grocer', exact: true }).click();
   await expect(page.locator('#split-amount-2')).toHaveValue('170.00');
   await page.locator('#split-amount-0').fill('235');
-  await page.locator('#split-amount-1').fill('181');
+  await page.locator('#split-amount-1').fill('182');
+  await expect(total).toContainText('587.00');
   await save.click();
   await expect(page.locator('#transaction-dialog')).toBeHidden();
   await page.reload();
@@ -51,7 +57,61 @@ test('split entry validates totals, filters once and preserves every category th
   expect(rows).toHaveLength(1);
   expect(rows[0]?.splits).toEqual([
     { category: 'expense:0', amountMinor: '-23500' },
-    { category: 'expense:1', amountMinor: '-18100' },
+    { category: 'expense:1', amountMinor: '-18200' },
     { category: 'expense:2', amountMinor: '-17000' },
   ]);
+});
+
+test('split without a master amount debits the linked account once and survives reload', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Ledger name').fill('Account splits');
+  await page.getByRole('button', { name: 'Create local ledger' }).click();
+  await page.locator('#primary-record').waitFor();
+  await page.evaluate(() => window.lunaLedger.saveFinance({
+    kind: 'open', name: 'Cash', accountKind: 'asset', openingDate: '2020-01-01', openingMinor: '20000',
+  }));
+  await page.reload();
+  await page.locator('#primary-record').click();
+  await page.locator('#split-entry').click();
+  await expect(page.locator('#transaction-amount')).toBeHidden();
+  await page.locator('#transaction-account').selectOption({ label: 'Cash' });
+  await page.locator('#split-category-0').selectOption('expense:0');
+  await page.locator('#split-amount-0').fill('12');
+  await page.locator('#split-amount-1').fill('1');
+  await page.locator('#save-transaction').click();
+  await expect(page.locator('#split-category-1')).toBeFocused();
+  await page.locator('#split-category-1').selectOption('expense:1');
+  await expect(page.locator('#transaction-dialog')).toContainText('13.00');
+  await page.locator('#save-transaction').click();
+  await expect(page.locator('.transaction-item')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('.transaction-item')).toContainText('13.00');
+  const result = await page.evaluate(async () => {
+    const month = document.querySelector('#month-picker')!.getAttribute('data-month')!;
+    const snapshot = await window.lunaLedger.getSnapshot(month);
+    return { balance: snapshot.finance?.netMinor, splits: snapshot.transactions[0]?.splits };
+  });
+  expect(result).toEqual({
+    balance: '18700',
+    splits: [
+      { category: 'expense:0', amountMinor: '-1200' },
+      { category: 'expense:1', amountMinor: '-100' },
+    ],
+  });
+});
+
+test('removing a split keeps the remaining amount and category in single entry', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Ledger name').fill('Single entry');
+  await page.getByRole('button', { name: 'Create local ledger' }).click();
+  await page.locator('#primary-record').click();
+  await page.locator('#transaction-amount').fill('42');
+  await page.locator('#split-entry').click();
+  await page.locator('#split-category-1').selectOption('expense:1');
+  await page.locator('#split-amount-1').fill('3.75');
+  await page.getByRole('button', { name: 'Remove split 1' }).click();
+  await expect(page.locator('#transaction-amount')).toHaveValue('3.75');
+  await page.locator('#split-entry').click();
+  await expect(page.locator('#split-category-0')).toHaveValue('expense:1');
+  await expect(page.locator('#split-amount-0')).toHaveValue('3.75');
 });

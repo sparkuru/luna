@@ -232,12 +232,22 @@ export function TransactionDialog({
       splits: rows.length > 1 ? rows : [],
       category: rows[0]?.category ?? "",
     });
+    if (rows.length === 1) changeAmount(rows[0]!.amount);
     if (focus !== undefined) requestAnimationFrame(() =>
       document.getElementById(rows.length > 1 ? `split-category-${focus}` : "choose-category")?.focus(),
     );
   }
   function addSplit() {
-    const rows = splitting ? draft.splits : [{ category: draft.category, amount: "" }];
+    let amount = expression;
+    if (!splitting && expression) {
+      try {
+        const minor = evaluateAmountExpression(expression, workspace.precision);
+        amount = formatMinorUnits(minor, workspace.precision).replaceAll(",", "");
+      } catch {
+        // Keep incomplete input editable in the first row.
+      }
+    }
+    const rows = splitting ? draft.splits : [{ category: draft.category, amount }];
     updateSplits([...rows, { category: "", amount: "" }], splitting ? rows.length : 0);
   }
   const initialAttachmentKey = (original?.attachments ?? [])
@@ -521,24 +531,22 @@ export function TransactionDialog({
     busyRef.current = true;
     setError("");
     try {
-      const evaluated = evaluateAmountExpression(
-        expression,
-        workspace.precision,
-      );
-      const evaluatedMinor = BigInt(evaluated);
-      if (evaluatedMinor <= 0n) throw new Error("LUNA_ERROR:invalid-amount");
       if (splitting) {
         const invalid = parsedSplits.findIndex(row => !row.category || row.amountMinor === "0");
-        if (invalid >= 0 || splitTotal !== evaluatedMinor) {
-          setError(m(invalid >= 0 ? "splitInvalid" : "splitMismatch"));
-          const field = invalid >= 0 && !parsedSplits[invalid]?.category ? "category" : "amount";
-          document.getElementById(`split-${field}-${Math.max(0, invalid)}`)?.focus();
+        if (invalid >= 0) {
+          setError(m("splitInvalid"));
+          const field = !parsedSplits[invalid]?.category ? "category" : "amount";
+          document.getElementById(`split-${field}-${invalid}`)?.focus();
           return;
         }
-      } else if (!draft.category.trim())
+      }
+      const amountMinor = splitting
+        ? splitTotal.toString()
+        : evaluateAmountExpression(expression, workspace.precision);
+      if (BigInt(amountMinor) <= 0n) throw new Error("LUNA_ERROR:invalid-amount");
+      if (!splitting && !draft.category.trim())
         throw new Error("LUNA_ERROR:invalid-category");
       if (!isLocalDate(draft.date)) throw new Error("LUNA_ERROR:invalid-date");
-      const amountMinor = evaluatedMinor.toString();
       const value = {
         type: draft.type,
         amountMinor,
@@ -732,7 +740,7 @@ export function TransactionDialog({
           </Modal.Title>
           {isMobileSurface && (
             <span className={styles.compactAmount} aria-hidden="true" dir="ltr">
-              {calculationDisplay || expression}
+              {splitting ? formatMinorUnits(splitTotal.toString(), workspace.precision) : calculationDisplay || expression}
             </span>
           )}
           <ActionIcon
@@ -808,8 +816,61 @@ export function TransactionDialog({
                     )}
                   </Button>
                 ))}
+                {isMobileSurface && !splitting && (
+                  <Button id="split-entry" variant="subtle" px={4} aria-label={m("splitEntry")} onClick={addSplit}>
+                    {m("splitShort")}
+                  </Button>
+                )}
               </div>
+              {!isMobileSurface && !splitting && (
+                <Button id="split-entry" variant="subtle" onClick={addSplit}>{m("splitEntry")}</Button>
+              )}
+              {splitting && (
+                <div className={styles.fields} role="group" aria-label={m("splitEntry")}>
+                  {draft.splits.map((row, index) => {
+                    const edit = (patch: Partial<typeof row>) =>
+                      updateSplits(draft.splits.map((item, i) => i === index ? { ...item, ...patch } : item));
+                    return (
+                      <div key={index} className={styles.splitRow}>
+                        <NativeSelect
+                          id={`split-category-${index}`}
+                          label={`${m("category")} ${index + 1}`}
+                          value={row.category}
+                          onChange={event => edit({ category: event.currentTarget.value })}
+                          data={[
+                            { value: "", label: m("categoryPlaceholder") },
+                            ...(snapshot.categories ?? [])
+                              .filter(item => item.type === draft.type && item.deletedAt === null &&
+                                (item.enabled || item.id === row.category))
+                              .map(item => ({ value: item.id, label: item.name })),
+                          ]}
+                        />
+                        <TextInput
+                          id={`split-amount-${index}`}
+                          label={`${m("amount")} ${index + 1}`}
+                          inputMode="decimal"
+                          maxLength={64}
+                          value={row.amount}
+                          onChange={event => edit({ amount: event.currentTarget.value })}
+                        />
+                        <ActionIcon size={44} variant="subtle" color="red"
+                          aria-label={`${m("removeSplit")} ${index + 1}`}
+                          onClick={() => updateSplits(draft.splits.filter((_, i) => i !== index), Math.max(index - 1, 0))}>
+                          <X size={18} aria-hidden="true" />
+                        </ActionIcon>
+                      </div>
+                    );
+                  })}
+                  <Text role="status" className={styles.value!}>
+                    {m("splitSubtotal")} · {formatMinorUnits(splitTotal.toString(), workspace.precision)}
+                  </Text>
+                  <Button id="add-split" variant="light" disabled={draft.splits.length >= 20} onClick={addSplit}>
+                    {m("addSplit")}
+                  </Button>
+                </div>
+              )}
               <div className={`quick-core-fields ${styles.core}`}>
+                {!splitting && (<>
                 <div className="field">
                   <label htmlFor="transaction-amount">
                     {m("amount")}
@@ -886,11 +947,6 @@ export function TransactionDialog({
                   )}
                 </div>
                 <div className="field">
-                  {splitting ? (
-                    <Button variant="light" fullWidth onClick={() => document.getElementById("split-category-0")?.focus()}>
-                      {m("splitEntry")} ({draft.splits.length})
-                    </Button>
-                  ) : (<>
                   <label htmlFor="choose-category">{m("category")} *</label>
                   <input
                     id="transaction-category"
@@ -984,8 +1040,8 @@ export function TransactionDialog({
                         ? categoryDisplay
                         : m("categoryPickerHelp")}
                   </span>
-                  </>)}
                 </div>
+                </>)}
                 <TransactionDate
                   id="transaction-date"
                   name="date"
@@ -1013,51 +1069,7 @@ export function TransactionDialog({
                   ]}
                 />
               )}
-              {splitting && (
-                <div className={styles.fields} role="group" aria-label={m("splitEntry")}>
-                  {draft.splits.map((row, index) => {
-                    const edit = (patch: Partial<typeof row>) =>
-                      updateSplits(draft.splits.map((item, i) => i === index ? { ...item, ...patch } : item));
-                    return (
-                      <div key={index} className={styles.splitRow}>
-                        <NativeSelect
-                          id={`split-category-${index}`}
-                          label={`${m("category")} ${index + 1}`}
-                          value={row.category}
-                          onChange={event => edit({ category: event.currentTarget.value })}
-                          data={[
-                            { value: "", label: m("categoryPlaceholder") },
-                            ...(snapshot.categories ?? [])
-                              .filter(item => item.type === draft.type && item.deletedAt === null &&
-                                (item.enabled || item.id === row.category))
-                              .map(item => ({ value: item.id, label: item.name })),
-                          ]}
-                        />
-                        <TextInput
-                          id={`split-amount-${index}`}
-                          label={`${m("amount")} ${index + 1}`}
-                          inputMode="decimal"
-                          maxLength={64}
-                          value={row.amount}
-                          onChange={event => edit({ amount: event.currentTarget.value })}
-                        />
-                        <ActionIcon size={44} variant="subtle" color="red"
-                          aria-label={`${m("removeSplit")} ${index + 1}`}
-                          onClick={() => updateSplits(draft.splits.filter((_, i) => i !== index), Math.max(index - 1, 0))}>
-                          <X size={18} aria-hidden="true" />
-                        </ActionIcon>
-                      </div>
-                    );
-                  })}
-                  <Text role="status" className={styles.value!}>
-                    {m("splitSubtotal")} · {formatMinorUnits(splitTotal.toString(), workspace.precision)}
-                  </Text>
-                  <Button id="add-split" variant="light" disabled={draft.splits.length >= 20} onClick={addSplit}>
-                    {m("addSplit")}
-                  </Button>
-                </div>
-              )}
-              {isWebSurface && (
+              {isWebSurface && !splitting && (
                 <div className="calculator" aria-label={m("calculator")}>
                   <Button
                     className="calculator-title"
@@ -1113,7 +1125,7 @@ export function TransactionDialog({
                   </Button>
                 </div>
               )}
-              {isMobileSurface && (
+              {isMobileSurface && !splitting && (
                 <div className="calculator" aria-label={m("calculator")}>
                   {calculatorControls()}
                 </div>
@@ -1130,9 +1142,6 @@ export function TransactionDialog({
               </Button>
               <div id="transaction-advanced-details" hidden={!advancedOpen}>
                 <p className="helper">{m("moreDetailsHelp")}</p>
-                {!splitting && (
-                  <Button id="split-entry" variant="light" mb="sm" onClick={addSplit}>{m("splitEntry")}</Button>
-                )}
                 <div className="form-grid">
                   <Field
                     id="transaction-merchant"
