@@ -440,7 +440,7 @@ export function LedgerHome({
       })
     : null;
   const narrow = useMediaQuery("(max-width: 767px)") && web && !mobile;
-  const compactActions = useMediaQuery("(max-width: 520px)");
+  const compactActions = useMediaQuery("(max-width: 520px)") || narrow;
   const sideBySide = useMediaQuery("(min-width: 1280px)") && web;
   const { imageViewer, openImageViewer, closeImageViewer } = useLedgerImages();
   const {

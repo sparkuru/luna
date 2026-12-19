@@ -151,7 +151,12 @@
 :global(html[data-client-surface="web"]) .inlineMeta :global(.transaction-amount) {
   margin-inline-start: auto;
 }
-@media (min-width: 521px) {
+@media (max-width: 767px) {
+  :global(html[data-client-surface="web"]) .actions > .meta {
+    display: none;
+  }
+}
+@media (min-width: 768px) {
   :global(html[data-client-surface="web"]) .inlineMeta :global(.transaction-amount) {
     display: none;
   }

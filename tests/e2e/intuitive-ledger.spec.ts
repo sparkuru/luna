@@ -121,7 +121,7 @@ test('empty ledger makes the next record obvious and saves a focused expense', a
   await expect(page.locator('#primary-record')).toBeFocused();
 
   const savedRow = page.locator('.transaction-item').filter({ hasText: 'Corner cafe' });
-  if (await page.evaluate(() => window.innerWidth <= 520)) {
+  if (await page.evaluate(() => window.innerWidth <= 767)) {
     await expect(savedRow.locator('.transaction-inline-meta')).toBeVisible();
     await expect(savedRow.locator('.transaction-inline-meta .tag')).toContainText('Spending');
     await expect(savedRow.locator('.transaction-inline-meta .transaction-amount')).toContainText('18.50');
@@ -467,4 +467,37 @@ test('minimum mobile width keeps critical actions above the fixed navigation', a
   expect((incomeBox?.y ?? 0) + (incomeBox?.height ?? 0)).toBeLessThanOrEqual(
     navigationBox?.y ?? 0,
   );
+});
+
+test('ledger reading space survives the narrow navigation breakpoints', async ({ page }) => {
+  await setupWorkspace(page);
+  await page.evaluate(async () => {
+    const month = document.querySelector('#month-picker')!.getAttribute('data-month');
+    await window.lunaLedger.createTransaction({
+      type: 'expense', amountMinor: '58600', date: month + '-07',
+      merchant: 'Shanghai business travel and reimbursable purchases',
+      splits: [{ category: 'expense:0', amountMinor: '58600' }],
+    });
+  });
+  await page.reload();
+  const row = page.locator('.transaction-item').first();
+  const more = row.locator('.transaction-actions-trigger');
+  let baseline = 0;
+  for (const width of [520, 521, 600, 767, 768]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(row.locator('.transaction-amount:visible')).toHaveCount(1);
+    if (width === 768) {
+      await expect(more).toBeHidden();
+      await expect(row.getByRole('button', { name: /^Edit/ })).toBeVisible();
+      continue;
+    }
+    await expect(more).toBeVisible();
+    const available = (await row.locator('.transaction-main-button').boundingBox())!.width;
+    if (width === 520) baseline = available;
+    expect(available).toBeGreaterThanOrEqual(baseline - 16);
+    await more.click();
+    await expect(row.getByRole('button', { name: /^Edit/ })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+  }
 });

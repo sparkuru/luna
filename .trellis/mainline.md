@@ -12,7 +12,7 @@
 | 顺序 | 子任务 | 状态 | 前置 |
 |---|---|---|---|
 | 1 | 12-20-ux-01-quick · 恢复轻量记账体验 | completed (2d9cb0a) | 无 |
-| 2 | 12-20-ux-02-rows · 优化账单阅读宽度 | planning | 12-20-ux-01-quick |
+| 2 | 12-20-ux-02-rows · 优化账单阅读宽度 | in_progress | 12-20-ux-01-quick |
 | 3 | 12-20-ux-03-trace · 贯通交易详情与资金流水 | planning | 12-20-ux-02-rows |
 | 4 | 12-20-ux-04-accounts · 独立账户管理入口 | planning | 12-20-ux-03-trace |
 | 5 | 12-20-ux-05-money · 简化借还、垫付与换汇 | planning | 12-20-ux-04-accounts |

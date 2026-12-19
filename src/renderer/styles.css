@@ -2972,6 +2972,10 @@ html[data-client-surface="web"] .transaction-item:focus-within {
 }
 
 @media (max-width: 767px) {
+  html[data-client-surface="web"] .transactions-panel {
+    padding-inline: clamp(8px, calc(10vw - 44px), 24px);
+  }
+
   html[data-client-surface="web"] .transaction-item {
     min-height: 64px;
     padding: 4px;
