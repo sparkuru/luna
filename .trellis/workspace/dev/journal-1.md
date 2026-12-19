@@ -832,3 +832,25 @@ Completed the opt-in editable trial ledger, responsive settings and ledger, unif
 ### Status
 
 [OK] **Completed**
+
+
+## Session 31: P4 claims
+<!-- trellis-session: v=2 fp=7b4014b538263549 -->
+
+**Date**: 2026-12-19
+**Task**: P4 claims
+**Branch**: `moonlight`
+
+### Summary
+
+四组核销账例通过三端验收，利息单列，已归档账户可恢复。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `a2714c5` | feat(ledger): link receivables and debt settlements to original entries |
+
+### Status
+
+[OK] **Completed**
