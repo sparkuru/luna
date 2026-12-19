@@ -1,3 +1,4 @@
+import { TransactionTrace } from "./transaction-trace";
 import { TransactionDate } from "./transaction-date";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -567,7 +568,9 @@ export function LedgerHome({
       )}
       <dl id="transaction-detail-description" className={styles.detailList}>
         <div>
-          <dt>{m("amount")}</dt>
+          <dt>{detailTransaction.financeHeadId && detailTransaction.type === "expense"
+              ? locale === "zh-CN" ? "计入个人支出" : "Personal expense"
+              : m("amount")}</dt>
           <dd className={`transaction-detail-amount ${detailTransaction.type}`}>
             {money(detailTransaction.amountMinor)}
           </dd>
@@ -596,26 +599,7 @@ export function LedgerHome({
           </div>
         )}
         {detailTransaction.financeHeadId && (
-          <div>
-            <dt>{locale === "zh-CN" ? "资金账户" : "Funding account"}</dt>
-            <dd>{snapshot.finance?.entries.find(item => item.id === detailTransaction.id)?.movements
-              .map(move => snapshot.finance?.accounts.find(account => account.id === move.accountId)?.name)
-              .filter(Boolean).join(" · ")}</dd>
-          </div>
-        )}
-        {multiAccount(detailTransaction) && (
-          <div className={styles.detailNote}>
-            <dt>{locale === "zh-CN" ? "整笔流水" : "Full transaction"}</dt>
-            <dd>{locale === "zh-CN" ? "这里只显示计入收支的部分。请到账户流水查看或删除整笔交易。" :
-              "Only the income or expense portion is shown here. View or delete the whole transaction in account history."}</dd>
-          </div>
-        )}
-        {linkedClaim(detailTransaction) && (
-          <div className={styles.detailNote}>
-            <dt>{locale === "zh-CN" ? "关联核销" : "Linked settlement"}</dt>
-            <dd>{locale === "zh-CN" ? "请先到账本设置中的账户流水撤销核销。" :
-              "Undo the settlement in ledger settings before changing the original record."}</dd>
-          </div>
+          <TransactionTrace key={detailTransaction.id} transaction={detailTransaction} />
         )}
         {detailTransaction.paymentMethod && (
           <div>
