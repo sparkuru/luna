@@ -12,6 +12,6 @@
 {"file": ".trellis/spec/frontend/android-runtime.md", "reason": "三端交互及验证要求"}
 {"file": ".trellis/spec/frontend/web-host-and-validation.md", "reason": "三端交互及验证要求"}
 {"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "三端交互及验证要求"}
-{"file": ".trellis/tasks/12-17-finance-fx/design.md", "reason": "跨端交互与持久化验收"}
+{"file": ".trellis/tasks/archive/2026-12/12-17-finance-fx/design.md", "reason": "跨端交互与持久化验收"}
 {"file": ".trellis/spec/backend/category-catalog-guidelines.md", "reason": "跨端交互与持久化验收"}
 {"file": ".trellis/spec/backend/http-api-guidelines.md", "reason": "v6 版本协商与客户端契约"}

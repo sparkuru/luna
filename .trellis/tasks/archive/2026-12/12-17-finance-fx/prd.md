@@ -1,6 +1,6 @@
 # P6 多币种账户、换汇与资产估值
 
-[父任务](../12-17-personal-finance/prd.md) · 前置阶段 P3、P5
+[父任务](../../../12-17-personal-finance/prd.md) · 前置阶段 P3、P5
 
 ## 现状与目标
 
