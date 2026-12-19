@@ -13,6 +13,7 @@ import type {
 } from "../../shared/account-book";
 import { currentLocalDate, decimalToMinorUnits } from "../../shared/domain";
 import { useApp, useLocalWrite } from "../data/local";
+import { feeInBase } from "../../shared/fx";
 import { formatMoney } from "../i18n";
 import { TransactionDate } from "./transaction-date";
 
@@ -28,6 +29,7 @@ export function FxPanel() {
   );
   const foreign = assets.filter((a) => a.currency !== w.currency);
   const [mode, setMode] = useState<Mode>();
+  const [draft, setDraft] = useState<FormData>();
   const [date, setDate] = useState(currentLocalDate);
   const [from, setFrom] = useState<Account>();
   const [to, setTo] = useState<Account>();
@@ -57,6 +59,7 @@ export function FxPanel() {
       next === "foreign"
         ? (assets.find((a) => a.currency === w.currency) ?? assets[0])
         : foreign[0];
+    setDraft(undefined);
     setMode(next);
     setError("");
     setDate(currentLocalDate());
@@ -73,6 +76,37 @@ export function FxPanel() {
   const exchange = mode === "exchange";
   const opening = mode === "open";
   const valuation = mode === "value";
+  function exchangeAmounts(data: FormData, source: Account, target: Account) {
+    const minor = (key: string, p: number) =>
+      decimalToMinorUnits(String(data.get(key) ?? "").trim() || (key === "fee" ? "0" : ""), p);
+    const sourceMinor = minor("amount", source.precision);
+    const receivedMinor = minor("received", target.precision);
+    return {
+      sourceMinor,
+      receivedMinor,
+      feeMinor: minor("fee", source.precision),
+      baseMinor: source.currency === w.currency ? sourceMinor :
+        target.currency === w.currency ? receivedMinor : minor("base", w.precision),
+    };
+  }
+  function preview() {
+    if (!draft || !from || !to) return null;
+    try {
+      const { sourceMinor, receivedMinor, feeMinor, baseMinor } = exchangeAmounts(draft, from, to);
+      if (receivedMinor === "0") return null;
+      const expense = feeInBase(sourceMinor, feeMinor, baseMinor);
+      return [
+        t("Total paid", "实际付出") + " " +
+          formatMoney(locale, String(BigInt(sourceMinor) + BigInt(feeMinor)), from.currency, from.precision),
+        t("Received", "实际到账") + " " +
+          formatMoney(locale, receivedMinor, to.currency, to.precision),
+        t("Only the fee counts as spending", "仅手续费计入支出") + " " +
+          formatMoney(locale, expense, w.currency, w.precision),
+      ].join(" · ");
+    } catch {
+      return null;
+    }
+  }
   function submit(data: FormData) {
     if (!mode || write.isPending) return;
     const get = (key: string) => String(data.get(key) ?? "").trim();
@@ -111,25 +145,12 @@ export function FxPanel() {
           };
           if (exchange) {
             if (!to || date < to.openingDate) throw Error();
-            const received = minor("received", to.precision);
-            const feeMinor = decimalToMinorUnits(
-              get("fee") || "0",
-              from.precision,
-            );
             command = {
               ...common,
               kind: "exchange",
               fromId: from.id,
               toId: to.id,
-              sourceMinor: actual,
-              receivedMinor: received,
-              feeMinor,
-              baseMinor:
-                from.currency === w.currency
-                  ? actual
-                  : to.currency === w.currency
-                    ? received
-                    : minor("base", w.precision),
+              ...exchangeAmounts(data, from, to),
             };
           } else {
             const originalMinor = minor("original", precision);
@@ -185,6 +206,12 @@ export function FxPanel() {
   if (!mode)
     return (
       <Group>
+        {new Set(assets.map((a) => a.currency)).size < 2 && (
+          <Text id="exchange-guide" size="sm">{t(
+            "To exchange currency, open two asset accounts in different currencies.",
+            "换汇需要两个币种不同的资产账户，可在这里新建外币账户。",
+          )}</Text>
+        )}
         {(["open", "value", "exchange", "foreign"] as const).map((k) => {
           if (
             (k === "value" && !foreign.length) ||
@@ -209,6 +236,7 @@ export function FxPanel() {
   return (
     <form
       ref={form}
+      onChange={(e) => { if (exchange) setDraft(new FormData(e.currentTarget)); }}
       tabIndex={-1}
       onSubmit={(e) => {
         e.preventDefault();
@@ -386,6 +414,7 @@ export function FxPanel() {
           </>
         )}
         {error && <Text role="alert">{error}</Text>}
+        {exchange && <Text role="status" id="fx-preview" fw={600}>{preview()}</Text>}
         <Group>
           <Button type="submit" id="fx-save" loading={write.isPending}>
             {t("Save", "保存")}

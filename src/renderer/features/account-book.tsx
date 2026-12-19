@@ -52,6 +52,9 @@ export function AccountBook() {
   const book = snapshot.finance;
   const accounts = book?.accounts ?? [];
   const active = accounts.filter((a) => !a.archived && a.currency === currency);
+  const hasAsset = active.some((a) => a.kind === "asset");
+  const needsAdvance = !hasAsset || !active.some((a) => a.kind === "receivable");
+  const needsLoan = !hasAsset || !active.some((a) => a.kind === "liability");
   const choices = active.map((a) => ({ value: a.id, label: a.name }));
   const selected = accounts.find((a) => a.id === focus);
   const kinds = {
@@ -366,6 +369,28 @@ export function AccountBook() {
             ))}
         </Stack>
       ))}
+      {!mode && (needsAdvance || needsLoan) && (
+        <Stack gap="xs" id="funding-guide">
+          {!hasAsset && (
+            <Text size="sm">{t(
+              "To lend, advance or borrow, open an asset account for payments first.",
+              "替人垫付、借出或借入前，先新建一个用于收付款的资产账户。",
+            )} · {currency}</Text>
+          )}
+          {hasAsset && needsAdvance && (
+            <Button variant="light" disabled={busy} id="prepare-advance"
+              onClick={() => { begin("open"); setKind("receivable"); }}>
+              {t("Lend or advance · Open receivable account", "借出或垫付 · 新建应收账户")}
+            </Button>
+          )}
+          {hasAsset && needsLoan && (
+            <Button variant="light" disabled={busy} id="prepare-loan"
+              onClick={() => { begin("open"); setKind("liability"); }}>
+              {t("Borrow · Open liability account", "借入 · 新建负债账户")}
+            </Button>
+          )}
+        </Stack>
+      )}
       {!mode && (
         <Group>
           <Button
@@ -483,8 +508,8 @@ export function AccountBook() {
                       "填写差额，负数表示调低余额。",
                     )
                   : t(
-                      "Transfers do not count as spending or settle individual debts. Use Repay or Collect for a specific entry.",
-                      "内部转账不计支出，也不会核销原单。请用还款或收回逐笔核销。",
+                      "Transfers are neither income nor spending and do not settle individual debts. Use Repay or Collect for a specific entry.",
+                      "内部转账不计收入或支出，也不会核销原单。请用还款或收回逐笔核销。",
                     )}
             </Text>
             <TextInput

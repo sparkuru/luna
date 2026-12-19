@@ -111,6 +111,36 @@ export function Claims({ book }: { book: FinanceSnapshot }) {
       { onError: (e) => setError(app.errorMessage(e)) },
     );
   }
+  function preview() {
+    if (!mode || !amount) return null;
+    try {
+      const principal = BigInt(decimalToMinorUnits(amount, precision));
+      const cost = BigInt(decimalToMinorUnits(extra || "0", precision));
+      if (!principal || (mode === "advance" && cost >= principal)) return null;
+      if (mode === "advance")
+        return [
+          t("Paid", "付出") + " " + money(String(principal)),
+          t("Your expense", "自付支出") + " " + money(String(cost)),
+          t("To collect", "待收") + " " + money(String(principal - cost)),
+        ].join(" · ");
+      if (mode === "borrow")
+        return t("To repay", "待还") + " " + money(String(principal)) +
+          t(" · Principal is not income.", " · 借入本金不计收入。");
+      if (!selected || selected.invalid || principal > BigInt(selected.remainingMinor)) return null;
+      return [
+        mode === "writeoff"
+          ? t("Your expense", "自付支出") + " " + money(String(principal))
+          : interest
+            ? t("Paid", "付出") + " " + money(String(principal + cost)) +
+              " · " + t("Interest expense", "利息支出") + " " + money(String(cost))
+            : t("Collected", "收回") + " " + money(String(principal)),
+        (interest ? t("Left to repay", "还款后待还") : t("Left to collect", "剩余待收")) +
+          " " + money(String(BigInt(selected.remainingMinor) - principal)),
+      ].join(" · ");
+    } catch {
+      return null;
+    }
+  }
   function submit() {
     if (!mode) return;
     try {
@@ -178,8 +208,8 @@ export function Claims({ book }: { book: FinanceSnapshot }) {
       <h3>{t("Receivables and debts", "应收与负债")}</h3>
       <Text size="sm" id="claim-help">
         {t(
-          "For card purchases, record an expense using the liability account. Settle each original entry here.",
-          "刷卡消费请在记支出时选择负债账户，再在这里逐笔核销。",
+          "Record card purchases as expenses on the liability account. Principal repayments and collections do not affect spending or income. Only interest is an expense when repaying.",
+          "刷卡消费记在负债账户。收回或归还本金不计收支，还款时只把利息计入支出。",
         )}
       </Text>
       {!assets.length && (
@@ -306,6 +336,7 @@ export function Claims({ book }: { book: FinanceSnapshot }) {
               value={notes}
               onChange={(e) => setNotes(e.currentTarget.value)}
             />
+            <Text role="status" id="claim-preview" fw={600}>{preview()}</Text>
             <Group>
               <Button type="submit" disabled={busy} id="claim-save">
                 {t("Save", "保存")}

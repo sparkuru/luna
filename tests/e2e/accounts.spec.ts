@@ -17,6 +17,8 @@ test("accounts preserve net balance across transfers and keep archived history",
   await page.locator("#ledger-funds").click();
   await expect(page).toHaveURL(/settings\/funds/);
   await expect(page.locator("#ledger-directory-title")).toHaveCount(0);
+  await expect(page.locator("#funding-guide")).toContainText("advance");
+  await expect(page.locator("#exchange-guide")).toContainText("different currencies");
   const amount = page.locator("#account-amount");
   const save = page.locator("#account-save");
   const net = page.locator("#account-net");
@@ -31,6 +33,10 @@ test("accounts preserve net balance across transfers and keep archived history",
     await save.click();
     await expect(rows.filter({ hasText: name })).toBeVisible();
   }
+  await page.locator("#prepare-advance").click();
+  await expect(page.getByRole("textbox", { name: "Type", exact: true })).toHaveValue("Receivable");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(rows).toHaveCount(2);
   await page.evaluate(async () => {
     const api = window.lunaLedger;
     const { accounts } = (await api.getSnapshot("2026-01")).finance!;

@@ -94,7 +94,10 @@ test("expense details trace the payment and distinguish collections from write-o
   await startAdvance(page);
   await page.locator("#claim-advance").click();
   await page.locator("#claim-amount").fill("2280");
+  await page.locator("#claim-extra").fill("2280");
+  await expect(page.locator("#claim-preview")).toBeEmpty();
   await page.locator("#claim-extra").fill("300");
+  await expect(page.locator("#claim-preview")).toContainText(/2,280.00.*300.00.*1,980.00/);
   await page.getByLabel("Expense category").first().click();
   await page.getByRole("option").first().click();
   await page.locator("#claim-notes").fill("Trip");

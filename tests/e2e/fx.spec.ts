@@ -39,6 +39,8 @@ test("foreign balances require dated valuation and exchange fees stay fixed afte
   await action("amount").fill("1000");
   await action("received").fill("5380");
   await action("fee").fill("3");
+  await expect(action("preview")).toContainText(/1,003.00.*5,380.00.*16.14/);
+  await expect(action("preview")).not.toContainText(/SGD\s+SGD/);
   await save();
   await expect(account).toContainText("997.00");
   await action("foreign").click();
