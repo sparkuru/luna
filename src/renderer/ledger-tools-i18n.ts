@@ -44,6 +44,7 @@ const en = {
   migrationLocked: 'This local profile is being migrated in another window. Your data is safe; retry after that operation finishes.',
   passwordError: 'Use a password with at least 12 characters.',
   authenticationError: 'The password is incorrect or the encrypted data was changed. Check the password; your local ledger is retained.',
+  ledgerCapacity: 'Ledger history exceeds a limit of 8 MiB, 10,000 revisions or 100,000 revision links. Keep your original backup and use a separate ledger for new records.',
   envelopeError: 'This encrypted file is invalid or too large. Select an intact Luna backup of at most 12 MiB.',
   versionError: 'This encrypted format is not supported. Use a compatible Luna version; the original data is retained.',
   workspaceError: 'This belongs to a different workspace. Use an empty app or a matching workspace; your current data was not replaced.',
@@ -100,6 +101,7 @@ const zh: Record<LedgerToolsMessageKey, string> = {
   migrationLocked: '此本地账本正在另一个窗口中迁移。数据是安全的，请在迁移完成后重试。',
   passwordError: '请输入至少 12 个字符的密码。',
   authenticationError: '密码不正确，或加密数据已被改动。请核对密码；本地账本已保留。',
+  ledgerCapacity: '账本历史超过容量上限（8 MiB、10,000 条修订或 100,000 条修订关联）。请保留原备份，使用独立账本记录新流水。',
   envelopeError: '加密文件无效或过大。请选择完整的 Luna 备份，文件不得超过 12 MiB。',
   versionError: '暂不支持此加密格式。请使用兼容的 Luna 版本；原始数据已保留。',
   workspaceError: '此数据属于另一个工作区。请在空应用或对应工作区中导入；当前数据没有被替换。',
@@ -124,7 +126,7 @@ export function ledgerToolsErrorMessage(locale: AppLocale, error: unknown): stri
   const code = error instanceof Error ? /LUNA_ERROR:([a-z-]+)/.exec(error.message)?.[1] ?? error.message : '';
   const keys: Record<string, LedgerToolsMessageKey> = {
     'ledger-password-invalid': 'passwordError', 'ledger-wrong-password-or-tampered': 'authenticationError',
-    'ledger-invalid-envelope': 'envelopeError', 'ledger-unsupported-envelope': 'versionError', 'ledger-too-large': 'envelopeError',
+    'ledger-invalid-envelope': 'envelopeError', 'ledger-unsupported-envelope': 'versionError', 'ledger-too-large': 'ledgerCapacity',
     'ledger-workspace-mismatch': 'workspaceError', 'ledger-invalid-document': 'graphError', 'ledger-invalid-parent': 'graphError',
     'ledger-cycle': 'graphError', 'ledger-revision-collision': 'graphError', 'ledger-conflict': 'conflictError', 'ledger-stale-heads': 'staleError',
     'ledger-crypto-unavailable': 'cryptoError', 'ledger-insecure-connection': 'insecureError',

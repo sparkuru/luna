@@ -1,5 +1,7 @@
 # Luna 项目主线
 
+按无人值守授权启动 [P7](tasks/12-17-finance-acceptance/prd.md)。
+
 ## 2026-12-19 P6 已归档
 
 [P6 验收](tasks/archive/2026-12/12-17-finance-fx/validation.md)通过，工作提交 `3ab4023`，归档 `7ea42fa`。三端外币账例通过，手动估价与成交独立，缺价明确排除。
