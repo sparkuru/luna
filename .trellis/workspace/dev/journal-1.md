@@ -920,3 +920,25 @@ Completed the opt-in editable trial ledger, responsive settings and ledger, unif
 ### Status
 
 [OK] **Completed**
+
+
+## Session 35: 个人资产管理收尾
+<!-- trellis-session: v=2 fp=6ab0207ea0b326d1 -->
+
+**Date**: 2026-12-19
+**Task**: 个人资产管理收尾
+**Branch**: `moonlight`
+
+### Summary
+
+P0–P7 及父任务归档完成，综合验收与未测边界见父任务 validation.md。父任务归档 34db187，未推送或部署。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `28d348e` | docs(finance): consolidate verified outcomes and recovery boundaries |
+
+### Status
+
+[OK] **Completed**

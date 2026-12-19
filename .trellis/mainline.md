@@ -1,5 +1,9 @@
 # Luna 项目主线
 
+## 2026-12-19 个人资产管理已完成
+
+[验收汇总](tasks/archive/2026-12/12-17-personal-finance/validation.md)工作提交 `28d348e`，父任务归档 `34db187`。P0–P7 及父任务均为 completed，九项清单与归档链接核验通过。本次串行授权范围完成，无当前任务。未推送、未部署，未接触真实账本。
+
 按无人值守授权启动 [个人资产管理收尾](tasks/archive/2026-12/12-17-personal-finance/prd.md)。
 
 ## 2026-12-19 P7 已归档
