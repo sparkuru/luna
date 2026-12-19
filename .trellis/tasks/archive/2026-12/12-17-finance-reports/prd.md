@@ -1,6 +1,6 @@
 # P5 分类预算和资产趋势
 
-[父任务](../12-17-personal-finance/prd.md) · 前置阶段 P2、P4
+[父任务](../../../12-17-personal-finance/prd.md) · 前置阶段 P2、P4
 
 ## 现状与目标
 
