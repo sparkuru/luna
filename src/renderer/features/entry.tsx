@@ -765,7 +765,7 @@ export function TransactionDialog({
         id="transaction-dialog"
         inert={categoryOpen}
         aria-hidden={categoryOpen || undefined}
-        className={`transaction-dialog-panel ${isMobileSurface ? styles.mobile : ""}`}
+        className={`transaction-dialog-panel ${isMobileSurface ? styles.mobile : styles.windowed}`}
       >
         <Modal.Header py={4}>
           <Modal.Title fw={650} fz="xl">
@@ -1053,7 +1053,7 @@ export function TransactionDialog({
                   <span
                     id="category-helper"
                     className={
-                      isMobileSurface && selectedCategory?.enabled !== false
+                      selectedCategory?.enabled !== false
                         ? "visually-hidden"
                         : "helper"
                     }
@@ -1085,9 +1085,13 @@ export function TransactionDialog({
                   label={zh ? "资金账户" : "Funding account"}
                   value={accountId}
                   disabled={attachments.length > 0}
-                  description={accountId || attachments.length
-                    ? zh ? "关联账户的记录暂不支持图片。" : "Images are unavailable for account entries."
-                    : undefined}
+                  description={attachments.length
+                    ? zh ? "移除图片后可选择资金账户。" : "Remove images to select an account."
+                    : accountId
+                      ? original
+                        ? zh ? "关联账户的记录暂不支持图片。" : "Images are unavailable for account entries."
+                        : zh ? "如需添加图片，请先选择「不关联账户」。" : "Select No account to attach images."
+                      : zh ? "不关联时只记收支，不更新账户余额。" : "No account records this entry without changing balances."}
                   onChange={event => setAccountId(event.currentTarget.value)}
                   data={[
                     ...(!original ? [{ value: "", label: zh ? "不关联账户" : "No account" }] : []),
@@ -1131,25 +1135,6 @@ export function TransactionDialog({
                     <p className="helper">{m("calculatorHelp")}</p>
                     {calculatorControls()}
                   </div>
-                </div>
-              )}
-              {!isMobileSurface && (
-                <div>
-                  <Button
-                    id="save-transaction"
-                    fullWidth
-                    loading={mutation.isPending}
-                    type="submit"
-                    disabled={imageBusy || mutation.isPending}
-                  >
-                    {m(
-                      mutation.isPending
-                        ? "saving"
-                        : original
-                          ? "saveChanges"
-                          : "saveTransaction",
-                    )}
-                  </Button>
                 </div>
               )}
               {isMobileSurface && (
@@ -1215,26 +1200,24 @@ export function TransactionDialog({
               </Button>
             )}
           </form>
-          {isMobileSurface && (
-            <div className={styles.footer}>
-              <Button
-                id="save-transaction"
-                fullWidth
-                loading={mutation.isPending}
-                type="submit"
-                form="transaction-form"
-                disabled={imageBusy || mutation.isPending}
-              >
-                {m(
-                  mutation.isPending
-                    ? "saving"
-                    : original
-                      ? "saveChanges"
-                      : "saveTransaction",
-                )}
-              </Button>
-            </div>
-          )}
+          <div className={styles.footer}>
+            <Button
+              id="save-transaction"
+              fullWidth
+              loading={mutation.isPending}
+              type="submit"
+              form="transaction-form"
+              disabled={imageBusy || mutation.isPending}
+            >
+              {m(
+                mutation.isPending
+                  ? "saving"
+                  : original
+                    ? "saveChanges"
+                    : "saveTransaction",
+              )}
+            </Button>
+          </div>
         </Modal.Body>
       </Modal.Content>
       <Modal.Root

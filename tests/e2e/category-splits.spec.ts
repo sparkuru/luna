@@ -157,3 +157,31 @@ test('switching entry modes preserves drafts and calculator edits only the activ
   await expect(page.locator('.transaction-item')).toHaveCount(1);
   await expect(page.locator('.transaction-item')).toContainText('21.00');
 });
+
+test('save remains reachable while scrolling a narrow single or split entry', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/');
+  await page.getByLabel('Ledger name').fill('Quick entry');
+  await page.getByRole('button', { name: 'Create local ledger' }).click();
+  await page.locator('#primary-record').click();
+  const save = page.locator('#save-transaction');
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await page.locator('#split-entry').click();
+  await expect(save).toBeInViewport({ ratio: 1 });
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#close-transaction').click();
+  await page.evaluate(() => window.lunaLedger.saveFinance({
+    kind: 'open', name: 'Wallet', accountKind: 'asset', openingDate: '2020-01-01', openingMinor: '20000',
+  }));
+  await page.reload();
+  await page.locator('#primary-record').click();
+  await page.locator('#transaction-account').selectOption({ label: 'Wallet' });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await page.locator('#split-entry').click();
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.locator('#transaction-advanced-toggle').click();
+  await page.locator('#transaction-notes').fill('Last field');
+  await expect(page.locator('#transaction-notes')).toBeInViewport();
+  await expect(save).toBeInViewport({ ratio: 1 });
+});
