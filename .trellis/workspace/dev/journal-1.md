@@ -876,3 +876,25 @@ Completed the opt-in editable trial ledger, responsive settings and ledger, unif
 ### Status
 
 [OK] **Completed**
+
+
+## Session 33: P6 fx
+<!-- trellis-session: v=2 fp=5a8705b1662b2446 -->
+
+**Date**: 2026-12-19
+**Task**: P6 fx
+**Branch**: `moonlight`
+
+### Summary
+
+三端外币账例通过，手动估价与成交独立，缺价明确排除。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `3ab4023` | feat(ledger): record foreign trades and date-specific asset valuations |
+
+### Status
+
+[OK] **Completed**
