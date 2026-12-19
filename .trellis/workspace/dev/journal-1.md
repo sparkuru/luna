@@ -788,3 +788,25 @@ Completed the opt-in editable trial ledger, responsive settings and ledger, unif
 ### Status
 
 [OK] **Completed**
+
+
+## Session 29: P2 import
+<!-- trellis-session: v=2 fp=45ff84dfd8fc4b58 -->
+
+**Date**: 2026-12-19
+**Task**: P2 import
+**Branch**: `moonlight`
+
+### Summary
+
+合成文本导入、逐行重复确认、批次撤回及分类拆分通过回归，外部模板待确认。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `73b1bbb` | feat(ledger): edit category splits and reconcile reversible history imports |
+
+### Status
+
+[OK] **Completed**
