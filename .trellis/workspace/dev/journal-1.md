@@ -898,3 +898,25 @@ Completed the opt-in editable trial ledger, responsive settings and ledger, unif
 ### Status
 
 [OK] **Completed**
+
+
+## Session 34: P7 acceptance
+<!-- trellis-session: v=2 fp=cd23f31d0ef39cd9 -->
+
+**Date**: 2026-12-19
+**Task**: P7 acceptance
+**Branch**: `moonlight`
+
+### Summary
+
+综合合成验收通过，7 个月、16 笔收支、17 笔资金交易、11 个账户，三端附件摘要一致。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `da84270` | test(ledger): verify six finance scenarios and clarify capacity errors |
+
+### Status
+
+[OK] **Completed**
