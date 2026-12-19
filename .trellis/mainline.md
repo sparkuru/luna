@@ -1,5 +1,7 @@
 # Luna 项目主线
 
+按无人值守授权启动 [P2](tasks/12-17-finance-import/prd.md)。
+
 ## 2026-12-19 P1 已归档
 
 [P1 验收](tasks/archive/2026-12/12-17-finance-model/validation.md)通过，工作提交 `72d2eef`，归档 `8468b6e`。整笔资金修订、v4 协商和旧版保护通过三端合成验证。后续账户冲突时不得只计转账一端。

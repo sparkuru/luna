@@ -1,3 +1,4 @@
+import { prepareImport, prepareUndoImport, type ImportBatchInput } from "../shared/import-batch";
 import { readRecordHead } from "../shared/ledger-head";
 import {
   assertExpectedRevision,
@@ -558,6 +559,20 @@ export class WebLedgerApi implements LunaLedgerApi {
         [localMonthFromTimestamp(now)]: normalized.monthlyBudgetMinor,
       }, defaultCategoryCatalog(state.settings.portable.locale.value));
       return workspace;
+    });
+  }
+
+  async importTransactions(input: ImportBatchInput): Promise<string> {
+    return this.mutate((state) => {
+      const batch = prepareImport(this.requireLedger(state), input);
+      state.ledger = batch.graph;
+      return batch.batchId;
+    });
+  }
+
+  async undoImport(batchId: string): Promise<void> {
+    await this.mutate((state) => {
+      state.ledger = prepareUndoImport(this.requireLedger(state), batchId).graph;
     });
   }
 

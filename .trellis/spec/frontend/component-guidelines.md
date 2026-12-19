@@ -598,5 +598,5 @@ into the primary line so they remain visible without horizontal overflow.
 - Do not interpolate merchant, category, notes, or error text into `innerHTML`.
 - Do not render a successful status and then immediately erase it by calling a
   full render; announce success after the render completes.
-- Do not make a multi-category record editable as a single category: lock it
-  until split editing exists so data is not silently lost.
+- Open multi-category records with every original split and amount. Check
+  the exact total before saving. Only explicit removal may collapse a split.

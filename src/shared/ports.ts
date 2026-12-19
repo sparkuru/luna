@@ -1,3 +1,4 @@
+import type { ImportBatchInput } from "./import-batch";
 import type {
   AppSnapshot,
   Transaction,
@@ -138,6 +139,8 @@ export interface LocalStore {
     now: string,
     locale?: AppLocale,
   ): Workspace;
+  importTransactions(input: ImportBatchInput): string;
+  undoImport(batchId: string): void;
   createTransaction(input: TransactionDraft, id: string, now: string): Transaction;
   updateTransaction(id: string, input: TransactionDraft, now: string, expectedRevision?: number): Transaction;
   deleteTransaction(id: string, now: string, expectedRevision?: number): Transaction;

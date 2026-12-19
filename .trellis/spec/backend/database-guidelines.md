@@ -182,3 +182,49 @@ DELETE FROM revisions;
 DELETE FROM splits;
 DELETE FROM transactions;
 ```
+
+## Scenario: importing a batch of ordinary transactions
+
+### 1. Scope / trigger
+
+Local text imports and subsequent batch undo use the existing transaction graph
+and the selected profile. No service receives the original source table.
+
+### 2. Signatures
+
+`LunaLedgerApi.importTransactions({drafts, approvedDuplicateIndices}): Promise<string>`
+returns the batch UUID. `undoImport(batchId): Promise<void>` writes tombstones.
+The host resolves creation time, IDs and current category validity.
+
+### 3. Contracts
+
+Validate 1–500 image-free drafts against committed state, including potential
+duplicates within the batch. The duplicate hint uses local date, direction and
+absolute minor amount. The host rechecks inside the write, including unresolved
+transaction candidates. Stable transaction IDs encode the UUID, original batch
+size and one-based ordinal so membership survives encrypted backup and sync.
+Reserve revision and byte capacity for immediate undo. Ordinary subsequent
+edits may consume capacity and invalidate undo.
+
+### 4. Validation and errors
+
+Malformed batches reject with `import-invalid` or a domain validation error.
+Only zero-based indices of reviewed duplicates may pass. Newly detected duplicates raise `import-duplicate`. `import-stale` protects a changed or partial
+batch. On any persistence failure retain the prior graph and projection.
+
+### 5. Examples
+
+Equal purchases on the same day can both be real. Default to skipping flagged
+rows in the preview and allow explicit inclusion. Never delete an existing row
+to resolve a possible duplicate.
+
+### 6. Required tests
+
+Inject a failure during a later SQLite row, compare graph and rows on reopen,
+verify duplicate review, all-or-nothing undo, stale edits and capacity limits.
+Check month, category and count against committed data on Web and native hosts.
+
+### 7. Write boundary
+
+Build one validated candidate. Calling the single-row create operation in a
+renderer loop would publish partial results and complicate lossless retry.

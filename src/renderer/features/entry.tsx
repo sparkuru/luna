@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Calculator, ChevronDown, ImagePlus, Search, X } from "lucide-react";
 import type { Transaction, TransactionType } from "../../shared/domain";
-import { isLocalDate } from "../../shared/domain";
+import { decimalToMinorUnits, formatMinorUnits, isLocalDate } from "../../shared/domain";
 import {
   AmountExpressionError,
   evaluateAmountExpression,
@@ -38,7 +38,6 @@ import {
 } from "../../web/android-image-input";
 import { secureRandomId } from "../../shared/secure-random";
 import { getClientSurface } from "../client-surface";
-import { labelCategories } from "../category-display";
 
 export interface Entry {
   type: "income" | "expense";
@@ -211,7 +210,29 @@ export function TransactionDialog({
   const objectUrls = useRef(new Set<string>());
   const draftSessionId = useRef(secureRandomId("entry"));
   const mutation = useLocalWrite();
-  const locked = (original?.splits.length ?? 0) > 1;
+  const splitting = draft.splits.length > 0;
+  const parsedSplits = draft.splits.map(({ category, amount }) => {
+    try {
+      return { category, amountMinor: decimalToMinorUnits(amount, workspace.precision) };
+    } catch {
+      return { category, amountMinor: "0" };
+    }
+  });
+  const splitTotal = parsedSplits.reduce((sum, row) => sum + BigInt(row.amountMinor), 0n);
+  function updateSplits(rows: typeof draft.splits, focus?: number) {
+    setError("");
+    patchDraft({
+      splits: rows.length > 1 ? rows : [],
+      category: rows[0]?.category ?? "",
+    });
+    if (focus !== undefined) requestAnimationFrame(() =>
+      document.getElementById(rows.length > 1 ? `split-category-${focus}` : "choose-category")?.focus(),
+    );
+  }
+  function addSplit() {
+    const rows = splitting ? draft.splits : [{ category: draft.category, amount: "" }];
+    updateSplits([...rows, { category: "", amount: "" }], splitting ? rows.length : 0);
+  }
   const initialAttachmentKey = (original?.attachments ?? [])
     .map((item) => item.id)
     .join("|");
@@ -373,14 +394,7 @@ export function TransactionDialog({
   const selectedCategory = (snapshot.categories ?? []).find(
     (category) => category.id === draft.category,
   );
-  const categoryDisplay =
-    selectedCategory?.name ??
-    (locked
-      ? labelCategories(
-          snapshot.categories,
-          original?.splits.map((split) => split.category) ?? [],
-        )
-      : "");
+  const categoryDisplay = selectedCategory?.name ?? "";
   const enabledCategories = categories.filter((category) => category.enabled);
   const quickCategories = enabledCategories.slice(0, 5);
   if (
@@ -391,6 +405,11 @@ export function TransactionDialog({
   }
   const changeType = (type: TransactionType) => {
     if (type === draft.type) return;
+    if (splitting) {
+      if (draft.splits.some(row => row.category) && !window.confirm(m("changeTypeCategoryConfirm"))) return;
+      patchDraft({ type, category: "", splits: draft.splits.map(row => ({ ...row, category: "" })) });
+      return;
+    }
     const currentCategory = draft.category.trim();
     const compatible =
       currentCategory === "" ||
@@ -491,7 +510,7 @@ export function TransactionDialog({
     );
   }
   async function save() {
-    if (busyRef.current || imageBusy || locked) return;
+    if (busyRef.current || imageBusy) return;
     busyRef.current = true;
     setError("");
     try {
@@ -501,7 +520,15 @@ export function TransactionDialog({
       );
       const evaluatedMinor = BigInt(evaluated);
       if (evaluatedMinor <= 0n) throw new Error("LUNA_ERROR:invalid-amount");
-      if (!draft.category.trim())
+      if (splitting) {
+        const invalid = parsedSplits.findIndex(row => !row.category || row.amountMinor === "0");
+        if (invalid >= 0 || splitTotal !== evaluatedMinor) {
+          setError(m(invalid >= 0 ? "splitInvalid" : "splitMismatch"));
+          const field = invalid >= 0 && !parsedSplits[invalid]?.category ? "category" : "amount";
+          document.getElementById(`split-${field}-${Math.max(0, invalid)}`)?.focus();
+          return;
+        }
+      } else if (!draft.category.trim())
         throw new Error("LUNA_ERROR:invalid-category");
       if (!isLocalDate(draft.date)) throw new Error("LUNA_ERROR:invalid-date");
       const amountMinor = evaluatedMinor.toString();
@@ -509,7 +536,7 @@ export function TransactionDialog({
         type: draft.type,
         amountMinor,
         date: draft.date,
-        splits: [{ category: draft.category.trim(), amountMinor }],
+        splits: splitting ? parsedSplits : [{ category: draft.category.trim(), amountMinor }],
         merchant: draft.merchant,
         paymentMethod: draft.payment,
         notes: draft.notes,
@@ -552,7 +579,7 @@ export function TransactionDialog({
       document
         .getElementById(
           field === "category"
-            ? "choose-category"
+            ? splitting ? "split-category-0" : "choose-category"
             : field
               ? `transaction-${field}`
               : "transaction-alert",
@@ -577,7 +604,7 @@ export function TransactionDialog({
             type="button"
             variant="outline"
             onClick={() => void addImages(null)}
-            disabled={imageBusy || mutation.isPending || locked}
+            disabled={imageBusy || mutation.isPending}
           >
             {m("chooseImages")}
           </Button>
@@ -588,7 +615,7 @@ export function TransactionDialog({
             inputProps={{ id: "transaction-images" }}
             resetRef={resetFile}
             accept="image/jpeg,image/png,image/webp"
-            disabled={imageBusy || mutation.isPending || locked}
+            disabled={imageBusy || mutation.isPending}
             onChange={(files) => {
               void addImages(files);
               resetFile.current?.();
@@ -686,7 +713,6 @@ export function TransactionDialog({
             id="close-transaction"
             size={48}
             variant="subtle"
-            data-autofocus={locked || undefined}
             aria-label={m("closeMenu")}
             onClick={requestClose}
           >
@@ -694,9 +720,9 @@ export function TransactionDialog({
           </ActionIcon>
         </Modal.Header>
         <Modal.Body className={styles.body!}>
-          {(locked || original) && (
+          {original && (
             <p id="transaction-form-description" className="helper">
-              {m(locked ? "multiCategoryLocked" : "transactionLocalHelp")}
+              {m("transactionLocalHelp")}
             </p>
           )}
           <div
@@ -717,7 +743,7 @@ export function TransactionDialog({
             }}
           >
             <fieldset
-              disabled={locked || mutation.isPending || imageBusy}
+              disabled={mutation.isPending || imageBusy}
               className={styles.fields}
             >
               <label className="visually-hidden" htmlFor="transaction-type">
@@ -764,7 +790,7 @@ export function TransactionDialog({
                     {isMobileSurface ? ` · ${workspace.currency}` : " *"}
                   </label>
                   <TextInput
-                    data-autofocus={(!categoryVisited && !locked) || undefined}
+                    data-autofocus={!categoryVisited || undefined}
                     id="transaction-amount"
                     name="amount"
                     inputMode={isMobileSurface ? "none" : "decimal"}
@@ -834,6 +860,11 @@ export function TransactionDialog({
                   )}
                 </div>
                 <div className="field">
+                  {splitting ? (
+                    <Button variant="light" fullWidth onClick={() => document.getElementById("split-category-0")?.focus()}>
+                      {m("splitEntry")} ({draft.splits.length})
+                    </Button>
+                  ) : (<>
                   <label htmlFor="choose-category">{m("category")} *</label>
                   <input
                     id="transaction-category"
@@ -889,7 +920,6 @@ export function TransactionDialog({
                       variant="outline"
                       fullWidth
                       px={4}
-                      disabled={locked}
                       aria-haspopup="dialog"
                       aria-expanded={categoryOpen}
                       aria-controls="category-dialog"
@@ -906,7 +936,7 @@ export function TransactionDialog({
                         setCategoryOpen(true);
                       }}
                     >
-                      <span className={styles.value}>
+                      <span className={styles.value!}>
                         {isMobileSurface
                           ? m("moreCategories")
                           : categoryDisplay || m("categoryPlaceholder")}
@@ -928,6 +958,7 @@ export function TransactionDialog({
                         ? categoryDisplay
                         : m("categoryPickerHelp")}
                   </span>
+                  </>)}
                 </div>
                 <TransactionDate
                   id="transaction-date"
@@ -940,6 +971,50 @@ export function TransactionDialog({
                   onChange={(value) => change("date", value)}
                 />
               </div>
+              {splitting && (
+                <div className={styles.fields} role="group" aria-label={m("splitEntry")}>
+                  {draft.splits.map((row, index) => {
+                    const edit = (patch: Partial<typeof row>) =>
+                      updateSplits(draft.splits.map((item, i) => i === index ? { ...item, ...patch } : item));
+                    return (
+                      <div key={index} className={styles.splitRow}>
+                        <NativeSelect
+                          id={`split-category-${index}`}
+                          label={`${m("category")} ${index + 1}`}
+                          value={row.category}
+                          onChange={event => edit({ category: event.currentTarget.value })}
+                          data={[
+                            { value: "", label: m("categoryPlaceholder") },
+                            ...(snapshot.categories ?? [])
+                              .filter(item => item.type === draft.type && item.deletedAt === null &&
+                                (item.enabled || item.id === row.category))
+                              .map(item => ({ value: item.id, label: item.name })),
+                          ]}
+                        />
+                        <TextInput
+                          id={`split-amount-${index}`}
+                          label={`${m("amount")} ${index + 1}`}
+                          inputMode="decimal"
+                          maxLength={64}
+                          value={row.amount}
+                          onChange={event => edit({ amount: event.currentTarget.value })}
+                        />
+                        <ActionIcon size={44} variant="subtle" color="red"
+                          aria-label={`${m("removeSplit")} ${index + 1}`}
+                          onClick={() => updateSplits(draft.splits.filter((_, i) => i !== index), Math.max(index - 1, 0))}>
+                          <X size={18} aria-hidden="true" />
+                        </ActionIcon>
+                      </div>
+                    );
+                  })}
+                  <Text role="status" className={styles.value!}>
+                    {m("splitSubtotal")} · {formatMinorUnits(splitTotal.toString(), workspace.precision)}
+                  </Text>
+                  <Button id="add-split" variant="light" disabled={draft.splits.length >= 20} onClick={addSplit}>
+                    {m("addSplit")}
+                  </Button>
+                </div>
+              )}
               {isWebSurface && (
                 <div className="calculator" aria-label={m("calculator")}>
                   <Button
@@ -984,7 +1059,7 @@ export function TransactionDialog({
                     fullWidth
                     loading={mutation.isPending}
                     type="submit"
-                    disabled={imageBusy || mutation.isPending || locked}
+                    disabled={imageBusy || mutation.isPending}
                   >
                     {m(
                       mutation.isPending
@@ -1013,6 +1088,9 @@ export function TransactionDialog({
               </Button>
               <div id="transaction-advanced-details" hidden={!advancedOpen}>
                 <p className="helper">{m("moreDetailsHelp")}</p>
+                {!splitting && (
+                  <Button id="split-entry" variant="light" mb="sm" onClick={addSplit}>{m("splitEntry")}</Button>
+                )}
                 <div className="form-grid">
                   <Field
                     id="transaction-merchant"
@@ -1065,7 +1143,7 @@ export function TransactionDialog({
                 loading={mutation.isPending}
                 type="submit"
                 form="transaction-form"
-                disabled={imageBusy || mutation.isPending || locked}
+                disabled={imageBusy || mutation.isPending}
               >
                 {m(
                   mutation.isPending

@@ -1,3 +1,4 @@
+import { decodeImportBatch } from "../shared/import-batch";
 import { open, rename, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { dialog, ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
@@ -165,6 +166,8 @@ export function registerIpcHandlers(
   handle(IPC_CHANNELS.createWorkspace, (input) =>
     api.createWorkspace(decodeWorkspaceSetup(input)),
   );
+  handle(IPC_CHANNELS.importTransactions, (input) => api.importTransactions(decodeImportBatch(input)));
+  handle(IPC_CHANNELS.undoImport, (id) => api.undoImport(decodeId(id, "batch id")));
   handle(IPC_CHANNELS.createTransaction, (input) =>
     api.createTransaction(decodeTransactionDraft(input)),
   );

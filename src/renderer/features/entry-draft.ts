@@ -25,7 +25,13 @@ export function useEntryDraft(entry: Entry) {
           workspace.precision,
         ).replaceAll(",", "")
       : "",
-    category: original?.splits.map((s) => s.category).join(" · ") ?? "",
+    category: original?.splits[0]?.category ?? "",
+    splits: original && original.splits.length > 1
+      ? original.splits.map(({ category, amountMinor }) => ({
+          category,
+          amount: formatMinorMagnitude(amountMinor, workspace.precision).replaceAll(",", ""),
+        }))
+      : [],
     date: original?.date ?? currentLocalDate(),
     merchant: original?.merchant ?? "",
     payment: original?.paymentMethod ?? "",
@@ -51,7 +57,7 @@ export function useEntryDraft(entry: Entry) {
     if (errorField === field) setError("");
   };
   const [calculationDisplay, setCalculationDisplay] = useState("");
-  const change = (name: keyof typeof draft, value: string) => {
+  const change = (name: Exclude<keyof typeof draft, "splits">, value: string) => {
     clearFieldError(name);
     patchDraft({ [name]: value });
   };

@@ -1,3 +1,4 @@
+import { prepareImport, prepareUndoImport, type ImportBatchInput } from "../shared/import-batch";
 import { readRecordHead } from "../shared/ledger-head";
 import Database from "better-sqlite3";
 import { decodeBinding, type ServerBinding } from "../shared/server-api";
@@ -1024,6 +1025,30 @@ export class SQLiteLocalStore implements LocalStore {
     });
     write();
     return workspace;
+  }
+
+  importTransactions(input: ImportBatchInput): string {
+    return this.database.transaction(() => {
+      this.assertMigrationWritable();
+      const batch = prepareImport(this.requireLedgerDocument(), input);
+      this.persistBatch(batch, "create");
+      return batch.batchId;
+    }).immediate();
+  }
+
+  undoImport(batchId: string): void {
+    this.database.transaction(() => {
+      this.assertMigrationWritable();
+      this.persistBatch(prepareUndoImport(this.requireLedgerDocument(), batchId), "delete");
+    }).immediate();
+  }
+
+  private persistBatch(batch: { graph: LedgerDocument; rows: Transaction[] }, action: "create" | "delete") {
+    this.persistGraph(batch.graph);
+    for (const row of batch.rows) {
+      this.insertRevision(row, action);
+      this.insertPendingOperation(row, action);
+    }
   }
 
   createTransaction(

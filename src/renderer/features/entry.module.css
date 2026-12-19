@@ -114,3 +114,13 @@
     overflow-wrap: anywhere;
   }
 }
+
+.splitRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+.splitRow > * {
+  min-width: 0;
+}

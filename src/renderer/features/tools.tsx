@@ -1,3 +1,4 @@
+import { HistoryImport } from "./history-import";
 import { settingsCopy } from "./settings-copy";
 import { useDisclosure } from "@mantine/hooks";
 import { serverMessage } from "./server-i18n";
@@ -981,6 +982,7 @@ export function LedgerTools({
           </div>
         </div>
       )}
+      {page === "backup" && workspace && <HistoryImport key={workspace.id} />}
       {mobile && showSyncTools && (
         <div id="ledger-sync-advanced" className={styles.stack}>
           <Button

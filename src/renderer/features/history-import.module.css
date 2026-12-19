@@ -1,0 +1,19 @@
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.summary {
+  font-variant-numeric: tabular-nums;
+}
+.rows {
+  max-height: 35vh;
+  margin: 0;
+  padding-inline-start: 3rem;
+  overflow: auto;
+}
+.rows li {
+  padding-block: 4px;
+}

@@ -5,7 +5,7 @@ const englishAreas: Partial<
 > = {
   sync: "Cross-device sync",
   advanced: "Advanced sync",
-  backup: "Encrypted backup file",
+  backup: "Encrypted backup & history import",
 };
 const english = {
   demo: "Demo",
@@ -24,7 +24,7 @@ const chinese: typeof english = {
   demo: "示例",
   overview: "设置概览",
   workspace: "账本与偏好",
-  areas: { sync: "跨设备同步", advanced: "高级同步", backup: "加密备份文件" },
+  areas: { sync: "跨设备同步", advanced: "高级同步", backup: "加密备份与流水导入" },
   signedOut: "未登录",
   current: "当前账本",
   target: "合并至",

@@ -24,8 +24,8 @@ from fresh safe projections in both Electron and Web hosts.
 - Destructive confirmation copy identifies the affected category, ledger, or
   record. Cancel leaves that target unchanged; accepting changes only the
   named target.
-- Do not edit a multi-category transaction through the single-category form;
-  the current UI must keep it read-only.
+- Edit multi-category transactions in the split editor. Preserve each row,
+  images and revision guards. Reject both over- and under-allocation.
 
 ## Required Patterns
 

@@ -145,6 +145,9 @@ export type DomainErrorCode =
   | 'stale-revision'
   | 'already-configured'
   | 'invalid-category'
+  | 'import-invalid'
+  | 'import-duplicate'
+  | 'import-stale'
   | 'category-in-use'
   | 'category-stale'
   | 'category-conflict';
