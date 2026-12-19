@@ -205,6 +205,7 @@ export function AccountBook() {
           {active.length > 1 && (
             <Button
               id="account-transfer"
+              variant="light"
               disabled={busy}
               onClick={() => begin("transfer")}
             >

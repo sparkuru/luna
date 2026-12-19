@@ -115,3 +115,45 @@ test('removing a split keeps the remaining amount and category in single entry',
   await expect(page.locator('#split-category-0')).toHaveValue('expense:1');
   await expect(page.locator('#split-amount-0')).toHaveValue('3.75');
 });
+
+test('switching entry modes preserves drafts and calculator edits only the active split', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Ledger name').fill('Entry modes');
+  await page.getByRole('button', { name: 'Create local ledger' }).click();
+  await page.locator('#primary-record').click();
+  const single = page.locator('#single-entry');
+  const split = page.locator('#split-entry');
+  await page.locator('#transaction-amount').fill('45');
+  await split.click();
+  await page.locator('#split-category-0').selectOption('expense:0');
+  await page.locator('#split-category-1').selectOption('expense:1');
+  const first = page.locator('#split-amount-0');
+  const second = page.locator('#split-amount-1');
+  await first.fill('12');
+  await second.focus();
+  await page.locator('.calculator-title').click();
+  const keys = page.locator('.calculator-grid');
+  for (const name of ['1', '0', '÷', '3']) {
+    await keys.getByRole('button', { name, exact: true }).click();
+  }
+  await expect(second).toHaveValue('');
+  await keys.getByRole('button', { name: 'Evaluate' }).click();
+  await expect(page.locator('.calculator-display')).toHaveText('3.33(3)');
+  await expect(second).toHaveValue('3.33');
+  for (const name of ['Clear calculator', '6', '+', '3', 'Evaluate']) {
+    await keys.getByRole('button', { name, exact: true }).click();
+  }
+  await expect(first).toHaveValue('12');
+  await expect(second).toHaveValue(/^9(?:\.00)?$/);
+  await expect(page.locator('#transaction-dialog')).toContainText('21.00');
+  await single.click();
+  await expect(page.locator('#transaction-amount')).toHaveValue('45');
+  await split.click();
+  await expect(page.locator('#split-category-1')).toHaveValue('expense:1');
+  await expect(second).toHaveValue(/^9(?:\.00)?$/);
+  await page.locator('#save-transaction').click();
+  await expect(page.locator('#transaction-dialog')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('.transaction-item')).toHaveCount(1);
+  await expect(page.locator('.transaction-item')).toContainText('21.00');
+});

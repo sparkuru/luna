@@ -12,6 +12,13 @@ import {
 import { useApp } from "../data/local";
 import type { Entry } from "./entry";
 
+interface SplitDraft {
+  category: string;
+  amount: string;
+  expression?: string | undefined;
+  display?: string | undefined;
+}
+
 export function useEntryDraft(entry: Entry) {
   const app = useApp();
   const { message: m } = app;
@@ -27,7 +34,7 @@ export function useEntryDraft(entry: Entry) {
       : "",
     category: original?.splits[0]?.category ?? "",
     splits: original && original.splits.length > 1
-      ? original.splits.map(({ category, amountMinor }) => ({
+      ? original.splits.map<SplitDraft>(({ category, amountMinor }) => ({
           category,
           amount: formatMinorMagnitude(amountMinor, workspace.precision).replaceAll(",", ""),
         }))
@@ -83,44 +90,19 @@ export function useEntryDraft(entry: Entry) {
         setError(m("amountExpressionInvalid"), "amount");
     }
   };
-  const changeCalculatorExpression = (value: string) => {
-    if (value === "") {
-      setExpression("");
-      setCalculationDisplay("");
-      clearFieldError("amount");
-      return;
-    }
-    try {
-      const normalized = normalizeAmountExpressionInput(value);
-      setExpression(normalized);
-      setCalculationDisplay("");
-      clearFieldError("amount");
-    } catch (cause) {
+  const pressCalculator = (
+    token: string,
+    target?: { expression: string; write: (amount: string, display?: string) => void },
+  ) => {
+    const input = target?.expression ?? expression;
+    const write = target?.write ?? ((value: string) => {
       setExpression(value);
       setCalculationDisplay("");
-      setError(
-        cause instanceof AmountExpressionError
-          ? m("amountExpressionInvalid")
-          : app.errorMessage(cause),
-        "amount",
-      );
-    }
-  };
-  const pressCalculator = (token: string) => {
-    if (token === "clear") {
-      changeCalculatorExpression("");
-      return;
-    }
-    if (token === "backspace") {
-      changeCalculatorExpression(expression.slice(0, -1));
-      return;
-    }
-    if (token === "=") {
-      try {
-        const inspected = inspectAmountExpression(
-          expression,
-          workspace.precision,
-        );
+    });
+    clearFieldError("amount");
+    try {
+      if (token === "=") {
+        const inspected = inspectAmountExpression(input, workspace.precision);
         if (!inspected.complete || inspected.amountMinor === null)
           throw new AmountExpressionError(
             "amount-expression-incomplete",
@@ -130,21 +112,24 @@ export function useEntryDraft(entry: Entry) {
           inspected.amountMinor,
           workspace.precision,
         ).replaceAll(",", "");
-        setExpression(formatted);
-        change("amount", formatted);
-        setCalculationDisplay(inspected.displayAmount ?? formatted);
-        clearFieldError("amount");
-      } catch (cause) {
-        setError(
-          cause instanceof AmountExpressionError
-            ? m("amountExpressionInvalid")
-            : app.errorMessage(cause),
-          "amount",
-        );
+        write(formatted, inspected.displayAmount ?? formatted);
+        if (!target) {
+          change("amount", formatted);
+          setCalculationDisplay(inspected.displayAmount ?? formatted);
+        }
+        return;
       }
-      return;
+      const next = token === "clear" ? "" : token === "backspace"
+        ? input.slice(0, -1) : input + token;
+      write(next ? normalizeAmountExpressionInput(next) : "");
+    } catch (cause) {
+      setError(
+        cause instanceof AmountExpressionError
+          ? m("amountExpressionInvalid")
+          : app.errorMessage(cause),
+        "amount",
+      );
     }
-    changeCalculatorExpression(`${expression}${token}`);
   };
   const fieldsDirty =
     JSON.stringify(draft) !== JSON.stringify(initial) ||

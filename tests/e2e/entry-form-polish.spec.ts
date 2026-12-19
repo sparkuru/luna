@@ -96,6 +96,10 @@ test("calculator keypad keeps mouse input on the LCD until equals", async ({ pag
 
   await calculator.locator(".calculator-grid").getByRole("button", { name: "Evaluate" }).click();
   await expect(amount).toHaveValue("9.00");
+  await calculator.locator(".calculator-grid").getByRole("button", { name: "+", exact: true }).click();
+  await calculator.locator(".calculator-grid").getByRole("button", { name: "3", exact: true }).click();
+  await calculator.locator(".calculator-title").click();
+  await expect(amount).toHaveValue("9.00+3");
 });
 
 test("calculator uses the requested keypad order and prominent equals action", async ({ page }) => {

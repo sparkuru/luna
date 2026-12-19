@@ -101,8 +101,9 @@ sync/backup panel.
 The record action opens a modal transaction dialog. It exposes only the fields
 needed for the common path (transaction type, amount, category, and date);
 date remains visible in the core form because it controls the financial period.
-Merchant, payment method, notes, and future split controls belong behind a
-native semantic `<details>` disclosure. Category selection uses a separate
+Keep single and split entry visible together before the amount fields. Preserve
+both drafts when switching modes. Submit only the selected mode. Merchant,
+payment method and notes belong behind the additional details disclosure. Category selection uses a separate
 short modal flow and a read-only `#choose-category` button surface. Mobile also
 offers an enabled-category quick grid; more categories opens the same catalog
 picker without automatically focusing its search input. Editing a disabled
@@ -489,11 +490,11 @@ backspace) update the LCD expression first; `=` or Enter is the only evaluation
 boundary that writes the rounded ledger value back to the amount field. Scope
 keyboard capture to the amount field and calculator controls so merchant,
 notes, date, category, and other form controls retain their normal input paths.
-For the Web `<details>` calculator, read the element's `open` property during
-the form's capture-phase `keydown` handler. The native disclosure can open
-before React's `toggle` state or an effect-installed document listener updates;
-the first digit must already go to the LCD. When collapsed, amount typing must
-stay native. Let Enter activate a focused calculator button (including Evaluate)
+The calculator target follows the focused split and can also be selected
+explicitly. Preserve each row's expression and display precision separately.
+When the calculator collapses, show the pending expression so the amount
+visible to the user agrees with what will be evaluated on save. Keep direct
+typing native when collapsed. Let Enter activate a focused calculator button (including Evaluate)
 instead of intercepting that button's keyboard click; Enter on the amount field
 or disclosure summary may evaluate the expression. Mobile presents expression
 and `displayAmount` in the single `#transaction-amount` control rather than a
@@ -599,4 +600,9 @@ into the primary line so they remain visible without horizontal overflow.
 - Do not render a successful status and then immediately erase it by calling a
   full render; announce success after the render completes.
 - Open multi-category records with every original split and amount. Check
-  the exact total before saving. Only explicit removal may collapse a split.
+  the exact total before saving. Sum evaluated positive values in minor units.
+  Switching to single keeps split rows available for switching back. Removing
+  all but one row restores that row's category and amount to single entry.
+- Keep labels and controls at 1rem and hints at 0.875rem across entry modes.
+  Check row geometry as well as dialog overflow at 320px and 200% text size.
+  Stack category and amount when adjacent controls would obscure each other.

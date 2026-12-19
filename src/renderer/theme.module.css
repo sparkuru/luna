@@ -14,12 +14,25 @@
   align-items: center;
 }
 
-/* Web action text stays independent of the target height. */
-:global(html[data-client-surface="web"]) .button[data-size="lg"] {
+/* Field text stays independent of the touch target size on every surface. */
+.button[data-size="lg"],
+.fieldLabel {
   font-size: var(--mantine-font-size-md);
   font-weight: 600;
 }
 
-:global(html[data-client-surface="web"]) .control {
+.control {
   font-size: var(--mantine-font-size-md);
+  font-weight: 400;
+}
+
+.hint {
+  font-size: var(--mantine-font-size-sm);
+  line-height: 1.5;
+}
+
+/* Allow translated titles to wrap alongside the close action at large zoom. */
+.overlayTitle {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

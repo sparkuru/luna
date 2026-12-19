@@ -636,7 +636,7 @@ export function Categories() {
                                   {formatDate(app.locale, row.date)}
                                 </strong>
                                 <br />
-                                <small>
+                                <Text component="span" size="sm">
                                   {row.merchant ||
                                     row.notes ||
                                     app.message("emptyValue")}{" "}
@@ -647,7 +647,7 @@ export function Categories() {
                                     app.snapshot.workspace?.currency ?? "CNY",
                                     app.snapshot.workspace?.precision ?? 2,
                                   )}
-                                </small>
+                                </Text>
                               </span>
                             }
                             id={`category-usage-${row.transactionId}`}
