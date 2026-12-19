@@ -810,3 +810,25 @@ Completed the opt-in editable trial ledger, responsive settings and ledger, unif
 ### Status
 
 [OK] **Completed**
+
+
+## Session 30: P3 accounts
+<!-- trellis-session: v=2 fp=03d54288748017d7 -->
+
+**Date**: 2026-12-19
+**Task**: P3 accounts
+**Branch**: `moonlight`
+
+### Summary
+
+三端合成账本净额 85,100，内部转账不计消费，账户归档保留历史。
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `f9938c7` | feat(ledger): track optional account balances and atomic transfers |
+
+### Status
+
+[OK] **Completed**

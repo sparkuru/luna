@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 29
+- **Total Sessions**: 30
 - **Last Active**: 2026-12-19
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~812 | Active |
+| `journal-1.md` | ~834 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 30 | 2026-12-19 | P3 accounts | `f9938c7` | `moonlight` |
 | 29 | 2026-12-19 | P2 import | `73b1bbb` | `moonlight` |
 | 28 | 2026-12-19 | P1 model | `72d2eef` | `moonlight` |
 | 27 | 2026-12-19 | P0 旧账兼容与恢复基线 | `379ac05` | `moonlight` |
