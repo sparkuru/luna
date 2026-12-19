@@ -1,3 +1,5 @@
+import { Claims } from "./claims";
+import { isSettlement } from "../../shared/claims";
 import { Button, Group, Select, Stack, Text, TextInput } from "@mantine/core";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -306,8 +308,8 @@ export function AccountBook() {
                       "填写差额，负数表示调低余额。",
                     )
                   : t(
-                      "Transfers do not count as spending.",
-                      "内部转账不计支出。",
+                      "Transfers do not count as spending or settle individual debts. Use Repay or Collect for a specific entry.",
+                      "内部转账不计支出，也不会核销原单。请用还款或收回逐笔核销。",
                     )}
             </Text>
             <TextInput
@@ -368,6 +370,7 @@ export function AccountBook() {
         </form>
       )}
       {problem && <Text role="alert">{problem}</Text>}
+      {book && <Claims book={book} />}
       {accounts.map((a) => (
         <Stack key={a.id} gap="xs" className={styles.item!} data-account={a.id}>
           <Text fw={600}>
@@ -385,6 +388,12 @@ export function AccountBook() {
             >
               {t("History", "流水")}
             </Button>
+            {!mode && a.archived && (
+              <Button variant="outline" disabled={busy}
+                onClick={() => save({ kind: "reopen", accountId: a.id, headId: a.headId })}>
+                {t("Reopen account", "恢复账户")}
+              </Button>
+            )}
             {!mode && !a.archived && (
               <Button
                 variant="outline"
@@ -418,8 +427,13 @@ export function AccountBook() {
                 const change = e.movements.find((m) => m.accountId === a.id)!;
                 const other = e.movements.find((m) => m.accountId !== a.id);
                 const adjustment = other?.accountId === ADJUSTMENT_ID;
+                const linked = book?.claims.find((c) => c.originId === e.id);
+                const settlement = isSettlement(e.id);
                 const transfer =
-                  !e.splits.length && e.movements.length === 2 && !adjustment;
+                  !e.splits.length &&
+                  e.movements.length === 2 &&
+                  !adjustment &&
+                  !settlement;
                 const peer = accounts.find((x) => x.id === other?.accountId);
                 return (
                   <Stack gap="xs" key={e.id} className={styles.item!}>
@@ -437,7 +451,12 @@ export function AccountBook() {
                     {e.notes && <Text>{e.notes}</Text>}
                     {!mode &&
                       !a.archived &&
-                      (adjustment || (transfer && peer && !peer.archived)) &&
+                      !settlement &&
+                      !linked?.settlementIds.length &&
+                      (adjustment ||
+                        ((transfer || (linked && e.movements.length > 1)) &&
+                          peer &&
+                          !peer.archived)) &&
                       !e.attachments.length && (
                         <Group>
                           {transfer && (

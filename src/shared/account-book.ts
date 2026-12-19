@@ -1,3 +1,4 @@
+import { isSettlement, projectClaims, settlementPost, type Claim, type SettlementCommand } from './claims';
 import { DomainError, decodeId, type Split, type Transaction } from './domain';
 import {
   decodeFinanceAccount, decodeFinanceTransaction, type AccountMovement, type FinanceAccount,
@@ -9,7 +10,9 @@ import { secureRandomUuid } from './secure-random';
 export const ADJUSTMENT_ID = 'system:opening-equity';
 
 export type FinanceCommand =
+  | SettlementCommand
   | { kind: 'open'; name: string; accountKind: FinanceAccount['kind']; openingDate: string; openingMinor: string }
+  | { kind: 'reopen'; accountId: string; headId: string }
   | { kind: 'archive'; accountId: string; headId: string }
   | { kind: 'post'; date: string; notes: string; movements: AccountMovement[]; splits: Split[];
       merchant?: string; paymentMethod?: string; id?: string; headId?: string }
@@ -17,6 +20,7 @@ export type FinanceCommand =
   | { kind: 'delete'; id: string; headId: string };
 
 export interface FinanceSnapshot {
+  claims: Claim[];
   accounts: (FinanceAccount & { balanceMinor: string; headId: string })[];
   entries: (PublicFinanceTransaction & { headId: string })[];
   netMinor: string;
@@ -61,10 +65,12 @@ export function projectAccountBook(graph: LedgerDocument): FinanceSnapshot {
       });
     }
   }
+  const linked = projectClaims(visible, entries, ADJUSTMENT_ID);
   return {
+    claims: linked.claims,
     accounts: visible.map(row => ({ ...row, headId: heads.get('account:' + row.id)!, balanceMinor: String(balances.get(row.id)!) })),
     netMinor: String([...balances.values()].reduce((a, b) => a + b, 0n)),
-    entries, transactions, incomplete,
+    entries, transactions, incomplete: incomplete || linked.incomplete,
   };
 }
 
@@ -77,8 +83,11 @@ function stale(): never {
 }
 
 export function applyFinance(graph: LedgerDocument, input: unknown): LedgerDocument {
-  const command = input as FinanceCommand;
-  if (!command || typeof command !== 'object' || 'attachments' in command) invalid();
+  const request = input as FinanceCommand;
+  if (!request || typeof request !== 'object' || 'attachments' in request) invalid();
+  const book = projectAccountBook(graph);
+  const command: Exclude<FinanceCommand, SettlementCommand> =
+    request.kind === 'settle' ? settlementPost(book, request) : request;
   const { currency, precision } = graph.workspace;
   const revisionId = secureRandomUuid();
   if (command.kind === 'open') {
@@ -90,14 +99,16 @@ export function applyFinance(graph: LedgerDocument, input: unknown): LedgerDocum
     return appendLedgerRevision(graph, { kind: 'account', id: revisionId, entityId, value }, []);
   }
 
-  const { accounts, entries } = projectAccountBook(graph);
+  const { accounts, entries, claims } = book;
   const byId = new Map(accounts.map(row => [row.id, row]));
-  if (command.kind === 'archive') {
+  if (command.kind === 'archive' || command.kind === 'reopen') {
+    const archived = command.kind === 'archive';
     const account = byId.get(command.accountId);
-    if (!account || account.archived || account.headId !== command.headId) stale();
+    if (!account || account.archived === archived || account.headId !== command.headId) stale();
+    if (archived && claims.some(row => row.accountId === account.id && (row.invalid || row.remainingMinor !== '0'))) invalid();
     const { headId, balanceMinor, ...value } = account;
     return appendLedgerRevision(graph, {
-      kind: 'account', id: revisionId, entityId: account.id, value: { ...value, archived: true },
+      kind: 'account', id: revisionId, entityId: account.id, value: { ...value, archived },
     }, [headId]);
   }
   if (command.kind !== 'post' && command.kind !== 'adjust' && command.kind !== 'delete') invalid();
@@ -105,8 +116,13 @@ export function applyFinance(graph: LedgerDocument, input: unknown): LedgerDocum
     (command.id !== undefined || command.headId !== undefined));
   const prior = editing ? entries.find(row => row.id === command.id) : undefined;
   if (editing && (!prior || prior.headId !== command.headId)) stale();
-  if (prior?.attachments.length) invalid();
+  if (prior?.attachments.length || (prior && (
+    (isSettlement(prior.id) && command.kind !== 'delete') ||
+    claims.some(row => row.originId === prior.id && row.settlementIds.length)
+  ))) invalid();
   if (command.kind === 'delete') {
+    const linked = claims.find(row => row.settlementIds.includes(command.id));
+    if (linked && !linked.invalid && byId.get(linked.accountId)?.archived) invalid();
     const source = graph.revisions.find(row => row.id === command.headId);
     if (source?.kind !== 'finance') stale();
     return appendLedgerRevision(graph, {
@@ -118,7 +134,8 @@ export function applyFinance(graph: LedgerDocument, input: unknown): LedgerDocum
   const adjustment = command.kind === 'adjust';
   if (adjustment && (typeof command.notes !== 'string' || !command.notes.trim() ||
       typeof command.amountMinor !== 'string' || command.accountId === ADJUSTMENT_ID)) invalid();
-  const entityId = prior?.id ?? secureRandomUuid();
+  const entityId = request.kind === 'settle' ? 'settle:' + request.originId + ':' + secureRandomUuid()
+    : prior?.id ?? secureRandomUuid();
   const value = decodeFinanceTransaction({
     id: entityId, date: command.date, notes: command.notes, attachments: [], deletedAt: null,
     merchant: adjustment ? '' : command.merchant ?? '', paymentMethod: adjustment ? '' : command.paymentMethod ?? '',

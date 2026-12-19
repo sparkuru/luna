@@ -1,5 +1,7 @@
 # Luna 项目主线
 
+按无人值守授权启动 [P4](tasks/12-17-finance-claims/prd.md)。
+
 ## 2026-12-19 P3 已归档
 
 [P3 验收](tasks/archive/2026-12/12-17-finance-accounts/validation.md)通过，工作提交 `f9938c7`，归档 `1786ee9`。三端合成账本净额 85,100，内部转账不计消费，账户归档保留历史。

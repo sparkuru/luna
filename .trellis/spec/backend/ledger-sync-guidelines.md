@@ -491,3 +491,23 @@ SQL rollback, encrypted attachments, selection and reopen.
 
 Use one finance revision containing all legs. Two independent expense and
 income revisions can diverge during conflict resolution and inflate totals.
+
+## Linked repayments in v4
+
+A single increase of a receivable or a single increase in debt creates an
+open item. Exclude equity adjustments. A settlement is a complete finance
+revision with stable entity ID `settle:<originId>:<uuid>`. Find the matching
+account leg on the original. Never infer repayment from notes, a date or an
+unlinked transfer.
+
+Use `saveFinance({ kind: 'settle', originId, accountId, date, notes,
+principalMinor, cashAccountId?, interestMinor?, category? })`. Principal and
+interest are unsigned minor units. For a receivable without cash collection,
+a category is required to charge the personal share. Repaying a liability
+requires a cash account. Only the interest is spending.
+
+Check the effective graph inside the write. Reject early, excessive or stale
+payments. Undo through a tombstone. Preserve linked originals while settlements
+exist. Concurrent excess or missing origins must signal incomplete reconciliation
+and retain the settlement evidence. Test partial collection, cross-month credit,
+interest-only expense, undo, concurrent overpayment and encrypted restore.

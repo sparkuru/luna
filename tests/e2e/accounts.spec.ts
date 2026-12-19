@@ -75,6 +75,8 @@ test("accounts preserve net balance across transfers and keep archived history",
   await bank.getByRole("button", { name: "History" }).click();
   await expect(bank).toContainText("Recount");
   await expect(bank).toContainText("Salary");
+  await bank.getByRole("button", { name: "Reopen account" }).click();
+  await expect(bank).not.toContainText("Archived");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

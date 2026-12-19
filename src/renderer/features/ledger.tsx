@@ -534,7 +534,13 @@ export function LedgerHome({
       }),
     );
   }
+  function linkedClaim(tx: Transaction) {
+    if (!tx.financeHeadId) return undefined;
+    return snapshot.finance?.claims.find(claim =>
+      (claim.originId === tx.id && claim.settlementIds.length > 0) || claim.settlementIds.includes(tx.id));
+  }
   function canEditEntry(tx: Transaction) {
+    if (linkedClaim(tx)) return false;
     if (!tx.financeHeadId) return true;
     const record = snapshot.finance?.entries.find(item => item.id === tx.id && item.headId === tx.financeHeadId);
     return record?.movements.length === 1 && !record.attachments.length &&
@@ -601,6 +607,13 @@ export function LedgerHome({
               .filter(Boolean).join(" · ")}</dd>
           </div>
         )}
+        {linkedClaim(detailTransaction) && (
+          <div>
+            <dt>{locale === "zh-CN" ? "关联核销" : "Linked settlement"}</dt>
+            <dd>{locale === "zh-CN" ? "请先到账本设置中的账户流水撤销核销。" :
+              "Undo the settlement in ledger settings before changing the original record."}</dd>
+          </div>
+        )}
         {detailTransaction.paymentMethod && (
           <div>
             <dt>{m("paymentMethod")}</dt>
@@ -661,7 +674,7 @@ export function LedgerHome({
           variant="subtle"
           color="red"
           px="xs"
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || !!linkedClaim(detailTransaction)}
           onClick={() => void remove(detailTransaction)}
         >
           <Trash2 size={18} aria-hidden="true" />
@@ -1241,7 +1254,7 @@ export function LedgerHome({
                                   variant="subtle"
                                   color="red"
                                   px="xs"
-                                  disabled={mutation.isPending}
+                                  disabled={mutation.isPending || !!linkedClaim(tx)}
                                   aria-label={m("deleteRecordLabel", {
                                     name: title,
                                   })}
